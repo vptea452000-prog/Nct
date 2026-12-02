@@ -1,0 +1,188 @@
+"""Video ngắn "Loài vật tuyệt chủng ở đất nước bạn": thay chữ tiếng Việt (kèm cờ), thêm tên kênh, dựng lại theo nhịp nhạc mới.
+  python3 tools/shorts_tuyet_chung.py <video_gốc> <nhạc> <video_ra> [preview]"""
+import sys, subprocess
+import numpy as np, cv2, librosa
+from PIL import Image, ImageDraw, ImageFont, ImageFilter
+
+SRC, MUSIC, OUT = sys.argv[1:4]
+PREVIEW = len(sys.argv) > 4
+FPS = 30
+F_T = "/usr/share/fonts/opentype/inter/Inter-SemiBold.otf"
+F_EMO = "/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf"
+CHANNEL = "FACTHOATHACH1509"
+
+# ---- chữ gốc: (giây bắt đầu, kết thúc trong video gốc, dải y cần xoá, có cờ không)
+SRC_TEXT = [(0.0, 5.47, (640, 800), False), (1.10, 2.57, (840, 970), False), (3.47, 5.47, (850, 925), False),
+            (5.47, 17.60, (725, 800), False), (7.27, 17.60, (864, 924), True),
+            (17.60, 24.63, (680, 770), False), (19.67, 24.63, (890, 952), True),
+            (24.63, 33.63, (683, 752), False), (27.50, 33.63, (880, 936), True),
+            (33.63, 99.0, (688, 748), False), (35.80, 99.0, (852, 916), True)]
+
+# ---- cảnh gốc
+SHOTS = [(0.0, 3.0), (3.0, 5.47), (5.47, 7.63), (7.63, 9.73), (9.73, 17.6), (17.6, 18.53), (18.53, 19.53), (19.53, 20.6),
+         (20.6, 24.63), (24.63, 27.63), (27.63, 28.33), (28.33, 30.63), (30.63, 33.63), (33.63, 36.63), (36.63, 39.63), (39.63, 42.6)]
+
+y, sr = librosa.load(MUSIC, sr=22050, mono=True)
+_, beats = librosa.beat.beat_track(y=y, sr=sr, units="time")
+B = list(beats)
+bar = lambda k: B[4 * k]
+# dòng thời gian mới theo phách: (phách bắt đầu, số phách, cảnh)
+PLAN = [(0, 4, 0), (4, 4, 1),                          # mở đầu: 2 ô nhịp
+        (8, 4, 2), (12, 4, 3), (16, 12, 4),             # Hổ răng kiếm: 5 ô
+        (28, 2, 5), (30, 2, 6), (32, 2, 7), (34, 6, 8),  # Chim Moa: 3 ô
+        (40, 4, 9), (44, 1, 10), (45, 4, 11), (49, 3, 12),    # Voi: 3 ô
+        (52, 4, 13), (56, 4, 14), (60, 4, 15)]           # Andrewsarchus: 3 ô (đúng chỗ nhạc lắng)
+TL = [(0.0 if b == 0 else B[b], B[b + n], sh) for b, n, sh in PLAN]
+END = B[64]; TAIL = 0.9; DUR = END + TAIL
+
+TITLE = (["Loài vật tuyệt chủng", "ở đất nước bạn"], 721, 62, 74)
+NEW_TEXT = [  # (bắt đầu, kết thúc, dòng, tâm y, cỡ, giãn dòng, cờ, mờ dần vào)
+    (B[0], B[8], *TITLE, None, 0.35),
+    (B[1], B[4], ["Quê bạn từng là nơi", "cực kỳ nguy hiểm"], 902, 50, 62, None, 0.25),
+    (B[5], B[8], ["Bình luận quốc gia của bạn nhé"], 886, 50, 60, None, 0.25),
+    (B[8], B[28], ["Hổ răng kiếm"], 762, 64, 70, None, 0.12),
+    (B[12], B[28], ["Mỹ"], 894, 44, 50, "🇺🇸", 0.6),
+    (B[28], B[40], ["Chim Moa"], 717, 64, 70, None, 0.12),
+    (B[32], B[40], ["New Zealand"], 921, 44, 50, "🇳🇿", 0.6),
+    (B[40], B[52], ["Voi Palaeoloxodon"], 714, 64, 70, None, 0.12),
+    (B[44], B[52], ["Ấn Độ"], 908, 44, 50, "🇮🇳", 0.6),
+    (B[52], DUR, ["Andrewsarchus"], 717, 64, 70, None, 0.12),
+    (B[56], DUR, ["Mông Cổ"], 882, 44, 50, "🇲🇳", 0.6),
+]
+
+
+def src_time(t):
+    for a, b, sh in TL:
+        if a <= t < b or (sh == TL[-1][2] and t >= a):
+            s0, s1 = SHOTS[sh]; span = s1 - s0; L = b - a
+            return (s0 + (t - a) * span / L if L >= span * 0.95 else s0 + (t - a)), a, sh
+    return SHOTS[-1][1] - 0.05, TL[-1][0], TL[-1][2]
+
+
+STATIC = []                                                   # hình dạng từng dòng chữ gốc lúc hiện rõ nhất
+
+
+def build_static(cap, sfps, NF, W):
+    for a, e, (y0, y1), flag in SRC_TEXT:
+        tref = min(e, 42.4) - 0.35
+        cap.set(cv2.CAP_PROP_POS_FRAMES, min(NF - 1, int(tref * sfps))); ok, f = cap.read()
+        b_, g_, r_ = [f[y0:y1, :, k].astype(np.int16) for k in range(3)]
+        band = ((r_ > 195) & (g_ > 195) & (b_ > 195)).astype(np.uint8)
+        n, lab, st, _ = cv2.connectedComponentsWithStats(band)
+        keep = np.zeros_like(band); xs = []
+        for k in range(1, n):
+            x, yy, w, h, area = st[k]
+            if area >= 3 and h < 90:
+                keep[lab == k] = 1; xs.append((x, x + w))
+        m = np.zeros((f.shape[0], W), np.uint8); m[y0:y1] = keep
+        if flag and xs:
+            x1 = max(e_ for _, e_ in xs)
+            m[y0 + 4:y1 - 4, x1 + 6:min(W, x1 + 84)] = 1
+        STATIC.append(cv2.dilate(m * 255, np.ones((15, 15), np.uint8)))
+
+
+def mask_for(f, ts):
+    m = np.zeros(f.shape[:2], np.uint8)
+    for (a, e, _, flag), sm in zip(SRC_TEXT, STATIC):
+        pre = 3.2 if flag else 0.15                       # tên nước hiện mờ dần ngay từ lúc đổi tên loài
+        if a - pre <= ts < e + 0.05:
+            m |= sm
+    return m
+
+
+_emo = {}
+def emoji(ch, h):
+    if (ch, h) not in _emo:
+        f = ImageFont.truetype(F_EMO, 109)
+        im = Image.new("RGBA", (160, 140), (0, 0, 0, 0)); ImageDraw.Draw(im).text((10, 10), ch, font=f, embedded_color=True)
+        im = im.crop(im.getbbox()); im = im.resize((int(im.width * h / im.height), h), Image.LANCZOS)
+        _emo[(ch, h)] = im
+    return _emo[(ch, h)]
+
+
+def draw_block(img, lines, cy, size, lh, flag, alpha):
+    fnt = ImageFont.truetype(F_T, size); W = img.width
+    lay = Image.new("RGBA", img.size, (0, 0, 0, 0)); sh = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    d = ImageDraw.Draw(lay); ds = ImageDraw.Draw(sh)
+    y0 = cy - lh * len(lines) / 2 + lh / 2
+    for i, l in enumerate(lines):
+        y = y0 + i * lh
+        tw = fnt.getlength(l); fw = 0
+        if flag:
+            fe = emoji(flag, int(size * 0.95)); fw = fe.width + 14
+        x = W / 2 - (tw + fw) / 2
+        ds.text((x + 2, y + 3), l, font=fnt, fill=(0, 0, 0, 200), anchor="lm", stroke_width=3, stroke_fill=(0, 0, 0, 160))
+        d.text((x, y), l, font=fnt, fill=(255, 255, 255, 255), anchor="lm")
+        if flag:
+            lay.alpha_composite(fe, (int(x + tw + 14), int(y - fe.height / 2)))
+    sh = sh.filter(ImageFilter.GaussianBlur(4))
+    for L in (sh, lay):
+        if alpha < 0.999:
+            L.putalpha(L.getchannel("A").point(lambda v: int(v * alpha)))
+        img.alpha_composite(L)
+
+
+def channel_layer(W, H):
+    fnt = ImageFont.truetype("/usr/share/fonts/opentype/inter/Inter-ExtraBold.otf", 40)
+    lay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    l, t, r, b = fnt.getbbox(CHANNEL); tw = r - l
+    tmp = Image.new("L", (tw + 20, b - t + 20), 0); ImageDraw.Draw(tmp).text((10 - l, 10 - t), CHANNEL, font=fnt, fill=255)
+    tmp = tmp.resize((int(tmp.width * 0.82), tmp.height), Image.LANCZOS)
+    lay.paste(Image.new("RGBA", tmp.size, (235, 235, 235, 255)), (int(W / 2 - tmp.width / 2), int(H * 0.895)), tmp.point(lambda v: int(v * 0.32)))
+    return lay
+
+
+def ease(q):
+    q = min(1.0, max(0.0, q)); return q * q * (3 - 2 * q)
+
+
+def render_frame(cur, cur_i, sfps, t, seg_a, sh, W, H, CH):
+    fr = cv2.inpaint(cur, mask_for(cur, cur_i / sfps), 7, cv2.INPAINT_TELEA)
+    z = 1.0 + 0.03 * (1 - ease((t - seg_a) / 0.3))                 # nhịp phóng nhẹ ở mỗi lần cắt
+    if z > 1.0005:
+        fr = cv2.warpAffine(fr, cv2.getRotationMatrix2D((W / 2, H / 2), 0, z), (W, H), borderMode=cv2.BORDER_REFLECT)
+    img = Image.fromarray(cv2.cvtColor(fr, cv2.COLOR_BGR2RGB)).convert("RGBA")
+    img.alpha_composite(CH)
+    for a0, a1, lines, cy, size, lh, flag, fin in NEW_TEXT:
+        if a0 <= t < a1:
+            al = ease((t - a0) / fin) * (1 - ease((t - (a1 - 0.12)) / 0.12) if a1 < DUR else 1)
+            draw_block(img, lines, cy, size, lh, flag, al)
+    out = np.asarray(img.convert("RGB")).astype(np.float32)
+    if t > END:
+        out *= max(0.0, 1 - (t - END) / TAIL)
+    return cv2.cvtColor(out.astype(np.uint8), cv2.COLOR_RGB2BGR)
+
+
+def main():
+    cap = cv2.VideoCapture(SRC); sfps = cap.get(cv2.CAP_PROP_FPS); NF = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
+    W = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)); H = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+    CH = channel_layer(W, H)
+    build_static(cap, sfps, NF, W); cap.set(cv2.CAP_PROP_POS_FRAMES, 0)
+    n_out = int(DUR * FPS); plan = [src_time(i / FPS) for i in range(n_out)]
+    if PREVIEW:
+        ts_ = [1.5, 3.8, 6.0, 9.0, 13.0, 18.0, 20.5, 24.0, 27.0, 31.0, 34.0, 37.0]
+        tiles = []
+        for t in ts_:
+            s, a, sh = src_time(t); cap.set(cv2.CAP_PROP_POS_FRAMES, min(NF - 1, int(round(s * sfps)))); ok, f = cap.read()
+            tiles.append(cv2.resize(render_frame(f, int(round(s * sfps)), sfps, t, a, sh, W, H, CH), (360, 480)))
+        rows = [np.hstack(tiles[i:i + 6]) for i in (0, 6)]
+        cv2.imwrite(OUT, np.vstack(rows)); print("END", END); return
+    wav = OUT.rsplit(".", 1)[0] + "_nhac.wav"
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", MUSIC, "-t", f"{DUR:.3f}", "-af", f"afade=t=out:st={END:.3f}:d={TAIL}", "-ar", "48000", wav], check=True)
+    pr = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
+                           "-i", wav, "-c:v", "libx264", "-crf", "19", "-preset", "slow", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k",
+                           "-shortest", OUT], stdin=subprocess.PIPE)
+    cur_i, cur, last = -1, None, None
+    for i, (ts, seg_a, sh) in enumerate(plan):
+        want = min(int(round(ts * sfps)), NF - 1)
+        while cur_i < want:
+            ok, f = cap.read()
+            if not ok:
+                break
+            cur_i += 1; cur = f
+        pr.stdin.write(render_frame(cur, cur_i, sfps, i / FPS, seg_a, sh, W, H, CH).tobytes())
+    pr.stdin.close(); pr.wait(); print(f"xong {OUT} · {DUR:.2f}s")
+
+
+if __name__ == "__main__":
+    main()
