@@ -4,6 +4,8 @@ Danh sách chữ và thời điểm đã dò cho video "Before Dinosaurs Ruled E
 import sys, subprocess
 import numpy as np, cv2
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
+sys.path.insert(0, __file__.rsplit('/', 1)[0])
+from text_layout import wrap
 
 SRC, OUT = sys.argv[1:3]
 F_WHITE = "/usr/share/fonts/opentype/inter/Inter-Medium.otf"
@@ -46,7 +48,8 @@ def text_mask(f, t):
 
 def draw_lines(img, lines, cy, font, size, fill, stroke=0, line_h=None, shadow=True):
     fnt = ImageFont.truetype(font, size); line_h = line_h or int(size * 1.08)
-    W = img.width; y0 = cy - line_h * len(lines) / 2
+    W = img.width; lines = wrap(lines, fnt, W)          # chừa lề hai bên, dài thì xuống dòng
+    y0 = cy - line_h * len(lines) / 2
     lay = Image.new("RGBA", img.size, (0, 0, 0, 0)); d = ImageDraw.Draw(lay)
     for i, l in enumerate(lines):
         y = y0 + i * line_h + line_h / 2

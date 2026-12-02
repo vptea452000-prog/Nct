@@ -29,3 +29,4 @@ Chốt từ video "Trước khi khủng long thống trị Trái Đất" (12/202
 - Mỗi mục đủ dài để đọc hết (khoảng 4 ô nhịp), kết video bằng **câu hỏi kéo bình luận**.
 - Dữ kiện trong dòng sự thật sốc phải kiểm tra, chọn mức an toàn.
 - Cờ/biểu tượng gốc: dò theo nét chữ cao (loại sọc trắng của cờ), xoá cả lúc chữ gốc đang hiện mờ.
+- **Chữ trên video không sát hai mép:** lề mỗi bên tối thiểu 12% chiều ngang; câu dài tự xuống dòng cân đối (`tools/text_layout.py`, đã gắn vào các công cụ dựng).

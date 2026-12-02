@@ -3,6 +3,8 @@
   en = bản tiếng Anh giọng "thách thức, kéo bình luận" (nội dung giữ nguyên, câu chữ viết lại)"""
 import sys, subprocess
 import numpy as np, cv2, librosa
+sys.path.insert(0, __file__.rsplit('/', 1)[0])
+from text_layout import wrap
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 SRC, MUSIC, OUT = sys.argv[1:4]
@@ -137,7 +139,9 @@ def draw_block(img, lines, cy, size, lh, flag, alpha, color=(255, 255, 255), fon
     fnt = ImageFont.truetype(font or F_T, size); W = img.width
     lay = Image.new("RGBA", img.size, (0, 0, 0, 0)); sh = Image.new("RGBA", img.size, (0, 0, 0, 0))
     d = ImageDraw.Draw(lay); ds = ImageDraw.Draw(sh)
-    y0 = cy - lh * len(lines) / 2 + lh / 2
+    n0 = len(lines)
+    lines = wrap(lines, fnt, W, (emoji(flag, int(size * 0.95)).width + 14) if flag else 0)   # chừa lề hai bên, dài thì xuống dòng
+    y0 = cy - lh * n0 / 2 + lh / 2                       # giữ dòng đầu tại chỗ, dòng tách thêm đi xuống dưới
     for i, l in enumerate(lines):
         y = y0 + i * lh
         tw = fnt.getlength(l); fw = 0
