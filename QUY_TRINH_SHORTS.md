@@ -1,4 +1,4 @@
-# Quy trình video ngắn (Shorts) — bản tiếng Việt kênh FACTHOATHACH1509
+# Quy trình video ngắn (Shorts) — kênh Fact Hóa Thạch (FACTHOATHACH1509)
 
 Chốt từ video "Trước khi khủng long thống trị Trái Đất" (12/2026).
 
@@ -21,3 +21,11 @@ Chốt từ video "Trước khi khủng long thống trị Trái Đất" (12/202
 
 ## Lưu ý
 - Chỉ làm khi chủ kênh xác nhận đã được kênh gốc cho phép. Khi đăng, ghi nguồn kênh gốc trong mô tả để có bằng chứng nếu bị Content ID nhận nhầm.
+
+## Cập nhật (12/2026)
+- **Chỉ làm bản tiếng Anh**, làm thật kỹ. Không làm bản tiếng Việt nữa trừ khi chủ kênh yêu cầu.
+- Giọng văn mặc định: **thách thức, kéo bình luận** (kiểu TikTok). Nội dung giữ như bản gốc nhưng câu chữ viết lại hoàn toàn.
+- Mỗi mục (mỗi loài) gồm: tên → quốc gia/thông tin → **dòng sự thật sốc** (vàng) → **câu bình luận cá nhân** (chữ nghiêng + emoji, kiểu "Honestly? I wouldn't last 5 seconds 💀") để gần gũi với người xem.
+- Mỗi mục đủ dài để đọc hết (khoảng 4 ô nhịp), kết video bằng **câu hỏi kéo bình luận**.
+- Dữ kiện trong dòng sự thật sốc phải kiểm tra, chọn mức an toàn.
+- Cờ/biểu tượng gốc: dò theo nét chữ cao (loại sọc trắng của cờ), xoá cả lúc chữ gốc đang hiện mờ.
