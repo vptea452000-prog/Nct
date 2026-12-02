@@ -9,6 +9,8 @@ SRC, OUT = sys.argv[1:3]
 F_WHITE = "/usr/share/fonts/opentype/inter/Inter-Medium.otf"
 F_RED = "/usr/share/fonts/opentype/inter/Inter-ExtraBold.otf"
 RED = (255, 77, 77)
+WATERMARK = "FACTHOATHACH1509"          # tên kênh thay cho logo cũ (đã được chủ kênh gốc đồng ý)
+WM_BOX = (350, 1500, 730, 1600)          # vùng logo cũ (x0, y0, x1, y1)
 
 WHITE_TEXT = (0.0, 11.40, ["Ai cũng nghĩ khủng long", "là những sinh vật đáng sợ nhất", "từng sống trên Trái Đất..."])
 RED_TEXT = [  # (bắt đầu, kết thúc, các dòng, tâm y, viết hoa)
@@ -57,21 +59,56 @@ def draw_lines(img, lines, cy, font, size, fill, stroke=0, line_h=None, shadow=T
         d2.text((W / 2, y), l, font=fnt, fill=fill, anchor="mm", stroke_width=stroke, stroke_fill=(25, 10, 10))
 
 
+def watermark_mask(path):
+    """Logo mờ cố định: điểm sáng hơn lân cận ở phần lớn các khung."""
+    x0, y0, x1, y1 = WM_BOX; cap = cv2.VideoCapture(path); acc = []; i = 0
+    while True:
+        ok, f = cap.read()
+        if not ok:
+            break
+        if i % 3 == 0:
+            a = cv2.cvtColor(f[y0:y1, x0:x1], cv2.COLOR_BGR2GRAY).astype(np.float32)
+            acc.append(a - cv2.GaussianBlur(a, (0, 0), 6) > 6)
+        i += 1
+    m = (np.mean(acc, 0) > 0.6).astype(np.uint8) * 255
+    full = np.zeros((int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT)), int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))), np.uint8)
+    full[y0:y1, x0:x1] = cv2.dilate(m, np.ones((7, 7), np.uint8))
+    ys, xs = np.nonzero(m)
+    return full, (xs.min() + x0, ys.min() + y0, xs.max() + x0, ys.max() + y0)
+
+
+def wm_layer(W, H, bbox):
+    """Chữ tên kênh kiểu logo cũ: in hoa đậm, hẹp ngang, trắng mờ ~30%, cùng chiều cao và tâm."""
+    x0, y0, x1, y1 = bbox; h = y1 - y0 + 1; cx = (x0 + x1) / 2; cy = (y0 + y1) / 2
+    fnt = ImageFont.truetype(F_RED, 120)
+    l, t, r, b = fnt.getbbox(WATERMARK)
+    im = Image.new("L", (r - l + 10, b - t + 10), 0); ImageDraw.Draw(im).text((5 - l, 5 - t), WATERMARK, font=fnt, fill=255)
+    tw = int(im.width * h / im.height * 0.78)                  # nén ngang cho giống chữ hẹp
+    tw = min(tw, int((x1 - x0) * 1.15)); im = im.resize((tw, h), Image.LANCZOS)
+    lay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    a = im.point(lambda v: int(v * 0.30))
+    lay.paste(Image.new("RGBA", im.size, (235, 235, 235, 255)), (int(cx - tw / 2), int(cy - h / 2)), a)
+    return lay
+
+
 def main():
     cap = cv2.VideoCapture(SRC); fps = cap.get(cv2.CAP_PROP_FPS)
+    WMM, wb = watermark_mask(SRC)
     W = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)); H = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
     pr = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}", "-r", str(fps), "-i", "-",
                            "-i", SRC, "-map", "0:v", "-map", "1:a", "-c:v", "libx264", "-crf", "18", "-preset", "slow", "-pix_fmt", "yuv420p",
                            "-c:a", "copy", "-shortest", OUT], stdin=subprocess.PIPE)
+    WML = wm_layer(W, H, wb)
     i = 0
     while True:
         ok, f = cap.read()
         if not ok:
             break
         t = i / fps
-        m = text_mask(f, t)
+        m = text_mask(f, t) | WMM
         f = cv2.inpaint(f, m, 7, cv2.INPAINT_TELEA)
         img = Image.fromarray(cv2.cvtColor(f, cv2.COLOR_BGR2RGB)).convert("RGBA")
+        img.alpha_composite(WML)
         if t < WHITE_TEXT[1]:
             draw_lines(img, WHITE_TEXT[2], 958, F_WHITE, 52, (255, 255, 255), line_h=56)
         for a, b, lines, cy in RED_TEXT:
