@@ -30,12 +30,12 @@ B = list(beats)
 bar = lambda k: B[4 * k]
 # dòng thời gian mới theo phách: (phách bắt đầu, số phách, cảnh)
 PLAN = [(0, 4, 0), (4, 4, 1),                          # mở đầu: 2 ô nhịp
-        (8, 4, 2), (12, 4, 3), (16, 12, 4),             # Hổ răng kiếm: 5 ô
-        (28, 2, 5), (30, 2, 6), (32, 2, 7), (34, 6, 8),  # Chim Moa: 3 ô
-        (40, 4, 9), (44, 1, 10), (45, 4, 11), (49, 3, 12),    # Voi: 3 ô
-        (52, 4, 13), (56, 4, 14), (60, 4, 15)]           # Andrewsarchus: 3 ô (đúng chỗ nhạc lắng)
+        (8, 4, 2), (12, 2, 3), (14, 6, 4),              # Hổ răng kiếm: 3 ô
+        (20, 2, 5), (22, 2, 6), (24, 2, 7), (26, 6, 8),  # Chim Moa: 3 ô
+        (32, 4, 9), (36, 1, 10), (37, 4, 11), (41, 3, 12),    # Voi: 3 ô
+        (44, 4, 13), (48, 4, 14), (52, 4, 15)]           # Andrewsarchus: 3 ô
 TL = [(0.0 if b == 0 else B[b], B[b + n], sh) for b, n, sh in PLAN]
-END = B[64]; TAIL = 0.9; DUR = END + TAIL
+END = B[56]; TAIL = 0.9; DUR = END + TAIL
 
 YEL = (255, 216, 77)
 if not EN:
@@ -43,32 +43,32 @@ if not EN:
         (B[0], B[8], ["Loài vật tuyệt chủng", "ở đất nước bạn"], 721, 62, 74, None, 0.35),
         (B[1], B[4], ["Quê bạn từng là nơi", "cực kỳ nguy hiểm"], 902, 50, 62, None, 0.25),
         (B[5], B[8], ["Bình luận quốc gia của bạn nhé"], 886, 50, 60, None, 0.25),
-        (B[8], B[28], ["Hổ răng kiếm"], 762, 64, 70, None, 0.12),
-        (B[12], B[28], ["Mỹ"], 894, 44, 50, "🇺🇸", 0.6),
-        (B[28], B[40], ["Chim Moa"], 717, 64, 70, None, 0.12),
-        (B[32], B[40], ["New Zealand"], 921, 44, 50, "🇳🇿", 0.6),
-        (B[40], B[52], ["Voi Palaeoloxodon"], 714, 64, 70, None, 0.12),
-        (B[44], B[52], ["Ấn Độ"], 908, 44, 50, "🇮🇳", 0.6),
-        (B[52], DUR, ["Andrewsarchus"], 717, 64, 70, None, 0.12),
-        (B[56], DUR, ["Mông Cổ"], 882, 44, 50, "🇲🇳", 0.6),
+        (B[8], B[20], ["Hổ răng kiếm"], 762, 64, 70, None, 0.12),
+        (B[10], B[20], ["Mỹ"], 894, 44, 50, "🇺🇸", 0.6),
+        (B[20], B[32], ["Chim Moa"], 717, 64, 70, None, 0.12),
+        (B[24], B[32], ["New Zealand"], 921, 44, 50, "🇳🇿", 0.6),
+        (B[32], B[44], ["Voi Palaeoloxodon"], 714, 64, 70, None, 0.12),
+        (B[36], B[44], ["Ấn Độ"], 908, 44, 50, "🇮🇳", 0.6),
+        (B[44], DUR, ["Andrewsarchus"], 717, 64, 70, None, 0.12),
+        (B[48], DUR, ["Mông Cổ"], 882, 44, 50, "🇲🇳", 0.6),
     ]
 else:
     NEW_TEXT = [
         (B[0], B[8], ["Bet you didn't know THIS", "lived in your country"], 721, 60, 74, "👀", 0.35),
         (B[1], B[4], ["Your backyard was", "a death zone"], 902, 50, 62, None, 0.25),
         (B[5], B[8], ["Find your country", "& drop it in the comments"], 902, 46, 58, "👇", 0.25),
-        (B[8], B[28], ["Smilodon"], 762, 64, 70, None, 0.12),
-        (B[12], B[28], ["USA"], 894, 44, 50, "🇺🇸", 0.6),
-        (B[16], B[28], ["Fangs as long as a kitchen knife"], 960, 40, 48, None, 0.3, YEL),
-        (B[28], B[40], ["Moa"], 717, 64, 70, None, 0.12),
-        (B[30], B[40], ["New Zealand"], 921, 44, 50, "🇳🇿", 0.6),
-        (B[34], B[40], ["Taller than a basketball hoop"], 985, 40, 48, None, 0.3, YEL),
-        (B[40], B[52], ["Palaeoloxodon"], 714, 64, 70, None, 0.12),
-        (B[42], B[52], ["India"], 908, 44, 50, "🇮🇳", 0.6),
-        (B[46], B[52], ["Bigger than any elephant alive"], 972, 40, 48, None, 0.3, YEL),
-        (B[52], DUR, ["Andrewsarchus"], 717, 64, 70, None, 0.12),
-        (B[54], DUR, ["Mongolia"], 882, 44, 50, "🇲🇳", 0.6),
-        (B[58], DUR, ["Its skull was nearly 3 feet long"], 946, 40, 48, None, 0.3, YEL),
+        (B[8], B[20], ["Smilodon"], 762, 64, 70, None, 0.12),
+        (B[10], B[20], ["USA"], 894, 44, 50, "🇺🇸", 0.6),
+        (B[14], B[20], ["Fangs as long as a kitchen knife"], 960, 40, 48, None, 0.3, YEL),
+        (B[20], B[32], ["Moa"], 717, 64, 70, None, 0.12),
+        (B[22], B[32], ["New Zealand"], 921, 44, 50, "🇳🇿", 0.6),
+        (B[26], B[32], ["Taller than a basketball hoop"], 985, 40, 48, None, 0.3, YEL),
+        (B[32], B[44], ["Palaeoloxodon"], 714, 64, 70, None, 0.12),
+        (B[34], B[44], ["India"], 908, 44, 50, "🇮🇳", 0.6),
+        (B[38], B[44], ["Bigger than any elephant alive"], 972, 40, 48, None, 0.3, YEL),
+        (B[44], DUR, ["Andrewsarchus"], 717, 64, 70, None, 0.12),
+        (B[46], DUR, ["Mongolia"], 882, 44, 50, "🇲🇳", 0.6),
+        (B[50], DUR, ["Its skull was nearly 3 feet long"], 946, 40, 48, None, 0.3, YEL),
     ]
 
 
@@ -94,11 +94,13 @@ def build_static(cap, sfps, NF, W):
         for k in range(1, n):
             x, yy, w, h, area = st[k]
             if area >= 3 and h < 90:
-                keep[lab == k] = 1; xs.append((x, x + w))
+                keep[lab == k] = 1
+                if h >= 24 and w <= 52:                       # nét chữ — sọc/dải trắng của cờ thấp hoặc rộng nên bị loại
+                    xs.append((x, x + w))
         m = np.zeros((f.shape[0], W), np.uint8); m[y0:y1] = keep
         if flag and xs:
             x1 = max(e_ for _, e_ in xs)
-            m[y0 + 4:y1 - 4, x1 + 6:min(W, x1 + 84)] = 1
+            m[y0:y1, x1 + 4:min(W, x1 + 112)] = 1                 # cờ rộng ~70 px, cách chữ ~18 px
         STATIC.append(cv2.dilate(m * 255, np.ones((15, 15), np.uint8)))
 
 
