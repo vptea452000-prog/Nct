@@ -107,7 +107,7 @@ def build_static(cap, sfps, NF, W):
 def mask_for(f, ts):
     m = np.zeros(f.shape[:2], np.uint8)
     for (a, e, _, flag), sm in zip(SRC_TEXT, STATIC):
-        pre = 3.2 if flag else 0.15                       # tên nước hiện mờ dần ngay từ lúc đổi tên loài
+        pre = 3.2 if flag else 0.7                        # chữ gốc hiện mờ dần trước mốc dò được
         if a - pre <= ts < e + 0.05:
             m |= sm
     return m
