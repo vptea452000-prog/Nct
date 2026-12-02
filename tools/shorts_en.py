@@ -1,0 +1,203 @@
+"""Dựng video Shorts tiếng Anh từ video gốc + nhạc mới, theo cấu hình riêng từng video (shorts/<tên>.py).
+- Xoá chữ gốc: mặt nạ tĩnh theo từng đoạn chữ (điểm sáng/đỏ xuất hiện >=50% số khung trong đoạn), vá nền.
+- Dựng lại theo nhịp nhạc: mỗi cảnh gốc gán vào số phách; co giãn tốc độ cho vừa, phóng nhẹ khi cắt + đẩy chậm.
+- Chữ mới: các khối xếp chồng (stack), canh lề 12% hai bên, tự xuống dòng; xuất hiện theo phách.
+- Khổ ra 1080x1920 (9:16).
+  python3 tools/shorts_en.py shorts/<tên>.py <video_gốc> <nhạc> <video_ra> [preview]"""
+import sys, subprocess, importlib.util
+import numpy as np, cv2, librosa
+from PIL import Image, ImageDraw, ImageFont, ImageFilter
+sys.path.insert(0, __file__.rsplit("/", 1)[0])
+from text_layout import wrap
+
+CFG_PATH, SRC, MUSIC, OUT = sys.argv[1:5]
+PREVIEW = "preview" in sys.argv[5:]
+spec = importlib.util.spec_from_file_location("cfg", CFG_PATH); C = importlib.util.module_from_spec(spec); spec.loader.exec_module(C)
+FPS, OW, OH = 30, 1080, 1920
+FONTS = {"b": "/usr/share/fonts/opentype/inter/Inter-Bold.otf", "xb": "/usr/share/fonts/opentype/inter/Inter-ExtraBold.otf",
+         "sb": "/usr/share/fonts/opentype/inter/Inter-SemiBold.otf", "i": "/usr/share/fonts/opentype/inter/Inter-SemiBoldItalic.otf",
+         "bi": "/usr/share/fonts/opentype/inter/Inter-BoldItalic.otf"}
+F_EMO = "/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf"
+
+y, sr = librosa.load(MUSIC, sr=22050, mono=True)
+_, beats = librosa.beat.beat_track(y=y, sr=sr, units="time")
+B = list(beats)
+TL = [(0.0 if b == 0 else B[b], B[b + n], sh) for b, n, sh in C.PLAN]
+END = B[C.END_BEAT]; TAIL = getattr(C, "TAIL", 1.0); DUR = END + TAIL
+
+
+def ease(q):
+    q = min(1.0, max(0.0, q)); return q * q * (3 - 2 * q)
+
+
+# ---------------------------------------------------------------- xoá chữ gốc
+def build_masks(cap, sfps, NF):
+    masks = []
+    y0, y1 = C.TEXT_BAND
+    for a, e in C.TEXT_SEGMENTS:
+        acc = None; n = 0
+        for fi in range(int(a * sfps) + 2, max(int(a * sfps) + 3, int(min(e, NF / sfps) * sfps) - 1), 2):
+            cap.set(cv2.CAP_PROP_POS_FRAMES, fi); ok, f = cap.read()
+            if not ok:
+                break
+            b, g, r = [f[y0:y1, :, k].astype(np.int16) for k in range(3)]
+            m = ((r > 205) & (g > 205) & (b > 205)) | ((r > 160) & (g < 100) & (b < 100))
+            acc = m.astype(np.float32) if acc is None else acc + m; n += 1
+        full = np.zeros((int(cap.get(4)), int(cap.get(3))), np.uint8)
+        if acc is not None:
+            st = (acc / n >= 0.5).astype(np.uint8)
+            k_, lab, stats, _ = cv2.connectedComponentsWithStats(st)
+            keep = np.zeros_like(st)
+            for k in range(1, k_):
+                if stats[k, cv2.CC_STAT_AREA] >= 4 and stats[k, cv2.CC_STAT_HEIGHT] < 110:
+                    keep[lab == k] = 1
+            full[y0:y1] = keep
+        masks.append(cv2.dilate(full * 255, np.ones((15, 15), np.uint8)))
+    return masks
+
+
+def mask_at(ts, masks):
+    m = None
+    for (a, e), mk in zip(C.TEXT_SEGMENTS, masks):
+        if a - 0.2 <= ts < e + 0.08:
+            m = mk if m is None else (m | mk)
+    return m
+
+
+# ---------------------------------------------------------------- chữ mới
+_emo = {}
+def emoji(ch, h):
+    if (ch, h) not in _emo:
+        f = ImageFont.truetype(F_EMO, 109)
+        im = Image.new("RGBA", (160, 140), (0, 0, 0, 0)); ImageDraw.Draw(im).text((10, 10), ch, font=f, embedded_color=True)
+        im = im.crop(im.getbbox()); _emo[(ch, h)] = im.resize((int(im.width * h / im.height), h), Image.LANCZOS)
+    return _emo[(ch, h)]
+
+
+def layout(el):
+    """el: dict(text, size, font, color, emoji, stroke) → danh sách dòng đã ngắt + chiều cao."""
+    fnt = ImageFont.truetype(FONTS[el.get("font", "b")], el["size"])
+    extra = (emoji(el["emoji"], int(el["size"] * 0.95)).width + 12) if el.get("emoji") else 0
+    lines = wrap([el["text"]], fnt, OW, extra)
+    lh = int(el["size"] * 1.22)
+    return fnt, lines, lh
+
+
+def draw_el(img, el, top, alpha):
+    fnt, lines, lh = layout(el)
+    lay = Image.new("RGBA", img.size, (0, 0, 0, 0)); d = ImageDraw.Draw(lay)
+    color = el.get("color", (255, 255, 255)); stroke = el.get("stroke", 4)
+    for i, l in enumerate(lines):
+        yc = top + i * lh + lh / 2
+        tw = fnt.getlength(l); last = i == len(lines) - 1
+        fe = emoji(el["emoji"], int(el["size"] * 0.95)) if el.get("emoji") and last else None
+        x = OW / 2 - (tw + ((fe.width + 12) if fe else 0)) / 2
+        d.text((x, yc), l, font=fnt, fill=color + (255,), anchor="lm", stroke_width=stroke, stroke_fill=(10, 8, 8, 255))
+        if fe:
+            lay.alpha_composite(fe, (int(x + tw + 12), int(yc - fe.height / 2)))
+    sh = lay.filter(ImageFilter.GaussianBlur(5)); sh = Image.composite(Image.new("RGBA", img.size, (0, 0, 0, 255)), Image.new("RGBA", img.size, (0, 0, 0, 0)), sh.getchannel("A").point(lambda v: int(v * 0.55)))
+    for L in (sh, lay):
+        if alpha < 0.999:
+            L.putalpha(L.getchannel("A").point(lambda v: int(v * alpha)))
+        img.alpha_composite(L)
+    return len(lines) * lh
+
+
+def draw_texts(img, t):
+    for g in C.TEXT:
+        a0, a1 = B[g["from"]] if g["from"] else 0.0, (B[g["to"]] if g["to"] is not None else DUR)
+        if not (a0 <= t < a1):
+            continue
+        out_a = 1 - ease((t - (a1 - 0.12)) / 0.12) if g["to"] is not None else 1
+        top = g["top"]
+        for el in g["items"]:
+            ta = B[el["at"]] if el.get("at") else a0
+            h = sum(layout(el)[2] for _ in [0]) * len(layout(el)[1])
+            if t >= ta:
+                al = ease((t - ta) / el.get("fade", 0.2)) * out_a
+                pop = 1.0
+                draw_el(img, el, top, al)
+            top += h + el.get("gap", 14)
+
+
+def channel_layer():
+    fnt = ImageFont.truetype(FONTS["xb"], 40); lay = Image.new("RGBA", (OW, OH), (0, 0, 0, 0))
+    l, t, r, b = fnt.getbbox(C.CHANNEL)
+    tmp = Image.new("L", (r - l + 20, b - t + 20), 0); ImageDraw.Draw(tmp).text((10 - l, 10 - t), C.CHANNEL, font=fnt, fill=255)
+    tmp = tmp.resize((int(tmp.width * 0.82), tmp.height), Image.LANCZOS)
+    lay.paste(Image.new("RGBA", tmp.size, (235, 235, 235, 255)), (int(OW / 2 - tmp.width / 2), C.CHANNEL_Y), tmp.point(lambda v: int(v * 0.32)))
+    return lay
+
+
+# ---------------------------------------------------------------- dựng
+def src_time(t):
+    for a, b, sh in TL:
+        if a <= t < b or (sh == TL[-1][2] and t >= a):
+            s0, s1 = C.SHOTS[sh]; span = s1 - s0; L = b - a
+            return (s0 + (t - a) * span / L if L >= span * 0.95 else s0 + (t - a)), a, b, sh
+    return C.SHOTS[-1][1] - 0.05, TL[-1][0], TL[-1][1], TL[-1][2]
+
+
+def to_916(fr):
+    h, w = fr.shape[:2]
+    if (w, h) == (OW, OH):
+        return fr
+    k = OW / w; nh = int(round(h * k)); oy = (OH - nh) // 2
+    kb = max(OW / w, OH / h); bg = cv2.resize(fr, (int(w * kb) + 1, int(h * kb) + 1), interpolation=cv2.INTER_AREA)
+    bx, by = (bg.shape[1] - OW) // 2, (bg.shape[0] - OH) // 2
+    canvas = (cv2.GaussianBlur(bg[by:by + OH, bx:bx + OW], (0, 0), 28) * 0.5).astype(np.uint8)
+    canvas[oy:oy + nh] = cv2.resize(fr, (OW, nh), interpolation=cv2.INTER_CUBIC); return canvas
+
+
+def render(cur, ts, t, a, b, masks, CH):
+    m = mask_at(ts, masks)
+    fr = cv2.inpaint(cur, m, 7, cv2.INPAINT_TELEA) if m is not None and m.any() else cur
+    fr = to_916(fr)
+    z = 1.0 + 0.035 * (1 - ease((t - a) / 0.3)) + 0.04 * ease((t - a) / max(0.5, b - a))   # nhịp phóng khi cắt + đẩy chậm
+    cy = C.ZOOM_CY
+    fr = cv2.warpAffine(fr, cv2.getRotationMatrix2D((OW / 2, cy), 0, z), (OW, OH), borderMode=cv2.BORDER_REFLECT)
+    img = Image.fromarray(cv2.cvtColor(fr, cv2.COLOR_BGR2RGB)).convert("RGBA")
+    img.alpha_composite(CH); draw_texts(img, t)
+    out = np.asarray(img.convert("RGB")).astype(np.float32)
+    if t > END:
+        out *= max(0.0, 1 - (t - END) / TAIL)
+    if t < 0.3:
+        out *= t / 0.3
+    return cv2.cvtColor(out.astype(np.uint8), cv2.COLOR_RGB2BGR)
+
+
+def main():
+    cap = cv2.VideoCapture(SRC); sfps = cap.get(cv2.CAP_PROP_FPS); NF = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
+    masks = build_masks(cap, sfps, NF); CH = channel_layer()
+    if PREVIEW:
+        tiles = []
+        for bt in C.PREVIEW_BEATS:
+            t = B[bt] + 0.45; ts, a, b, sh = src_time(t)
+            fi = min(NF - 1, int(round(ts * sfps))); cap.set(cv2.CAP_PROP_POS_FRAMES, fi); ok, f = cap.read()
+            tiles.append(cv2.resize(render(f, fi / sfps, t, a, b, masks, CH), (270, 480)))
+        while len(tiles) % 6:
+            tiles.append(np.zeros_like(tiles[0]))
+        cv2.imwrite(OUT, np.vstack([np.hstack(tiles[i:i + 6]) for i in range(0, len(tiles), 6)]))
+        print(f"END {END:.2f}s"); return
+    wav = OUT.rsplit(".", 1)[0] + "_nhac.wav"
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", MUSIC, "-t", f"{DUR:.3f}", "-af", f"afade=t=out:st={END:.3f}:d={TAIL}", "-ar", "48000", wav], check=True)
+    pr = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{OW}x{OH}", "-r", str(FPS), "-i", "-",
+                           "-i", wav, "-c:v", "libx264", "-crf", "19", "-preset", "slow", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k",
+                           "-shortest", OUT], stdin=subprocess.PIPE)
+    cap.set(cv2.CAP_PROP_POS_FRAMES, 0); cur_i, cur = -1, None
+    for i in range(int(DUR * FPS)):
+        t = i / FPS; ts, a, b, sh = src_time(t)
+        want = min(int(round(ts * sfps)), NF - 1)
+        if want < cur_i:
+            cap.set(cv2.CAP_PROP_POS_FRAMES, want); cur_i = want - 1
+        while cur_i < want:
+            ok, f = cap.read()
+            if not ok:
+                break
+            cur_i += 1; cur = f
+        pr.stdin.write(render(cur, cur_i / sfps, t, a, b, masks, CH).tobytes())
+    pr.stdin.close(); pr.wait(); print(f"xong {OUT} · {DUR:.2f}s")
+
+
+if __name__ == "__main__":
+    main()
