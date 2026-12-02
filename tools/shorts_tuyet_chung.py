@@ -14,6 +14,7 @@ FPS = 30
 F_T = "/usr/share/fonts/opentype/inter/Inter-SemiBold.otf"
 F_EMO = "/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf"
 CHANNEL = "FACTHOATHACH1509"
+OW, OH = 1080, 1920                     # khổ ra luôn là dọc 9:16 (Shorts)
 
 # ---- chữ gốc: (giây bắt đầu, kết thúc trong video gốc, dải y cần xoá, có cờ không)
 SRC_TEXT = [(0.0, 5.47, (640, 800), False), (1.10, 2.57, (840, 970), False), (3.47, 5.47, (850, 925), False),
@@ -160,13 +161,13 @@ def draw_block(img, lines, cy, size, lh, flag, alpha, color=(255, 255, 255), fon
         img.alpha_composite(L)
 
 
-def channel_layer(W, H):
+def channel_layer(W, H, y=None):
     fnt = ImageFont.truetype("/usr/share/fonts/opentype/inter/Inter-ExtraBold.otf", 40)
     lay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     l, t, r, b = fnt.getbbox(CHANNEL); tw = r - l
     tmp = Image.new("L", (tw + 20, b - t + 20), 0); ImageDraw.Draw(tmp).text((10 - l, 10 - t), CHANNEL, font=fnt, fill=255)
     tmp = tmp.resize((int(tmp.width * 0.82), tmp.height), Image.LANCZOS)
-    lay.paste(Image.new("RGBA", tmp.size, (235, 235, 235, 255)), (int(W / 2 - tmp.width / 2), int(H * 0.895)), tmp.point(lambda v: int(v * 0.32)))
+    lay.paste(Image.new("RGBA", tmp.size, (235, 235, 235, 255)), (int(W / 2 - tmp.width / 2), int(y if y is not None else H * 0.895)), tmp.point(lambda v: int(v * 0.32)))
     return lay
 
 
@@ -179,6 +180,16 @@ def render_frame(cur, cur_i, sfps, t, seg_a, sh, W, H, CH):
     z = 1.0 + 0.03 * (1 - ease((t - seg_a) / 0.3))                 # nhịp phóng nhẹ ở mỗi lần cắt
     if z > 1.0005:
         fr = cv2.warpAffine(fr, cv2.getRotationMatrix2D((W / 2, H / 2), 0, z), (W, H), borderMode=cv2.BORDER_REFLECT)
+    # đặt khung gốc vào khổ 9:16: phủ ngang, trên/dưới là nền mờ phóng từ chính cảnh
+    k = OW / W; nh = int(round(H * k)); oy = (OH - nh) // 2
+    if (W, H) != (OW, OH):
+        kb = max(OW / W, OH / H)
+        bg = cv2.resize(fr, (int(W * kb) + 1, int(H * kb) + 1), interpolation=cv2.INTER_AREA)
+        bx, by = (bg.shape[1] - OW) // 2, (bg.shape[0] - OH) // 2
+        bg = cv2.GaussianBlur(bg[by:by + OH, bx:bx + OW], (0, 0), 28) * 0.5
+        canvas = bg.astype(np.uint8)
+        canvas[oy:oy + nh] = cv2.resize(fr, (OW, nh), interpolation=cv2.INTER_AREA if k < 1 else cv2.INTER_CUBIC)
+        fr = canvas
     img = Image.fromarray(cv2.cvtColor(fr, cv2.COLOR_BGR2RGB)).convert("RGBA")
     img.alpha_composite(CH)
     for item in NEW_TEXT:
@@ -187,7 +198,7 @@ def render_frame(cur, cur_i, sfps, t, seg_a, sh, W, H, CH):
         font = item[9] if len(item) > 9 else None
         if a0 <= t < a1:
             al = ease((t - a0) / fin) * (1 - ease((t - (a1 - 0.12)) / 0.12) if a1 < DUR else 1)
-            draw_block(img, lines, cy, size, lh, flag, al, color, font)
+            draw_block(img, lines, oy + cy * k, size, lh, flag, al, color, font)
     out = np.asarray(img.convert("RGB")).astype(np.float32)
     if t > END:
         out *= max(0.0, 1 - (t - END) / TAIL)
@@ -197,7 +208,7 @@ def render_frame(cur, cur_i, sfps, t, seg_a, sh, W, H, CH):
 def main():
     cap = cv2.VideoCapture(SRC); sfps = cap.get(cv2.CAP_PROP_FPS); NF = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
     W = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)); H = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
-    CH = channel_layer(W, H)
+    CH = channel_layer(OW, OH, (OH - H * OW / W) / 2 + H * OW / W * 0.895)
     build_static(cap, sfps, NF, W); cap.set(cv2.CAP_PROP_POS_FRAMES, 0)
     n_out = int(DUR * FPS); plan = [src_time(i / FPS) for i in range(n_out)]
     if PREVIEW:
@@ -205,12 +216,12 @@ def main():
         tiles = []
         for t in ts_:
             s, a, sh = src_time(t); cap.set(cv2.CAP_PROP_POS_FRAMES, min(NF - 1, int(round(s * sfps)))); ok, f = cap.read()
-            tiles.append(cv2.resize(render_frame(f, int(round(s * sfps)), sfps, t, a, sh, W, H, CH), (360, 480)))
+            tiles.append(cv2.resize(render_frame(f, int(round(s * sfps)), sfps, t, a, sh, W, H, CH), (270, 480)))
         rows = [np.hstack(tiles[i:i + 6]) for i in (0, 6)]
         cv2.imwrite(OUT, np.vstack(rows)); print("END", END); return
     wav = OUT.rsplit(".", 1)[0] + "_nhac.wav"
     subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", MUSIC, "-t", f"{DUR:.3f}", "-af", f"afade=t=out:st={END:.3f}:d={TAIL}", "-ar", "48000", wav], check=True)
-    pr = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
+    pr = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{OW}x{OH}", "-r", str(FPS), "-i", "-",
                            "-i", wav, "-c:v", "libx264", "-crf", "19", "-preset", "slow", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k",
                            "-shortest", OUT], stdin=subprocess.PIPE)
     cur_i, cur, last = -1, None, None
