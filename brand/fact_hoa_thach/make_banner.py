@@ -1,5 +1,6 @@
 """Ảnh bìa kênh Fact Hóa Thạch — 2560x1440, chữ nằm trọn vùng an toàn 1546x423 (hiển thị trên mọi thiết bị)."""
-import math
+import math, sys
+EN = "en" in sys.argv[1:]
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageChops
 
@@ -74,7 +75,7 @@ def text_center(txt, font, size, y, fill, spacing=0, shadow=True):
 x0, tw = text_center("FACT HÓA THẠCH", IB, 140, 670, BONE, spacing=10)
 # gạch đỏ hai bên phụ đề
 dr = ImageDraw.Draw(bg)
-text_center("SỰ THẬT RÙNG RỢN VỀ THẾ GIỚI TIỀN SỬ", ISB, 44, 835, (230, 120, 95), spacing=6)
+text_center("SHOCKING FACTS FROM THE PREHISTORIC WORLD" if EN else "SỰ THẬT RÙNG RỢN VỀ THẾ GIỚI TIỀN SỬ", ISB, 44, 835, (230, 120, 95), spacing=6)
 dr.line((x0 + 40, 785, x0 + tw - 40, 785), fill=RED, width=5)
 
 # bụi / tàn lửa li ti
@@ -85,9 +86,9 @@ for _ in range(260):
     dl.ellipse((x - r_, y - r_, x + r_, y + r_), fill=c)
 bg.alpha_composite(lay.filter(ImageFilter.GaussianBlur(0.8)))
 
-bg.convert("RGB").save("banner.png")
+bg.convert("RGB").save("banner_en.png" if EN else "banner.png")
 # bản xem thử: khung vùng an toàn (điện thoại) và vùng máy tính
 pv = bg.convert("RGB").copy(); dp = ImageDraw.Draw(pv)
 dp.rectangle(SAFE, outline=(0, 255, 120), width=6)
 dp.rectangle((0, 508, 2560, 931), outline=(80, 160, 255), width=4)
-pv.resize((1280, 720)).save("_banner_preview.jpg", quality=88)
+pv.resize((1280, 720)).save("_banner_preview_en.jpg" if EN else "_banner_preview.jpg", quality=88)
