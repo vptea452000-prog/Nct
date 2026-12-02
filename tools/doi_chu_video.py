@@ -23,16 +23,23 @@ RED_TEXT = [  # (bắt đầu, kết thúc, các dòng, tâm y, viết hoa)
 
 def text_mask(f, t):
     b, g, r = [f[..., k].astype(np.int16) for k in range(3)]
-    m = np.zeros(f.shape[:2], np.uint8)
+    m = np.zeros(f.shape[:2], np.uint8); wm = np.zeros_like(m)
     if t < WHITE_TEXT[1]:
         w = ((r > 185) & (g > 185) & (b > 185)).astype(np.uint8)
-        m[860:1060, 120:960] |= w[860:1060, 120:960]
+        wm[860:1060, 120:960] = w[860:1060, 120:960]   # chữ trắng: giữ cả dấu chấm nhỏ
     red = ((r > 150) & (g < 130) & (b < 130) & (r - g > 70)).astype(np.uint8)
     if t < 11.40:
         m[1120:1280, 120:960] |= red[1120:1280, 120:960]
     else:
         m[915:1005, 200:900] |= red[915:1005, 200:900]
-    return cv2.dilate(m * 255, np.ones((9, 9), np.uint8))
+    # bỏ đốm nhỏ (vảy, tia lửa trên nền), chỉ giữ nét chữ; nới 6 px để lấy cả bóng đổ của chữ cũ
+    n, lab, st, _ = cv2.connectedComponentsWithStats(m)
+    keep = np.zeros_like(m)
+    for k in range(1, n):
+        if st[k, cv2.CC_STAT_AREA] >= 40:
+            keep[lab == k] = 1
+    keep |= wm
+    return cv2.dilate(keep * 255, np.ones((13, 13), np.uint8))
 
 
 def draw_lines(img, lines, cy, font, size, fill, stroke=0, line_h=None, shadow=True):
