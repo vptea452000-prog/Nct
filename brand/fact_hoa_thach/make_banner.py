@@ -72,7 +72,7 @@ def text_center(txt, font, size, y, fill, spacing=0, shadow=True):
         d2.text((cx, y), ch, font=f, fill=fill, anchor="lm"); cx += w_
     return x, total
 
-x0, tw = text_center("FACT HÓA THẠCH", IB, 140, 670, BONE, spacing=10)
+x0, tw = text_center("FACT FOSSIL" if EN else "FACT HÓA THẠCH", IB, 150 if EN else 140, 670, BONE, spacing=14 if EN else 10)
 # gạch đỏ hai bên phụ đề
 dr = ImageDraw.Draw(bg)
 text_center("SHOCKING FACTS FROM THE PREHISTORIC WORLD" if EN else "SỰ THẬT RÙNG RỢN VỀ THẾ GIỚI TIỀN SỬ", ISB, 44, 835, (230, 120, 95), spacing=6)

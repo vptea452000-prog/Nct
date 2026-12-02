@@ -1,4 +1,4 @@
-# Quy trình video ngắn (Shorts) — kênh Fact Hóa Thạch (FACTHOATHACH1509)
+# Quy trình video ngắn (Shorts) — kênh Fact Fossil (trước là Fact Hóa Thạch; logo chữ trong video: FACTHOATHACH1509)
 
 Chốt từ video "Trước khi khủng long thống trị Trái Đất" (12/2026).
 
