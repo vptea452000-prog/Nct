@@ -34,8 +34,14 @@ PLAN = [(0, 4, 0), (4, 4, 1),                          # mở đầu: 2 ô nhị
         (20, 2, 5), (22, 2, 6), (24, 2, 7), (26, 6, 8),  # Chim Moa: 3 ô
         (32, 4, 9), (36, 1, 10), (37, 4, 11), (41, 3, 12),    # Voi: 3 ô
         (44, 4, 13), (48, 4, 14), (52, 4, 15)]           # Andrewsarchus: 3 ô
+if EN:
+    PLAN = [(0, 4, 0), (4, 4, 1),
+            (8, 4, 2), (12, 4, 3), (16, 8, 4),                    # Smilodon: 4 ô
+            (24, 2, 5), (26, 2, 6), (28, 2, 7), (30, 10, 8),      # Moa: 4 ô
+            (40, 5, 9), (45, 1, 10), (46, 4, 11), (50, 6, 12),    # Palaeoloxodon: 4 ô
+            (56, 5, 13), (61, 5, 14), (66, 8, 15)]                # Andrewsarchus 3,5 ô + câu hỏi kết
 TL = [(0.0 if b == 0 else B[b], B[b + n], sh) for b, n, sh in PLAN]
-END = B[56]; TAIL = 0.9; DUR = END + TAIL
+END = B[74] if EN else B[56]; TAIL = 0.9; DUR = END + TAIL
 
 YEL = (255, 216, 77)
 if not EN:
@@ -53,22 +59,26 @@ if not EN:
         (B[48], DUR, ["Mông Cổ"], 882, 44, 50, "🇲🇳", 0.6),
     ]
 else:
+    IT = "/usr/share/fonts/opentype/inter/Inter-SemiBoldItalic.otf"
+    def animal(s0, s1, name, ny, country, cy, flag, fact, fy, comment, emo):
+        return [(B[s0], B[s1], [name], ny, 64, 70, None, 0.12),
+                (B[s0 + 2], B[s1], [country], cy, 44, 50, flag, 0.6),
+                (B[s0 + 5], B[s1], [fact], fy, 40, 48, None, 0.3, YEL),
+                (B[s0 + 9], B[s1], [comment], fy + 66, 38, 46, emo, 0.35, (255, 255, 255), IT)]
     NEW_TEXT = [
         (B[0], B[8], ["Bet you didn't know THIS", "lived in your country"], 721, 60, 74, "👀", 0.35),
         (B[1], B[4], ["Your backyard was", "a death zone"], 902, 50, 62, None, 0.25),
         (B[5], B[8], ["Find your country", "& drop it in the comments"], 902, 46, 58, "👇", 0.25),
-        (B[8], B[20], ["Smilodon"], 762, 64, 70, None, 0.12),
-        (B[10], B[20], ["USA"], 894, 44, 50, "🇺🇸", 0.6),
-        (B[14], B[20], ["Fangs as long as a kitchen knife"], 960, 40, 48, None, 0.3, YEL),
-        (B[20], B[32], ["Moa"], 717, 64, 70, None, 0.12),
-        (B[22], B[32], ["New Zealand"], 921, 44, 50, "🇳🇿", 0.6),
-        (B[26], B[32], ["Taller than a basketball hoop"], 985, 40, 48, None, 0.3, YEL),
-        (B[32], B[44], ["Palaeoloxodon"], 714, 64, 70, None, 0.12),
-        (B[34], B[44], ["India"], 908, 44, 50, "🇮🇳", 0.6),
-        (B[38], B[44], ["Bigger than any elephant alive"], 972, 40, 48, None, 0.3, YEL),
-        (B[44], DUR, ["Andrewsarchus"], 717, 64, 70, None, 0.12),
-        (B[46], DUR, ["Mongolia"], 882, 44, 50, "🇲🇳", 0.6),
-        (B[50], DUR, ["Its skull was nearly 3 feet long"], 946, 40, 48, None, 0.3, YEL),
+        *animal(8, 24, "Smilodon", 762, "USA", 894, "🇺🇸", "Fangs as long as a kitchen knife", 960,
+                "Honestly? I wouldn't last 5 seconds", "💀"),
+        *animal(24, 40, "Moa", 717, "New Zealand", 921, "🇳🇿", "Taller than a basketball hoop", 985,
+                "A bird looking DOWN at you... no thanks", "😳"),
+        *animal(40, 56, "Palaeoloxodon", 714, "India", 908, "🇮🇳", "Bigger than any elephant alive", 972,
+                "The coolest giant nobody talks about", "🐘"),
+        *animal(56, 70, "Andrewsarchus", 717, "Mongolia", 882, "🇲🇳", "Its skull was nearly 3 feet long", 946,
+                "Personally? This one gives me nightmares", "😨"),
+        (B[70], DUR, ["Which one would you", "NOT want to meet?"], 760, 60, 72, "👇", 0.25),
+        (B[71], DUR, ["Tell me in the comments"], 900, 44, 52, None, 0.3, YEL),
     ]
 
 
@@ -123,8 +133,8 @@ def emoji(ch, h):
     return _emo[(ch, h)]
 
 
-def draw_block(img, lines, cy, size, lh, flag, alpha, color=(255, 255, 255)):
-    fnt = ImageFont.truetype(F_T, size); W = img.width
+def draw_block(img, lines, cy, size, lh, flag, alpha, color=(255, 255, 255), font=None):
+    fnt = ImageFont.truetype(font or F_T, size); W = img.width
     lay = Image.new("RGBA", img.size, (0, 0, 0, 0)); sh = Image.new("RGBA", img.size, (0, 0, 0, 0))
     d = ImageDraw.Draw(lay); ds = ImageDraw.Draw(sh)
     y0 = cy - lh * len(lines) / 2 + lh / 2
@@ -170,9 +180,10 @@ def render_frame(cur, cur_i, sfps, t, seg_a, sh, W, H, CH):
     for item in NEW_TEXT:
         a0, a1, lines, cy, size, lh, flag, fin = item[:8]
         color = item[8] if len(item) > 8 else (255, 255, 255)
+        font = item[9] if len(item) > 9 else None
         if a0 <= t < a1:
             al = ease((t - a0) / fin) * (1 - ease((t - (a1 - 0.12)) / 0.12) if a1 < DUR else 1)
-            draw_block(img, lines, cy, size, lh, flag, al, color)
+            draw_block(img, lines, cy, size, lh, flag, al, color, font)
     out = np.asarray(img.convert("RGB")).astype(np.float32)
     if t > END:
         out *= max(0.0, 1 - (t - END) / TAIL)
@@ -186,7 +197,7 @@ def main():
     build_static(cap, sfps, NF, W); cap.set(cv2.CAP_PROP_POS_FRAMES, 0)
     n_out = int(DUR * FPS); plan = [src_time(i / FPS) for i in range(n_out)]
     if PREVIEW:
-        ts_ = [1.5, 3.8, 6.0, 9.0, 13.0, 18.0, 20.5, 24.0, 27.0, 31.0, 34.0, 37.0]
+        ts_ = [B[i] + 0.5 for i in (2, 6, 11, 14, 19, 33, 38, 49, 54, 63, 67, 72)]
         tiles = []
         for t in ts_:
             s, a, sh = src_time(t); cap.set(cv2.CAP_PROP_POS_FRAMES, min(NF - 1, int(round(s * sfps)))); ok, f = cap.read()
