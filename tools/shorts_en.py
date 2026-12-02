@@ -2,7 +2,7 @@
 - Xoá chữ gốc: mặt nạ tĩnh theo từng đoạn chữ (điểm sáng/đỏ xuất hiện >=50% số khung trong đoạn), vá nền.
 - Dựng lại theo nhịp nhạc: mỗi cảnh gốc gán vào số phách; co giãn tốc độ cho vừa, phóng nhẹ khi cắt + đẩy chậm.
 - Chữ mới: các khối xếp chồng (stack), canh lề 12% hai bên, tự xuống dòng; xuất hiện theo phách.
-- Khổ ra 1080x1920 (9:16).
+- Khổ ra 1080x1920 (9:16). Hình lật ngang so với bản gốc (mặc định; tắt bằng FLIP = False trong cấu hình).
   python3 tools/shorts_en.py shorts/<tên>.py <video_gốc> <nhạc> <video_ra> [preview]"""
 import sys, subprocess, importlib.util
 import numpy as np, cv2, librosa
@@ -152,6 +152,8 @@ def to_916(fr):
 def render(cur, ts, t, a, b, masks, CH):
     m = mask_at(ts, masks)
     fr = cv2.inpaint(cur, m, 7, cv2.INPAINT_TELEA) if m is not None and m.any() else cur
+    if getattr(C, "FLIP", True):                      # lật ngang so với bản gốc (sau khi đã xoá chữ gốc, trước khi viết chữ mới)
+        fr = cv2.flip(fr, 1)
     fr = to_916(fr)
     z = 1.0 + 0.035 * (1 - ease((t - a) / 0.3)) + 0.04 * ease((t - a) / max(0.5, b - a))   # nhịp phóng khi cắt + đẩy chậm
     cy = C.ZOOM_CY

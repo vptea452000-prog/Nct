@@ -31,3 +31,4 @@ Chốt từ video "Trước khi khủng long thống trị Trái Đất" (12/202
 - Cờ/biểu tượng gốc: dò theo nét chữ cao (loại sọc trắng của cờ), xoá cả lúc chữ gốc đang hiện mờ.
 - **Chữ trên video không sát hai mép:** lề mỗi bên tối thiểu 12% chiều ngang; câu dài tự xuống dòng cân đối (`tools/text_layout.py`, đã gắn vào các công cụ dựng).
 - **Khổ video ra luôn là dọc 9:16 (1080×1920)** cho Shorts. Video gốc khổ khác (vd 1080×1440) được đặt giữa, trên/dưới là nền mờ phóng từ chính cảnh đó; chữ và logo đặt theo khung hình gốc.
+- **Lật ngang hình so với video gốc** (mặc định trong `tools/shorts_en.py`): con vật nhìn sang phải ở bản gốc thì bản của kênh nhìn sang trái. Chữ gốc được xoá trước khi lật, chữ mới viết sau khi lật nên không bị ngược. Lưu ý kiểm tra cảnh có chữ/biển hiệu/logo vẽ sẵn trong hình (sẽ bị ngược) — xoá hoặc che nếu cần.
