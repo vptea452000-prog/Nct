@@ -1,0 +1,23 @@
+# Quy trình video ngắn (Shorts) — bản tiếng Việt kênh FACTHOATHACH1509
+
+Chốt từ video "Trước khi khủng long thống trị Trái Đất" (12/2026).
+
+## Chủ kênh gửi
+1. **Video gốc** (file gốc tải về, dọc 9:16), **đã được chủ kênh gốc đồng ý** cho làm bản tiếng Việt.
+2. **File nhạc** muốn dùng (mp3).
+3. (Nếu có) yêu cầu riêng về câu chữ, độ dài.
+
+## Claude làm
+1. **Xem và dò chữ:** dò từng dòng chữ trên màn hình (vị trí, thời điểm hiện/tắt, kiểu chữ), điểm cắt cảnh, logo kênh gốc. Kiểm tra có lời đọc không (Whisper).
+2. **Dịch tiếng Việt:** câu ngắn, giật gân, đúng nghĩa. Giữ kiểu viết hoa/thường như bản gốc.
+3. **Thay chữ:** xoá chữ tiếng Anh trên từng khung (vá nền), vẽ chữ tiếng Việt cùng vị trí, cùng kiểu (trắng thường, đỏ in hoa có viền…) — `tools/doi_chu_video.py`.
+4. **Đổi logo:** thay logo kênh gốc bằng **FACTHOATHACH1509**, cùng vị trí, cùng kiểu chữ xám mờ.
+5. **Dựng theo nhịp nhạc mới:** bỏ nhạc và nhịp cũ, dò nhịp (BPM, phách, ô nhịp, chỗ nhạc mạnh lên) — `tools/edit_theo_nhac.py`:
+   - mỗi dòng chữ đổi đúng đầu một ô nhịp, chữ bật vào khớp phách;
+   - đoạn cao trào chuyển cảnh theo từng phách, có nhịp phóng nhẹ;
+   - kết ở cuối ô nhịp, nhạc và hình mờ dần;
+   - thiếu hình so với nhạc thì quay chậm vừa phải (~0,75×) hoặc báo chủ kênh gửi thêm cảnh.
+6. **Kiểm tra** từng đoạn chữ, mép xoá chữ, logo trên nhiều nền, điểm cắt so với phách → gửi video + bảng chữ gốc/tiếng Việt.
+
+## Lưu ý
+- Chỉ làm khi chủ kênh xác nhận đã được kênh gốc cho phép. Khi đăng, ghi nguồn kênh gốc trong mô tả để có bằng chứng nếu bị Content ID nhận nhầm.
