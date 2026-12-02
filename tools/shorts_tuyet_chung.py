@@ -1,11 +1,13 @@
 """Video ngắn "Loài vật tuyệt chủng ở đất nước bạn": thay chữ tiếng Việt (kèm cờ), thêm tên kênh, dựng lại theo nhịp nhạc mới.
-  python3 tools/shorts_tuyet_chung.py <video_gốc> <nhạc> <video_ra> [preview]"""
+  python3 tools/shorts_tuyet_chung.py <video_gốc> <nhạc> <video_ra> [preview] [en]
+  en = bản tiếng Anh giọng "thách thức, kéo bình luận" (nội dung giữ nguyên, câu chữ viết lại)"""
 import sys, subprocess
 import numpy as np, cv2, librosa
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 SRC, MUSIC, OUT = sys.argv[1:4]
-PREVIEW = len(sys.argv) > 4
+PREVIEW = "preview" in sys.argv[4:]
+EN = "en" in sys.argv[4:]
 FPS = 30
 F_T = "/usr/share/fonts/opentype/inter/Inter-SemiBold.otf"
 F_EMO = "/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf"
@@ -35,20 +37,39 @@ PLAN = [(0, 4, 0), (4, 4, 1),                          # mở đầu: 2 ô nhị
 TL = [(0.0 if b == 0 else B[b], B[b + n], sh) for b, n, sh in PLAN]
 END = B[64]; TAIL = 0.9; DUR = END + TAIL
 
-TITLE = (["Loài vật tuyệt chủng", "ở đất nước bạn"], 721, 62, 74)
-NEW_TEXT = [  # (bắt đầu, kết thúc, dòng, tâm y, cỡ, giãn dòng, cờ, mờ dần vào)
-    (B[0], B[8], *TITLE, None, 0.35),
-    (B[1], B[4], ["Quê bạn từng là nơi", "cực kỳ nguy hiểm"], 902, 50, 62, None, 0.25),
-    (B[5], B[8], ["Bình luận quốc gia của bạn nhé"], 886, 50, 60, None, 0.25),
-    (B[8], B[28], ["Hổ răng kiếm"], 762, 64, 70, None, 0.12),
-    (B[12], B[28], ["Mỹ"], 894, 44, 50, "🇺🇸", 0.6),
-    (B[28], B[40], ["Chim Moa"], 717, 64, 70, None, 0.12),
-    (B[32], B[40], ["New Zealand"], 921, 44, 50, "🇳🇿", 0.6),
-    (B[40], B[52], ["Voi Palaeoloxodon"], 714, 64, 70, None, 0.12),
-    (B[44], B[52], ["Ấn Độ"], 908, 44, 50, "🇮🇳", 0.6),
-    (B[52], DUR, ["Andrewsarchus"], 717, 64, 70, None, 0.12),
-    (B[56], DUR, ["Mông Cổ"], 882, 44, 50, "🇲🇳", 0.6),
-]
+YEL = (255, 216, 77)
+if not EN:
+    NEW_TEXT = [  # (bắt đầu, kết thúc, dòng, tâm y, cỡ, giãn dòng, emoji cuối dòng, mờ dần vào, màu)
+        (B[0], B[8], ["Loài vật tuyệt chủng", "ở đất nước bạn"], 721, 62, 74, None, 0.35),
+        (B[1], B[4], ["Quê bạn từng là nơi", "cực kỳ nguy hiểm"], 902, 50, 62, None, 0.25),
+        (B[5], B[8], ["Bình luận quốc gia của bạn nhé"], 886, 50, 60, None, 0.25),
+        (B[8], B[28], ["Hổ răng kiếm"], 762, 64, 70, None, 0.12),
+        (B[12], B[28], ["Mỹ"], 894, 44, 50, "🇺🇸", 0.6),
+        (B[28], B[40], ["Chim Moa"], 717, 64, 70, None, 0.12),
+        (B[32], B[40], ["New Zealand"], 921, 44, 50, "🇳🇿", 0.6),
+        (B[40], B[52], ["Voi Palaeoloxodon"], 714, 64, 70, None, 0.12),
+        (B[44], B[52], ["Ấn Độ"], 908, 44, 50, "🇮🇳", 0.6),
+        (B[52], DUR, ["Andrewsarchus"], 717, 64, 70, None, 0.12),
+        (B[56], DUR, ["Mông Cổ"], 882, 44, 50, "🇲🇳", 0.6),
+    ]
+else:
+    NEW_TEXT = [
+        (B[0], B[8], ["Bet you didn't know THIS", "lived in your country"], 721, 60, 74, "👀", 0.35),
+        (B[1], B[4], ["Your backyard was", "a death zone"], 902, 50, 62, None, 0.25),
+        (B[5], B[8], ["Find your country", "& drop it in the comments"], 902, 46, 58, "👇", 0.25),
+        (B[8], B[28], ["Smilodon"], 762, 64, 70, None, 0.12),
+        (B[12], B[28], ["USA"], 894, 44, 50, "🇺🇸", 0.6),
+        (B[16], B[28], ["Fangs as long as a kitchen knife"], 960, 40, 48, None, 0.3, YEL),
+        (B[28], B[40], ["Moa"], 717, 64, 70, None, 0.12),
+        (B[30], B[40], ["New Zealand"], 921, 44, 50, "🇳🇿", 0.6),
+        (B[34], B[40], ["Taller than a basketball hoop"], 985, 40, 48, None, 0.3, YEL),
+        (B[40], B[52], ["Palaeoloxodon"], 714, 64, 70, None, 0.12),
+        (B[42], B[52], ["India"], 908, 44, 50, "🇮🇳", 0.6),
+        (B[46], B[52], ["Bigger than any elephant alive"], 972, 40, 48, None, 0.3, YEL),
+        (B[52], DUR, ["Andrewsarchus"], 717, 64, 70, None, 0.12),
+        (B[54], DUR, ["Mongolia"], 882, 44, 50, "🇲🇳", 0.6),
+        (B[58], DUR, ["Its skull was nearly 3 feet long"], 946, 40, 48, None, 0.3, YEL),
+    ]
 
 
 def src_time(t):
@@ -100,7 +121,7 @@ def emoji(ch, h):
     return _emo[(ch, h)]
 
 
-def draw_block(img, lines, cy, size, lh, flag, alpha):
+def draw_block(img, lines, cy, size, lh, flag, alpha, color=(255, 255, 255)):
     fnt = ImageFont.truetype(F_T, size); W = img.width
     lay = Image.new("RGBA", img.size, (0, 0, 0, 0)); sh = Image.new("RGBA", img.size, (0, 0, 0, 0))
     d = ImageDraw.Draw(lay); ds = ImageDraw.Draw(sh)
@@ -108,12 +129,13 @@ def draw_block(img, lines, cy, size, lh, flag, alpha):
     for i, l in enumerate(lines):
         y = y0 + i * lh
         tw = fnt.getlength(l); fw = 0
-        if flag:
+        last = i == len(lines) - 1
+        if flag and last:
             fe = emoji(flag, int(size * 0.95)); fw = fe.width + 14
         x = W / 2 - (tw + fw) / 2
         ds.text((x + 2, y + 3), l, font=fnt, fill=(0, 0, 0, 200), anchor="lm", stroke_width=3, stroke_fill=(0, 0, 0, 160))
-        d.text((x, y), l, font=fnt, fill=(255, 255, 255, 255), anchor="lm")
-        if flag:
+        d.text((x, y), l, font=fnt, fill=color + (255,), anchor="lm")
+        if flag and last:
             lay.alpha_composite(fe, (int(x + tw + 14), int(y - fe.height / 2)))
     sh = sh.filter(ImageFilter.GaussianBlur(4))
     for L in (sh, lay):
@@ -143,10 +165,12 @@ def render_frame(cur, cur_i, sfps, t, seg_a, sh, W, H, CH):
         fr = cv2.warpAffine(fr, cv2.getRotationMatrix2D((W / 2, H / 2), 0, z), (W, H), borderMode=cv2.BORDER_REFLECT)
     img = Image.fromarray(cv2.cvtColor(fr, cv2.COLOR_BGR2RGB)).convert("RGBA")
     img.alpha_composite(CH)
-    for a0, a1, lines, cy, size, lh, flag, fin in NEW_TEXT:
+    for item in NEW_TEXT:
+        a0, a1, lines, cy, size, lh, flag, fin = item[:8]
+        color = item[8] if len(item) > 8 else (255, 255, 255)
         if a0 <= t < a1:
             al = ease((t - a0) / fin) * (1 - ease((t - (a1 - 0.12)) / 0.12) if a1 < DUR else 1)
-            draw_block(img, lines, cy, size, lh, flag, al)
+            draw_block(img, lines, cy, size, lh, flag, al, color)
     out = np.asarray(img.convert("RGB")).astype(np.float32)
     if t > END:
         out *= max(0.0, 1 - (t - END) / TAIL)
