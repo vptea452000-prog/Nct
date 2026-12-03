@@ -1,4 +1,19 @@
-# Quy trình video ngắn (Shorts) — kênh Fact Fossil (trước là Fact Hóa Thạch; logo chữ trong video: FACTHOATHACH1509)
+# Quy trình video ngắn (Shorts) — kênh Fact Fossil (logo chữ trong video: FACTFOSSIL)
+
+## ⭐ QUY TRÌNH CHUẨN — làm theo video "One day in the Ice Age" bản v1 (chủ kênh duyệt 12/2026)
+Mẫu cấu hình: `shorts/ice_age_day.py` · công cụ: `tools/shorts_en.py` · bản chốt: `ice_age_day_en_lama.mp4`.
+
+1. **Nhận** video gốc (đã được kênh gốc cho phép) + file nhạc.
+2. **Dò video gốc:** điểm cắt cảnh (`SHOTS`), từng đoạn chữ gốc (`TEXT_SEGMENTS`, `TEXT_BAND`), vùng logo kênh gốc (`WM_BOX`).
+3. **Viết chữ tiếng Anh mới** giọng thách thức + bình luận cá nhân: mở bằng "POV…" → mỗi mục: dòng chủ đề (trắng đậm) → câu nỗi sợ trong ngoặc kép (đỏ nghiêng) → câu bình luận + emoji (vàng nghiêng) → kết bằng câu so sánh hài + **câu hỏi kéo bình luận** 👇. Lề ≥12%, tự xuống dòng.
+4. **Xoá chữ + logo gốc bằng LaMa:** `FILL = "lama"`, `MASK_GROW = 71` (bao trọn bóng đổ chữ). Chạy một lần chế độ `clean` để lưu bản đã xoá chữ, các lần dựng lại chỉ mất vài phút.
+5. **Lật ngang** hình (`FLIP = True`), khổ **1080×1920**, logo **FACTFOSSIL** chữ xám mờ ở chỗ logo cũ.
+6. **Dựng theo nhịp nhạc mới** (librosa, `PLAN` theo phách): mở đầu 2 ô nhịp; mỗi mục 12 phách = 4 cảnh (2 + 2 + 4 + 4 phách), câu đỏ hiện ở phách +4, câu vàng ở phách +7; đoạn kết 8 phách; nhịp phóng nhẹ khi cắt + đẩy chậm; nhạc và hình mờ dần ở cuối. Độ dài < 60 giây.
+7. **Kiểm tra bằng máy trước khi gửi:** dò điểm cắt so với phách (lệch ≤0,05 s), xem khung mẫu nhiều cảnh (vùng chữ cũ, logo), thời lượng, kích thước.
+8. **Gửi video** + gợi ý **3 tiêu đề, mô tả ngắn, hashtag**.
+
+---
+## Lịch sử các lần chốt trước (tham khảo)
 
 Chốt từ video "Trước khi khủng long thống trị Trái Đất" (12/2026).
 
