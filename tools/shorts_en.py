@@ -9,6 +9,7 @@ import numpy as np, cv2, librosa
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 sys.path.insert(0, __file__.rsplit("/", 1)[0])
 from text_layout import wrap
+from smart_fill import smart_fill
 
 CFG_PATH, SRC, MUSIC, OUT = sys.argv[1:5]
 PREVIEW = "preview" in sys.argv[5:]
@@ -52,7 +53,8 @@ def build_masks(cap, sfps, NF):
                 if stats[k, cv2.CC_STAT_AREA] >= 4 and stats[k, cv2.CC_STAT_HEIGHT] < 110:
                     keep[lab == k] = 1
             full[y0:y1] = keep
-        masks.append(cv2.dilate(full * 255, np.ones((15, 15), np.uint8)))
+        g_ = getattr(C, "MASK_GROW", 15)
+        masks.append(cv2.dilate(full * 255, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (g_, g_))))
     return masks
 
 
@@ -169,22 +171,35 @@ def to_916(fr):
 WMM = None
 
 
+_FB = {}
+def frost_band(fr, y0, y1, feather=60):
+    """Dải kính mờ ngang (mép trên/dưới mềm): làm mờ mạnh + tối nhẹ, giữ màu cảnh."""
+    H = fr.shape[0]
+    if (y0, y1, H) not in _FB:
+        yy = np.arange(H, dtype=np.float32)
+        a = np.clip(np.minimum((yy - (y0 - feather)) / feather, ((y1 + feather) - yy) / feather), 0, 1)
+        _FB[(y0, y1, H)] = (a * a * (3 - 2 * a))[:, None, None]
+    a = _FB[(y0, y1, H)]
+    ys, ye = max(0, y0 - feather - 60), min(H, y1 + feather + 60)
+    out = fr.astype(np.float32)
+    bl = cv2.GaussianBlur(fr[ys:ye], (0, 0), 22).astype(np.float32) * 0.6
+    out[ys:ye] = out[ys:ye] * (1 - a[ys:ye]) + bl * a[ys:ye]
+    return out.astype(np.uint8)
+
+
 def render(cur, ts, t, a, b, masks, CH):
     m = mask_at(ts, masks)
-    if m is not None and m.any():                     # bóng đổ tối quanh chữ gốc (lộ rõ trên nền sáng)
-        g = cv2.cvtColor(cur, cv2.COLOR_BGR2GRAY).astype(np.float32)
-        ring = cv2.dilate(m, np.ones((37, 37), np.uint8)) & ~m
-        dark = (g < cv2.blur(g, (61, 61)) - 14).astype(np.uint8) * 255
-        m = m | cv2.dilate(ring & dark, np.ones((7, 7), np.uint8))
     if WMM is not None:
         m = WMM if m is None else (m | WMM)
-    fr = cv2.inpaint(cur, m, 7, cv2.INPAINT_TELEA) if m is not None and m.any() else cur
+    fr = smart_fill(cur, m) if getattr(C, "SMART_FILL", True) else (cv2.inpaint(cur, m, 7, cv2.INPAINT_TELEA) if m is not None and m.any() else cur)
     if getattr(C, "FLIP", True):                      # lật ngang so với bản gốc (sau khi đã xoá chữ gốc, trước khi viết chữ mới)
         fr = cv2.flip(fr, 1)
     fr = to_916(fr)
     z = 1.0 + 0.035 * (1 - ease((t - a) / 0.3)) + 0.04 * ease((t - a) / max(0.5, b - a))   # nhịp phóng khi cắt + đẩy chậm
     cy = C.ZOOM_CY
     fr = cv2.warpAffine(fr, cv2.getRotationMatrix2D((OW / 2, cy), 0, z), (OW, OH), borderMode=cv2.BORDER_REFLECT)
+    if getattr(C, "FROST_BAND", None):                 # dải kính mờ cố định sau phần chữ (che sạch dấu vết chữ cũ)
+        fr = frost_band(fr, *C.FROST_BAND)
     img = Image.fromarray(cv2.cvtColor(fr, cv2.COLOR_BGR2RGB)).convert("RGBA")
     img.alpha_composite(CH); draw_texts(img, t)
     out = np.asarray(img.convert("RGB")).astype(np.float32)
