@@ -28,9 +28,18 @@ F_EMO = "/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf"
 y, sr = librosa.load(MUSIC, sr=22050, mono=True)
 _, beats = librosa.beat.beat_track(y=y, sr=sr, units="time")
 B = list(beats)
-TL = [(0.0 if b == 0 else B[b], B[b + n], sh) for b, n, sh in C.PLAN]
-PUNCH = sorted(B[p] for p in getattr(C, "PUNCH", []))   # phách "cắt zoom": cùng cảnh nhưng nhảy cận hơn đúng tiếng nhạc
-END = B[C.END_BEAT]; TAIL = getattr(C, "TAIL", 1.0); DUR = END + TAIL
+def T(x):
+    """Thời điểm: số thực = giây; số nguyên = chỉ số phách (0 → 0 s)."""
+    return float(x) if isinstance(x, float) else (0.0 if x == 0 else B[x])
+
+
+if hasattr(C, "CUTS"):                               # cắt theo danh sách tiếng nhấn mạnh (giây, cảnh) — cảnh có thể là (giây_đầu, giây_cuối) trong video gốc
+    END = T(C.END); TAIL = getattr(C, "TAIL", 1.0); DUR = END + TAIL
+    TL = [(T(c[0]), T(C.CUTS[i + 1][0]) if i + 1 < len(C.CUTS) else DUR, c[1]) for i, c in enumerate(C.CUTS)]
+else:
+    TL = [(0.0 if b == 0 else B[b], B[b + n], sh) for b, n, sh in C.PLAN]
+    END = B[C.END_BEAT]; TAIL = getattr(C, "TAIL", 1.0); DUR = END + TAIL
+PUNCH = sorted(T(p) for p in getattr(C, "PUNCH", []))   # "cắt zoom": cùng cảnh nhưng nhảy cận hơn đúng tiếng nhạc
 
 
 def ease(q):
@@ -130,13 +139,13 @@ def draw_el(img, el, top, alpha):
 
 def draw_texts(img, t):
     for g in C.TEXT:
-        a0, a1 = B[g["from"]] if g["from"] else 0.0, (B[g["to"]] if g["to"] is not None else DUR)
+        a0, a1 = T(g["from"]), (T(g["to"]) if g["to"] is not None else DUR)
         if not (a0 <= t < a1):
             continue
         out_a = 1 - ease((t - (a1 - 0.12)) / 0.12) if g["to"] is not None else 1
         top = g["top"]
         for el in g["items"]:
-            ta = B[el["at"]] if el.get("at") else a0
+            ta = T(el["at"]) if el.get("at") is not None else a0
             h = sum(layout(el)[2] for _ in [0]) * len(layout(el)[1])
             if t >= ta:
                 al = ease((t - ta) / el.get("fade", 0.2)) * out_a
@@ -156,11 +165,11 @@ def channel_layer():
 
 # ---------------------------------------------------------------- dựng
 def src_time(t):
-    for a, b, sh in TL:
-        if a <= t < b or (sh == TL[-1][2] and t >= a):
-            s0, s1 = C.SHOTS[sh]; span = s1 - s0; L = b - a
-            return (s0 + (t - a) * span / L if L >= span * 0.95 else s0 + (t - a)), a, b, sh
-    return C.SHOTS[-1][1] - 0.05, TL[-1][0], TL[-1][1], TL[-1][2]
+    for i, (a, b, sh) in enumerate(TL):
+        if a <= t < b or (i == len(TL) - 1 and t >= a):
+            s0, s1 = C.SHOTS[sh] if isinstance(sh, int) else sh; span = s1 - s0; L = b - a
+            return (s0 + (t - a) * span / L if L >= span * 0.95 else s0 + (t - a)), a, b, (s0, s1)
+    return C.SHOTS[-1][1] - 0.05, TL[-1][0], TL[-1][1], C.SHOTS[-1]
 
 
 def to_916(fr):
@@ -267,7 +276,7 @@ def build(cap, sfps, NF, masks, CH):
     if PREVIEW:
         tiles = []
         for bt in C.PREVIEW_BEATS:
-            t = B[bt] + 0.45; ts, a, b, sh = src_time(t)
+            t = T(bt) + 0.45; ts, a, b, sh = src_time(t)
             fi = min(NF - 1, int(round(ts * sfps))); cap.set(cv2.CAP_PROP_POS_FRAMES, fi); ok, f = cap.read()
             tiles.append(cv2.resize(render(f, fi / sfps, t, a, b, masks, CH), (270, 480)))
         while len(tiles) % 6:
@@ -279,18 +288,32 @@ def build(cap, sfps, NF, masks, CH):
     pr = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{OW}x{OH}", "-r", str(FPS), "-i", "-",
                            "-i", wav, "-c:v", "libx264", "-crf", "19", "-preset", "slow", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k",
                            "-shortest", OUT], stdin=subprocess.PIPE)
-    cap.set(cv2.CAP_PROP_POS_FRAMES, 0); cur_i, cur = -1, None
-    for i in range(int(DUR * FPS)):
-        t = i / FPS; ts, a, b, sh = src_time(t)
-        want = min(int(round(ts * sfps)), NF - 1)
-        if want < cur_i:
-            cap.set(cv2.CAP_PROP_POS_FRAMES, want); cur_i = want - 1
-        while cur_i < want:
+    cap.set(cv2.CAP_PROP_POS_FRAMES, 0); pos = [0]; cache = {}
+
+    def get(fi):                                     # đọc khung theo chỉ số (giữ vài khung gần nhất)
+        fi = max(0, min(fi, NF - 1))
+        if fi in cache:
+            return cache[fi]
+        if fi < pos[0] or fi > pos[0] + 60:
+            cap.set(cv2.CAP_PROP_POS_FRAMES, fi); pos[0] = fi
+        f = None
+        while pos[0] <= fi:
             ok, f = cap.read()
             if not ok:
                 break
-            cur_i += 1; cur = f
-        pr.stdin.write(render(cur, cur_i / sfps, t, a, b, masks, CH).tobytes())
+            cache[pos[0]] = f; pos[0] += 1
+        for k in [k for k in cache if k < fi - 3]:
+            del cache[k]
+        return cache.get(fi, f)
+
+    for i in range(int(DUR * FPS)):
+        t = i / FPS; ts, a, b, sh = src_time(t)
+        p = ts * sfps; f0 = int(p); w = p - f0
+        if USE_CLEAN and 0.12 < w < 0.88 and (f0 + 1) / sfps < sh[1]:   # quay chậm: trộn 2 khung liền kề cho mượt
+            cur = cv2.addWeighted(get(f0), 1 - w, get(f0 + 1), w, 0); fi = f0
+        else:
+            fi = min(int(round(p)), NF - 1); cur = get(fi)
+        pr.stdin.write(render(cur, fi / sfps, t, a, b, masks, CH).tobytes())
     pr.stdin.close(); pr.wait(); print(f"xong {OUT} · {DUR:.2f}s")
 
 
