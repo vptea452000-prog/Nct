@@ -171,6 +171,11 @@ WMM = None
 
 def render(cur, ts, t, a, b, masks, CH):
     m = mask_at(ts, masks)
+    if m is not None and m.any():                     # bóng đổ tối quanh chữ gốc (lộ rõ trên nền sáng)
+        g = cv2.cvtColor(cur, cv2.COLOR_BGR2GRAY).astype(np.float32)
+        ring = cv2.dilate(m, np.ones((37, 37), np.uint8)) & ~m
+        dark = (g < cv2.blur(g, (61, 61)) - 14).astype(np.uint8) * 255
+        m = m | cv2.dilate(ring & dark, np.ones((7, 7), np.uint8))
     if WMM is not None:
         m = WMM if m is None else (m | WMM)
     fr = cv2.inpaint(cur, m, 7, cv2.INPAINT_TELEA) if m is not None and m.any() else cur
