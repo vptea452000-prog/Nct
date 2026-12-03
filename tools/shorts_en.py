@@ -10,6 +10,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 sys.path.insert(0, __file__.rsplit("/", 1)[0])
 from text_layout import wrap
 from smart_fill import smart_fill
+LV = None                                            # vá bằng LaMa (nếu FILL = "lama")
 
 CFG_PATH, SRC, MUSIC, OUT = sys.argv[1:5]
 PREVIEW = "preview" in sys.argv[5:]
@@ -191,7 +192,10 @@ def render(cur, ts, t, a, b, masks, CH):
     m = mask_at(ts, masks)
     if WMM is not None:
         m = WMM if m is None else (m | WMM)
-    fr = smart_fill(cur, m) if getattr(C, "SMART_FILL", True) else (cv2.inpaint(cur, m, 7, cv2.INPAINT_TELEA) if m is not None and m.any() else cur)
+    if LV is not None:
+        fr = LV.fill(int(round(ts * LV.sfps)), cur)
+    else:
+        fr = smart_fill(cur, m) if getattr(C, "SMART_FILL", True) else (cv2.inpaint(cur, m, 7, cv2.INPAINT_TELEA) if m is not None and m.any() else cur)
     if getattr(C, "FLIP", True):                      # lật ngang so với bản gốc (sau khi đã xoá chữ gốc, trước khi viết chữ mới)
         fr = cv2.flip(fr, 1)
     fr = to_916(fr)
@@ -212,8 +216,17 @@ def render(cur, ts, t, a, b, masks, CH):
 
 def main():
     cap = cv2.VideoCapture(SRC); sfps = cap.get(cv2.CAP_PROP_FPS); NF = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
-    global WMM
+    global WMM, LV
     masks = build_masks(cap, sfps, NF); WMM = build_wm_mask(cap, sfps, NF); CH = channel_layer()
+    if getattr(C, "FILL", "") == "lama":
+        from lama_video import LamaVideo
+        def mfn(fi):
+            mk = mask_at(fi / sfps, masks)
+            if WMM is not None:
+                mk = WMM if mk is None else (mk | WMM)
+            return mk
+        cuts = sorted(set([a for a, _ in C.SHOTS] + [a for a, _ in C.TEXT_SEGMENTS] + [e for _, e in C.TEXT_SEGMENTS]))
+        LV = LamaVideo(SRC, sfps, NF, mfn, cuts)
     if PREVIEW:
         tiles = []
         for bt in C.PREVIEW_BEATS:
