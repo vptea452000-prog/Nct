@@ -41,7 +41,7 @@ def build_masks(cap, sfps, NF):
             if not ok:
                 break
             b, g, r = [f[y0:y1, :, k].astype(np.int16) for k in range(3)]
-            m = ((r > 205) & (g > 205) & (b > 205)) | ((r > 160) & (g < 100) & (b < 100))
+            m = ((r > 205) & (g > 205) & (b > 205)) | ((r > 150) & (r - g > 80) & (r - b > 70))
             acc = m.astype(np.float32) if acc is None else acc + m; n += 1
         full = np.zeros((int(cap.get(4)), int(cap.get(3))), np.uint8)
         if acc is not None:
@@ -54,6 +54,23 @@ def build_masks(cap, sfps, NF):
             full[y0:y1] = keep
         masks.append(cv2.dilate(full * 255, np.ones((15, 15), np.uint8)))
     return masks
+
+
+def build_wm_mask(cap, sfps, NF):
+    """Logo mờ cố định của kênh gốc (nếu cấu hình WM_BOX): điểm sáng hơn lân cận ở phần lớn các khung."""
+    if not getattr(C, "WM_BOX", None):
+        return None
+    x0, y0, x1, y1 = C.WM_BOX; acc = []
+    for fi in range(0, NF, 3):
+        cap.set(cv2.CAP_PROP_POS_FRAMES, fi); ok, f = cap.read()
+        if not ok:
+            break
+        a = cv2.cvtColor(f[y0:y1, x0:x1], cv2.COLOR_BGR2GRAY).astype(np.float32)
+        acc.append(a - cv2.GaussianBlur(a, (0, 0), 6) > 5)
+    m = (np.mean(acc, 0) > 0.5).astype(np.uint8) * 255
+    full = np.zeros((int(cap.get(4)), int(cap.get(3))), np.uint8)
+    full[y0:y1, x0:x1] = cv2.dilate(m, np.ones((9, 9), np.uint8))
+    return full
 
 
 def mask_at(ts, masks):
@@ -149,8 +166,13 @@ def to_916(fr):
     canvas[oy:oy + nh] = cv2.resize(fr, (OW, nh), interpolation=cv2.INTER_CUBIC); return canvas
 
 
+WMM = None
+
+
 def render(cur, ts, t, a, b, masks, CH):
     m = mask_at(ts, masks)
+    if WMM is not None:
+        m = WMM if m is None else (m | WMM)
     fr = cv2.inpaint(cur, m, 7, cv2.INPAINT_TELEA) if m is not None and m.any() else cur
     if getattr(C, "FLIP", True):                      # lật ngang so với bản gốc (sau khi đã xoá chữ gốc, trước khi viết chữ mới)
         fr = cv2.flip(fr, 1)
@@ -170,7 +192,8 @@ def render(cur, ts, t, a, b, masks, CH):
 
 def main():
     cap = cv2.VideoCapture(SRC); sfps = cap.get(cv2.CAP_PROP_FPS); NF = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
-    masks = build_masks(cap, sfps, NF); CH = channel_layer()
+    global WMM
+    masks = build_masks(cap, sfps, NF); WMM = build_wm_mask(cap, sfps, NF); CH = channel_layer()
     if PREVIEW:
         tiles = []
         for bt in C.PREVIEW_BEATS:
