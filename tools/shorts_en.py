@@ -14,6 +14,10 @@ LV = None                                            # vá bằng LaMa (nếu FI
 
 CFG_PATH, SRC, MUSIC, OUT = sys.argv[1:5]
 PREVIEW = "preview" in sys.argv[5:]
+CLEAN_ONLY = "clean" in sys.argv[5:]                 # chỉ xuất bản gốc đã xoá chữ (lưu đệm, dựng lại nhiều lần không phải vá lại)
+CLEAN_SRC = SRC.rsplit(".", 1)[0] + "_clean.mp4"
+import os
+USE_CLEAN = (not CLEAN_ONLY) and os.path.exists(CLEAN_SRC)
 spec = importlib.util.spec_from_file_location("cfg", CFG_PATH); C = importlib.util.module_from_spec(spec); spec.loader.exec_module(C)
 FPS, OW, OH = 30, 1080, 1920
 FONTS = {"b": "/usr/share/fonts/opentype/inter/Inter-Bold.otf", "xb": "/usr/share/fonts/opentype/inter/Inter-ExtraBold.otf",
@@ -25,6 +29,7 @@ y, sr = librosa.load(MUSIC, sr=22050, mono=True)
 _, beats = librosa.beat.beat_track(y=y, sr=sr, units="time")
 B = list(beats)
 TL = [(0.0 if b == 0 else B[b], B[b + n], sh) for b, n, sh in C.PLAN]
+PUNCH = sorted(B[p] for p in getattr(C, "PUNCH", []))   # phách "cắt zoom": cùng cảnh nhưng nhảy cận hơn đúng tiếng nhạc
 END = B[C.END_BEAT]; TAIL = getattr(C, "TAIL", 1.0); DUR = END + TAIL
 
 
@@ -189,6 +194,8 @@ def frost_band(fr, y0, y1, feather=60):
 
 
 def render(cur, ts, t, a, b, masks, CH):
+    if USE_CLEAN:
+        return finish(cur, t, a, b, CH)
     m = mask_at(ts, masks)
     if WMM is not None:
         m = WMM if m is None else (m | WMM)
@@ -196,10 +203,16 @@ def render(cur, ts, t, a, b, masks, CH):
         fr = LV.fill(int(round(ts * LV.sfps)), cur)
     else:
         fr = smart_fill(cur, m) if getattr(C, "SMART_FILL", True) else (cv2.inpaint(cur, m, 7, cv2.INPAINT_TELEA) if m is not None and m.any() else cur)
+    return finish(fr, t, a, b, CH)
+
+
+def finish(fr, t, a, b, CH):
     if getattr(C, "FLIP", True):                      # lật ngang so với bản gốc (sau khi đã xoá chữ gốc, trước khi viết chữ mới)
         fr = cv2.flip(fr, 1)
     fr = to_916(fr)
-    z = 1.0 + 0.035 * (1 - ease((t - a) / 0.3)) + 0.04 * ease((t - a) / max(0.5, b - a))   # nhịp phóng khi cắt + đẩy chậm
+    pu = [p for p in PUNCH if a + 0.05 < p <= t + 1e-6]      # các lần cắt zoom đã qua trong cảnh này
+    ap = pu[-1] if pu else a
+    z = (1.0 + 0.035 * (1 - ease((t - ap) / 0.3)) + 0.04 * ease((t - a) / max(0.5, b - a))) * (1.13 ** min(len(pu), 2))   # nhịp phóng khi cắt + đẩy chậm
     cy = C.ZOOM_CY
     fr = cv2.warpAffine(fr, cv2.getRotationMatrix2D((OW / 2, cy), 0, z), (OW, OH), borderMode=cv2.BORDER_REFLECT)
     if getattr(C, "FROST_BAND", None):                 # dải kính mờ cố định sau phần chữ (che sạch dấu vết chữ cũ)
@@ -217,6 +230,9 @@ def render(cur, ts, t, a, b, masks, CH):
 def main():
     cap = cv2.VideoCapture(SRC); sfps = cap.get(cv2.CAP_PROP_FPS); NF = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
     global WMM, LV
+    if USE_CLEAN:                                    # đã có bản xoá chữ sẵn: dựng thẳng từ đó
+        cap = cv2.VideoCapture(CLEAN_SRC); masks = None; CH = channel_layer(); print("dùng bản đã xoá chữ", CLEAN_SRC)
+        return build(cap, sfps, NF, masks, CH)
     masks = build_masks(cap, sfps, NF); WMM = build_wm_mask(cap, sfps, NF); CH = channel_layer()
     if getattr(C, "FILL", "") == "lama":
         from lama_video import LamaVideo
@@ -227,6 +243,27 @@ def main():
             return mk
         cuts = sorted(set([a for a, _ in C.SHOTS] + [a for a, _ in C.TEXT_SEGMENTS] + [e for _, e in C.TEXT_SEGMENTS]))
         LV = LamaVideo(SRC, sfps, NF, mfn, cuts)
+    if CLEAN_ONLY:
+        W, H = int(cap.get(3)), int(cap.get(4))
+        pr = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}", "-r", str(sfps), "-i", "-",
+                               "-c:v", "libx264", "-crf", "12", "-preset", "medium", "-pix_fmt", "yuv420p", CLEAN_SRC], stdin=subprocess.PIPE)
+        cap.set(cv2.CAP_PROP_POS_FRAMES, 0)
+        for fi in range(NF):
+            ok, f = cap.read()
+            if not ok:
+                break
+            m = mask_at(fi / sfps, masks)
+            if WMM is not None:
+                m = WMM if m is None else (m | WMM)
+            fr = LV.fill(fi, f) if LV is not None else smart_fill(f, m)
+            pr.stdin.write(fr.tobytes())
+            if fi % 100 == 0:
+                print(f"{fi}/{NF}", flush=True)
+        pr.stdin.close(); pr.wait(); print("xong", CLEAN_SRC); return
+    return build(cap, sfps, NF, masks, CH)
+
+
+def build(cap, sfps, NF, masks, CH):
     if PREVIEW:
         tiles = []
         for bt in C.PREVIEW_BEATS:
