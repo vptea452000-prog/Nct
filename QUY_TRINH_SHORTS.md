@@ -1,0 +1,53 @@
+# Quy trình video ngắn (Shorts) — kênh Fact Fossil (logo chữ trong video: FACTFOSSIL)
+
+## ⭐ QUY TRÌNH CHUẨN — làm theo video "One day in the Ice Age" bản v1 (chủ kênh duyệt 12/2026)
+Mẫu cấu hình: `shorts/ice_age_day.py` · công cụ: `tools/shorts_en.py` · bản chốt: `ice_age_day_en_lama.mp4`.
+
+1. **Nhận** video gốc (đã được kênh gốc cho phép) + file nhạc.
+2. **Dò video gốc:** điểm cắt cảnh (`SHOTS`), từng đoạn chữ gốc (`TEXT_SEGMENTS`, `TEXT_BAND`), vùng logo kênh gốc (`WM_BOX`).
+3. **Viết chữ tiếng Anh mới** giọng thách thức + bình luận cá nhân: mở bằng "POV…" → mỗi mục: dòng chủ đề (trắng đậm) → câu nỗi sợ trong ngoặc kép (đỏ nghiêng) → câu bình luận + emoji (vàng nghiêng) → kết bằng câu so sánh hài + **câu hỏi kéo bình luận** 👇. Lề ≥12%, tự xuống dòng.
+4. **Xoá chữ + logo gốc bằng LaMa:** `FILL = "lama"`, `MASK_GROW = 71` (bao trọn bóng đổ chữ). Chạy một lần chế độ `clean` để lưu bản đã xoá chữ, các lần dựng lại chỉ mất vài phút.
+5. **Lật ngang** hình (`FLIP = True`), khổ **1080×1920**, logo **FACTFOSSIL** chữ xám mờ ở chỗ logo cũ.
+6. **Dựng theo nhịp nhạc mới** (librosa, `PLAN` theo phách): mở đầu 2 ô nhịp; mỗi mục 12 phách = 4 cảnh (2 + 2 + 4 + 4 phách), câu đỏ hiện ở phách +4, câu vàng ở phách +7; đoạn kết 8 phách; nhịp phóng nhẹ khi cắt + đẩy chậm; nhạc và hình mờ dần ở cuối. Độ dài < 60 giây.
+7. **Kiểm tra bằng máy trước khi gửi:** dò điểm cắt so với phách (lệch ≤0,05 s), xem khung mẫu nhiều cảnh (vùng chữ cũ, logo), thời lượng, kích thước.
+8. **Gửi video** + gợi ý **3 tiêu đề, mô tả ngắn, hashtag**.
+
+---
+## Lịch sử các lần chốt trước (tham khảo)
+
+Chốt từ video "Trước khi khủng long thống trị Trái Đất" (12/2026).
+
+## Chủ kênh gửi
+1. **Video gốc** (file gốc tải về, dọc 9:16), **đã được chủ kênh gốc đồng ý** cho làm bản tiếng Việt.
+2. **File nhạc** muốn dùng (mp3).
+3. (Nếu có) yêu cầu riêng về câu chữ, độ dài.
+
+## Claude làm
+1. **Xem và dò chữ:** dò từng dòng chữ trên màn hình (vị trí, thời điểm hiện/tắt, kiểu chữ), điểm cắt cảnh, logo kênh gốc. Kiểm tra có lời đọc không (Whisper).
+2. **Dịch tiếng Việt:** câu ngắn, giật gân, đúng nghĩa. Giữ kiểu viết hoa/thường như bản gốc.
+3. **Thay chữ:** xoá chữ tiếng Anh trên từng khung (vá nền), vẽ chữ tiếng Việt cùng vị trí, cùng kiểu (trắng thường, đỏ in hoa có viền…) — `tools/doi_chu_video.py`.
+4. **Đổi logo:** thay logo kênh gốc bằng **FACTHOATHACH1509**, cùng vị trí, cùng kiểu chữ xám mờ.
+5. **Dựng theo nhịp nhạc mới:** bỏ nhạc và nhịp cũ, dò nhịp (BPM, phách, ô nhịp, chỗ nhạc mạnh lên) — `tools/edit_theo_nhac.py`:
+   - mỗi dòng chữ đổi đúng đầu một ô nhịp, chữ bật vào khớp phách;
+   - đoạn cao trào chuyển cảnh theo từng phách, có nhịp phóng nhẹ;
+   - kết ở cuối ô nhịp, nhạc và hình mờ dần;
+   - thiếu hình so với nhạc thì quay chậm vừa phải (~0,75×) hoặc báo chủ kênh gửi thêm cảnh.
+6. **Kiểm tra** từng đoạn chữ, mép xoá chữ, logo trên nhiều nền, điểm cắt so với phách → gửi video + bảng chữ gốc/tiếng Việt.
+
+## Lưu ý
+- Chỉ làm khi chủ kênh xác nhận đã được kênh gốc cho phép. Khi đăng, ghi nguồn kênh gốc trong mô tả để có bằng chứng nếu bị Content ID nhận nhầm.
+
+## Cập nhật (12/2026)
+- **Chỉ làm bản tiếng Anh**, làm thật kỹ. Không làm bản tiếng Việt nữa trừ khi chủ kênh yêu cầu.
+- Giọng văn mặc định: **thách thức, kéo bình luận** (kiểu TikTok). Nội dung giữ như bản gốc nhưng câu chữ viết lại hoàn toàn.
+- Mỗi mục (mỗi loài) gồm: tên → quốc gia/thông tin → **dòng sự thật sốc** (vàng) → **câu bình luận cá nhân** (chữ nghiêng + emoji, kiểu "Honestly? I wouldn't last 5 seconds 💀") để gần gũi với người xem.
+- Mỗi mục đủ dài để đọc hết (khoảng 4 ô nhịp), kết video bằng **câu hỏi kéo bình luận**.
+- Dữ kiện trong dòng sự thật sốc phải kiểm tra, chọn mức an toàn.
+- Cờ/biểu tượng gốc: dò theo nét chữ cao (loại sọc trắng của cờ), xoá cả lúc chữ gốc đang hiện mờ.
+- **Chữ trên video không sát hai mép:** lề mỗi bên tối thiểu 12% chiều ngang; câu dài tự xuống dòng cân đối (`tools/text_layout.py`, đã gắn vào các công cụ dựng).
+- **Khổ video ra luôn là dọc 9:16 (1080×1920)** cho Shorts. Video gốc khổ khác (vd 1080×1440) được đặt giữa, trên/dưới là nền mờ phóng từ chính cảnh đó; chữ và logo đặt theo khung hình gốc.
+- **Lật ngang hình so với video gốc** (mặc định trong `tools/shorts_en.py`): con vật nhìn sang phải ở bản gốc thì bản của kênh nhìn sang trái. Chữ gốc được xoá trước khi lật, chữ mới viết sau khi lật nên không bị ngược. Lưu ý kiểm tra cảnh có chữ/biển hiệu/logo vẽ sẵn trong hình (sẽ bị ngược) — xoá hoặc che nếu cần.
+- **Xoá chữ gốc tự nhiên:** vá bằng `tools/smart_fill.py` (nền + chi tiết mượn từ vùng lân cận, khử bóng đổ, hoà liền mép). Nếu kênh gốc dùng chữ có bóng đổ đậm, bật **dải kính mờ** (`FROST_BAND`) sau phần chữ để che sạch hoàn toàn.
+- **Vá chữ bằng LaMa** (AI vẽ lại nền, chạy CPU): đặt `FILL = "lama"` + `MASK_GROW` đủ rộng để bao trọn bóng đổ chữ gốc. `tools/lama_video.py` chỉ chạy LaMa ở khung chính (mỗi 5 khung + đầu/cuối mỗi đoạn), khung giữa dịch theo chuyển động máy quay và cân màu theo viền → nhanh ~5 lần. Mô hình: `/root/models/lama_fp32.onnx` (Carve/LaMa-ONNX trên Hugging Face, cần `pip install onnxruntime`).
+- **Kiểm tra nhịp trên file tải về**: xem thử trên trình phát trong app có thể bị trễ tiếng, dễ tưởng lệch nhịp — dò điểm cắt so với phách bằng máy (lệch ≤0,05 s là đúng). Nếu cần cắt theo tiếng nhấn riêng, cấu hình hỗ trợ `CUTS = [(giây, cảnh), …]` và `PUNCH` (cắt zoom).
+- **Lưu đệm bản đã xoá chữ**: chạy `python3 tools/shorts_en.py <cfg> <src> <nhạc> /dev/null clean` một lần → `<src>_clean.mp4`; các lần dựng sau tự dùng file này, chỉnh nhịp/chữ chỉ mất ~15–20 phút thay vì chạy lại LaMa.
