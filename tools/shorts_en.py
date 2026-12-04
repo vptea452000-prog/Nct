@@ -49,8 +49,8 @@ def ease(q):
 # ---------------------------------------------------------------- xoá chữ gốc
 def build_masks(cap, sfps, NF):
     masks = []
-    y0, y1 = C.TEXT_BAND
-    for a, e in C.TEXT_SEGMENTS:
+    for seg in C.TEXT_SEGMENTS:                      # (bắt đầu, kết thúc) hoặc (bắt đầu, kết thúc, y0, y1) nếu mỗi đoạn chữ ở một chiều cao khác
+        a, e = seg[:2]; y0, y1 = seg[2:4] if len(seg) >= 4 else C.TEXT_BAND
         acc = None; n = 0
         for fi in range(int(a * sfps) + 2, max(int(a * sfps) + 3, int(min(e, NF / sfps) * sfps) - 1), 2):
             cap.set(cv2.CAP_PROP_POS_FRAMES, fi); ok, f = cap.read()
@@ -92,7 +92,8 @@ def build_wm_mask(cap, sfps, NF):
 
 def mask_at(ts, masks):
     m = None
-    for (a, e), mk in zip(C.TEXT_SEGMENTS, masks):
+    for seg, mk in zip(C.TEXT_SEGMENTS, masks):
+        a, e = seg[:2]
         if a - 0.2 <= ts < e + 0.08:
             m = mk if m is None else (m | mk)
     return m
@@ -250,7 +251,7 @@ def main():
             if WMM is not None:
                 mk = WMM if mk is None else (mk | WMM)
             return mk
-        cuts = sorted(set([a for a, _ in C.SHOTS] + [a for a, _ in C.TEXT_SEGMENTS] + [e for _, e in C.TEXT_SEGMENTS]))
+        cuts = sorted(set([a for a, _ in C.SHOTS] + [g[0] for g in C.TEXT_SEGMENTS] + [g[1] for g in C.TEXT_SEGMENTS]))
         LV = LamaVideo(SRC, sfps, NF, mfn, cuts)
     if CLEAN_ONLY:
         W, H = int(cap.get(3)), int(cap.get(4))
