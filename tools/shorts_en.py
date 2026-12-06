@@ -14,7 +14,9 @@ LV = None                                            # vá bằng LaMa (nếu FI
 
 CFG_PATH, SRC, MUSIC, OUT = sys.argv[1:5]
 PREVIEW = "preview" in sys.argv[5:]
-CLEAN_ONLY = "clean" in sys.argv[5:]                 # chỉ xuất bản gốc đã xoá chữ (lưu đệm, dựng lại nhiều lần không phải vá lại)
+CLEAN_ONLY = any(a == "clean" or a.startswith("clean=") for a in sys.argv[5:])
+# clean=<giây_đầu>-<giây_cuối>: chỉ vá lại đoạn này, phần còn lại lấy từ bản đã xoá chữ có sẵn
+CLEAN_RANGE = next((tuple(map(float, a[6:].split("-"))) for a in sys.argv[5:] if a.startswith("clean=")), None)                 # chỉ xuất bản gốc đã xoá chữ (lưu đệm, dựng lại nhiều lần không phải vá lại)
 CLEAN_SRC = SRC.rsplit(".", 1)[0] + "_clean.mp4"
 import os
 USE_CLEAN = (not CLEAN_ONLY) and os.path.exists(CLEAN_SRC)
@@ -267,10 +269,17 @@ def main():
         pr = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}", "-r", str(sfps), "-i", "-",
                                "-c:v", "libx264", "-crf", "12", "-preset", "medium", "-pix_fmt", "yuv420p", CLEAN_SRC], stdin=subprocess.PIPE)
         cap.set(cv2.CAP_PROP_POS_FRAMES, 0)
+        old = None
+        if CLEAN_RANGE:
+            os.replace(CLEAN_SRC, CLEAN_SRC + ".old.mp4"); old = cv2.VideoCapture(CLEAN_SRC + ".old.mp4")
         for fi in range(NF):
             ok, f = cap.read()
             if not ok:
                 break
+            if old is not None:
+                _, of = old.read()
+                if not (CLEAN_RANGE[0] <= fi / sfps <= CLEAN_RANGE[1]) and of is not None:
+                    pr.stdin.write(of.tobytes()); continue
             m = mask_at(fi / sfps, masks)
             if WMM is not None:
                 m = WMM if m is None else (m | WMM)
