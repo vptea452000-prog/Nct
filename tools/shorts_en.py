@@ -68,6 +68,13 @@ def build_masks(cap, sfps, NF):
                 if stats[k, cv2.CC_STAT_AREA] >= 4 and stats[k, cv2.CC_STAT_HEIGHT] < 110:
                     keep[lab == k] = 1
             full[y0:y1] = keep
+            if len(seg) >= 5 and seg[4]:                 # có cờ (emoji) sau chữ: phủ cả khung chữ + cờ (cờ không trắng/đỏ nên không tự dò được)
+                xs = [(stats[k, 0], stats[k, 0] + stats[k, 2]) for k in range(1, k_)
+                      if 18 <= stats[k, cv2.CC_STAT_HEIGHT] < 90 and stats[k, cv2.CC_STAT_WIDTH] <= 60 and stats[k, cv2.CC_STAT_AREA] >= 20]
+                ys_ = np.nonzero(keep.any(1))[0]
+                if xs and len(ys_):
+                    xa = min(a_ for a_, _ in xs); xb = max(b_ for _, b_ in xs)
+                    full[y0 + max(0, ys_.min() - 6):y0 + ys_.max() + 8, max(0, xa - 6):min(full.shape[1], xb + seg[4])] = 1
         g_ = getattr(C, "MASK_GROW", 15)
         masks.append(cv2.dilate(full * 255, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (g_, g_))))
     return masks
