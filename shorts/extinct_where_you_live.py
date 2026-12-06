@@ -16,7 +16,7 @@ TEXT_SEGMENTS = [(0.0, 5.1, 880, 1030), (1.77, 5.1, 1080, 1240)]
 for k in range(12):
     a, m, e = _c[3 + 2 * k], _c[4 + 2 * k], _c[5 + 2 * k]
     TEXT_SEGMENTS += [(a, e, 900, 1020), (m, e, 1040, 1170, FLAG)]
-TEXT_SEGMENTS += [(40.2, 41.93, 1830, 1920)]                      # chữ "NATURAL HISTORY" in sẵn trên tranh (lật ngang sẽ bị ngược)
+TEXT_SEGMENTS += [(40.2, 41.93, 1860, 1920, (0, 330))]                      # chữ "NATURAL HISTORY" in sẵn trên tranh (lật ngang sẽ bị ngược)
 # nhạc ~89 BPM (1 phách ≈ 0,67 s). Mở đầu 7 phách (3 cảnh); mỗi loài 6 phách = 2 cảnh × 3 phách; kết 7 phách.
 PLAN = [(0, 3, 0), (3, 2, 1), (5, 2, 2)]
 for k in range(12):
