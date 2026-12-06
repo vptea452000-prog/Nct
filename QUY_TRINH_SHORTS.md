@@ -9,6 +9,7 @@ Mẫu cấu hình: `shorts/ice_age_day.py` · công cụ: `tools/shorts_en.py` �
 4. **Xoá chữ + logo gốc bằng LaMa:** `FILL = "lama"`, `MASK_GROW = 71` (bao trọn bóng đổ chữ). Chạy một lần chế độ `clean` để lưu bản đã xoá chữ, các lần dựng lại chỉ mất vài phút.
 5. **Lật ngang** hình (`FLIP = True`), khổ **1080×1920**, logo **FACTFOSSIL** chữ xám mờ ở chỗ logo cũ.
 6. **Dựng theo nhịp nhạc mới** (librosa, `PLAN` theo phách): mở đầu 2 ô nhịp; mỗi mục 12 phách = 4 cảnh (2 + 2 + 4 + 4 phách), câu đỏ hiện ở phách +4, câu vàng ở phách +7; đoạn kết 8 phách; nhịp phóng nhẹ khi cắt + đẩy chậm; nhạc và hình mờ dần ở cuối. Độ dài < 60 giây.
+6b. **Số loài/mục không chia hết cho ô nhịp** (vd 12 loài trong 60 s): không chia số phách lẻ (3, 6 phách) vì điểm cắt sẽ lệch khỏi ô nhịp. Đo thời điểm tiếng trống nhấn trực tiếp (đỉnh onset trống + âm trầm), dùng `CUTS = [(giây, cảnh), …]`: mỗi mục một ô nhịp, cảnh 1 ở tiếng nhấn 1, cảnh 2 ở tiếng nhấn 2. Ở đoạn nhạc lặng (bass tắt) lưới phách của librosa hay bị trôi → không dùng chỉ số phách ở đó.
 7. **Kiểm tra bằng máy trước khi gửi:** dò điểm cắt so với phách (lệch ≤0,05 s), xem khung mẫu nhiều cảnh (vùng chữ cũ, logo), thời lượng, kích thước.
 8. **Gửi video** + gợi ý **3 tiêu đề, mô tả ngắn, hashtag**.
 
