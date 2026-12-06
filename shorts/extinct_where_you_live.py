@@ -17,35 +17,36 @@ for k in range(12):
     a, m, e = _c[3 + 2 * k], _c[4 + 2 * k], _c[5 + 2 * k]
     TEXT_SEGMENTS += [(a, e, 900, 1020), (m, e, 1040, 1170, FLAG)]
 TEXT_SEGMENTS += [(40.2, 41.93, 1860, 1920, (0, 330))]                      # chữ "NATURAL HISTORY" in sẵn trên tranh (lật ngang sẽ bị ngược)
-# Nhạc ~89 BPM, ô nhịp ≈ 2,67 s; trống nhấn theo cặp "dum-dum" ở đầu mỗi ô nhịp (8,02/8,68 · 10,68/11,35 …).
-# 26,7–38,7 s là đoạn lặng (bass tắt), 38,68/39,02 là cú "drop", nhấn cặp trở lại từ 48,04/48,69.
-# Cắt theo thời điểm tiếng nhấn đo trực tiếp (không theo lưới phách của librosa vì lưới bị trôi ở đoạn lặng):
-#   mỗi loài = cảnh tên ở tiếng nhấn 1, cảnh quốc gia ở tiếng nhấn 2.
-_A = [(8.02, 8.68), (10.68, 11.35), (13.35, 14.02), (16.03, 16.72), (18.69, 19.35), (21.35, 22.05), (24.02, 24.72), (26.69, 27.38),
-      (29.36, 31.63), (33.38, 35.69), (38.68, 41.70), (44.03, 45.69)]          # 8 loài đầu mỗi ô nhịp một loài; 4 loài sau theo đoạn lặng/drop
-CUTS = [(0.0, 0), (2.69, 1), (5.69, 2)]
-for k, (t1, t2) in enumerate(_A):
-    CUTS += [(t1, 3 + 2 * k), (t2, 4 + 2 * k)]
-CUTS += [(48.04, 1), (50.71, 0)]
-END = 51.35
-TAIL = 0.9
+# Nhạc đúng 90 BPM, nhịp đều suốt bài (kể cả đoạn lặng 29–38 s): ô nhịp 2,667 s, đầu ô nhịp đầu tiên có trống ở 8,015 s
+# (dò bằng cách khớp lưới với onset; không dùng chỉ số phách librosa vì bị trôi ở đoạn lặng).
+# Trong mỗi ô nhịp: phách 1 nhấn mạnh nhất, phách 2 nhấn, phách 3 vừa. Cắt ĐỀU mỗi 2 phách (phách 1 và phách 3), cả video một nhịp.
+BAR = 2.667; P0 = 8.015
+bar = lambda k, beat=0: round(P0 + BAR * k + BAR / 4 * beat, 3)
+# mở đầu: 3 ô nhịp (k = -3, -2, -1), mỗi ô một cảnh · 12 loài: mỗi loài 1 ô nhịp (cảnh tên ở phách 1, cảnh quốc gia ở phách 3)
+# · kết: 2 ô nhịp (k = 12, 13), 4 cảnh × 2 phách. Cú "drop" 38,68 s rơi đúng phách 3 của ô nhịp 11.
+CUTS = [(0.0, 0), (bar(-2), 1), (bar(-1), 2)]
+for k in range(12):
+    CUTS += [(bar(k), 3 + 2 * k), (bar(k, 2), 4 + 2 * k)]
+CUTS += [(bar(12), 1), (bar(12, 2), 2), (bar(13), (0.0, 0.9)), (bar(13, 2), (0.9, 1.77))]
+END = bar(14)
+TAIL = 0.8
 YEL = (255, 214, 74)
 TOP = 860
 
 
 def animal(k, name, country, flag, fact, emo):
-    t1, t2 = _A[k]; t3 = _A[k + 1][0] if k + 1 < len(_A) else 48.04
-    return {"from": t1, "to": t3, "top": TOP, "items": [
+    """Tên + quốc gia hiện ở phách 1, dòng vàng ở phách 2 (tiếng nhấn thứ hai), giữ đến hết ô nhịp."""
+    return {"from": bar(k), "to": bar(k + 1), "top": TOP, "items": [
         {"text": name, "size": 62, "font": "xb", "stroke": 5, "gap": 18},
-        {"text": country, "size": 46, "font": "b", "emoji": flag, "at": t2, "fade": 0.2, "gap": 22},
-        {"text": fact, "size": 44, "font": "bi", "color": YEL, "emoji": emo, "at": t2, "fade": 0.3}]}
+        {"text": country, "size": 46, "font": "b", "emoji": flag, "fade": 0.15, "gap": 22},
+        {"text": fact, "size": 44, "font": "bi", "color": YEL, "emoji": emo, "at": bar(k, 1), "fade": 0.25}]}
 
 
 TEXT = [
-    {"from": 0.0, "to": 8.02, "top": 820, "items": [
+    {"from": 0.0, "to": bar(0), "top": 820, "items": [
         {"text": "Bet you didn't know THIS lived in your country", "size": 58, "font": "xb", "emoji": "👀", "stroke": 5, "gap": 26},
-        {"text": "Your backyard was a monster's nest", "size": 46, "font": "bi", "color": YEL, "at": 2.69, "fade": 0.3, "gap": 22},
-        {"text": "Find yours & drop it in the comments", "size": 42, "font": "b", "emoji": "👇", "at": 5.69, "fade": 0.3}]},
+        {"text": "Your backyard was a monster's nest", "size": 46, "font": "bi", "color": YEL, "at": bar(-2), "fade": 0.3, "gap": 22},
+        {"text": "Find yours & drop it in the comments", "size": 42, "font": "b", "emoji": "👇", "at": bar(-1), "fade": 0.3}]},
     animal(0, "Hatzegopteryx", "Romania", "🇷🇴", "Wings as wide as a small plane", "😳"),
     animal(1, "Hexaprotodon", "Bangladesh", "🇧🇩", "Yes, Asia had its own hippos", "🦛"),
     animal(2, "Mosasaurus", "Netherlands", "🇳🇱", "A sea monster longer than a bus", "🌊"),
@@ -58,8 +59,8 @@ TEXT = [
     animal(9, "Giant Hyena", "Turkey", "🇹🇷", "A hyena the size of a lion", "💀"),
     animal(10, "Scrotum humanum", "UK", "🇬🇧", "Yes, that was a real scientific name", "💀"),
     animal(11, "Dracorex hogwartsia", "USA", "🇺🇸", "Literally named after Hogwarts", "🧙"),
-    {"from": 48.04, "to": None, "top": 860, "items": [
+    {"from": bar(12), "to": None, "top": 860, "items": [
         {"text": "Which one lived near YOU?", "size": 60, "font": "xb", "stroke": 5, "gap": 24},
-        {"text": "Drop your country below", "size": 48, "font": "bi", "color": YEL, "emoji": "👇", "at": 48.69, "fade": 0.3}]},
+        {"text": "Drop your country below", "size": 48, "font": "bi", "color": YEL, "emoji": "👇", "at": bar(12, 1), "fade": 0.3}]},
 ]
-PREVIEW_BEATS = [1.0, 6.5, 8.3, 9.5, 12.0, 20.0, 28.5, 30.5, 34.5, 37.0, 40.0, 43.0, 46.0, 49.5, 51.5]
+PREVIEW_BEATS = [1.0, 6.5, 8.4, 9.8, 12.0, 30.0, 31.5, 38.0, 39.5, 41.0, 44.0]
