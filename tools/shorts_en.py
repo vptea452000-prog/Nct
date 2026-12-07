@@ -27,7 +27,8 @@ FONTS = {"b": "/usr/share/fonts/opentype/inter/Inter-Bold.otf", "xb": "/usr/shar
          "bi": "/usr/share/fonts/opentype/inter/Inter-BoldItalic.otf"}
 F_EMO = "/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf"
 
-y, sr = librosa.load(MUSIC, sr=22050, mono=True)
+MOFF = getattr(C, "MUSIC_OFFSET", 0.0)               # bỏ qua đoạn đầu bản nhạc (giây) để chỗ nhạc bùng lên trùng ý đồ dựng
+y, sr = librosa.load(MUSIC, sr=22050, mono=True, offset=MOFF)
 _, beats = librosa.beat.beat_track(y=y, sr=sr, units="time")
 B = list(beats)
 def T(x):
@@ -303,7 +304,8 @@ def build(cap, sfps, NF, masks, CH):
         cv2.imwrite(OUT, np.vstack([np.hstack(tiles[i:i + 6]) for i in range(0, len(tiles), 6)]))
         print(f"END {END:.2f}s"); return
     wav = OUT.rsplit(".", 1)[0] + "_nhac.wav"
-    subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", MUSIC, "-t", f"{DUR:.3f}", "-af", f"afade=t=out:st={END:.3f}:d={TAIL}", "-ar", "48000", wav], check=True)
+    fin = "afade=t=in:st=0:d=0.25," if MOFF > 0 else ""
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", f"{MOFF:.3f}", "-i", MUSIC, "-t", f"{DUR:.3f}", "-af", f"{fin}afade=t=out:st={END:.3f}:d={TAIL}", "-ar", "48000", wav], check=True)
     pr = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{OW}x{OH}", "-r", str(FPS), "-i", "-",
                            "-i", wav, "-c:v", "libx264", "-crf", "19", "-preset", "slow", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k",
                            "-shortest", OUT], stdin=subprocess.PIPE)
