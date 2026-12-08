@@ -217,7 +217,7 @@ def frost_band(fr, y0, y1, feather=60):
 
 def render(cur, ts, t, a, b, masks, CH):
     if USE_CLEAN:
-        return finish(cur, t, a, b, CH)
+        return finish(cur, t, a, b, CH, ts)
     m = mask_at(ts, masks)
     if WMM is not None:
         m = WMM if m is None else (m | WMM)
@@ -225,11 +225,12 @@ def render(cur, ts, t, a, b, masks, CH):
         fr = LV.fill(int(round(ts * LV.sfps)), cur)
     else:
         fr = smart_fill(cur, m) if getattr(C, "SMART_FILL", True) else (cv2.inpaint(cur, m, 7, cv2.INPAINT_TELEA) if m is not None and m.any() else cur)
-    return finish(fr, t, a, b, CH)
+    return finish(fr, t, a, b, CH, ts)
 
 
-def finish(fr, t, a, b, CH):
-    if getattr(C, "FLIP", True):                      # lật ngang so với bản gốc (sau khi đã xoá chữ gốc, trước khi viết chữ mới)
+def finish(fr, t, a, b, CH, ts=0.0):
+    # NOFLIP: các đoạn cảnh gốc (giây) có chữ in sẵn trong hình (bảng so sánh kích thước…) → giữ nguyên chiều để chữ không bị ngược
+    if getattr(C, "FLIP", True) and not any(s0 <= ts < s1 for s0, s1 in getattr(C, "NOFLIP", [])):                      # lật ngang so với bản gốc (sau khi đã xoá chữ gốc, trước khi viết chữ mới)
         fr = cv2.flip(fr, 1)
     fr = to_916(fr)
     pu = [p for p in PUNCH if a + 0.05 < p <= t + 1e-6]      # các lần cắt zoom đã qua trong cảnh này
