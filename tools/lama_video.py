@@ -15,6 +15,7 @@ class LamaVideo:
         bounds = sorted(set([0, nframes] + [int(round(t * sfps)) for t in cut_times if 0 < t * sfps < nframes]))
         self.intervals = list(zip(bounds[:-1], bounds[1:]))
         self.cache = OrderedDict()
+        self.K = max(K, int(round(K * sfps / 30)))   # khoảng khung chính theo thời gian (~1/6 s), video 60 khung/giây không tốn gấp đôi
 
     def _interval(self, fi):
         for a, b in self.intervals:
@@ -56,8 +57,8 @@ class LamaVideo:
         if m is None or not m.any():
             return cur
         a, b = self._interval(fi)
-        k0 = a + ((fi - a) // K) * K
-        k1 = min(k0 + K, b - 1)
+        k0 = a + ((fi - a) // self.K) * self.K
+        k1 = min(k0 + self.K, b - 1)
         if fi == k0 or k1 <= k0:
             return self._key(k0)[0] if fi == k0 else cur
         F0, g0, m0 = self._key(k0); F1, g1, m1 = self._key(k1)
