@@ -13,6 +13,15 @@ Mẫu cấu hình: `shorts/ice_age_day.py` · công cụ: `tools/shorts_en.py` �
 7. **Kiểm tra bằng máy trước khi gửi:** dò điểm cắt so với phách (lệch ≤0,05 s), xem khung mẫu nhiều cảnh (vùng chữ cũ, logo), thời lượng, kích thước.
 8. **Gửi video** + gợi ý **3 tiêu đề, mô tả ngắn, hashtag**.
 
+### Tuỳ chọn: kiểu Pixel (khác hẳn video gốc)
+- Bật bằng `PIXEL = "16bit" | "8bit" | "gb"` trong cấu hình, hoặc thêm đối số `pixel=<kiểu>` khi dựng (`pixel=off` để tắt). Mã: `tools/pixel_fx.py`.
+  - `16bit`: điểm ảnh 6 px, bảng 40 màu lấy từ chính video (k-means, cố định cả video → không nhấp nháy màu), viền tối theo cạnh, dither nhẹ.
+  - `8bit`: điểm ảnh 9 px, 16 màu kiểu máy game cổ điển, dither Bayer rõ.
+  - `gb`: điểm ảnh 8 px, 4 sắc xanh lá kiểu Game Boy.
+- Áp dụng sau khi xoá chữ/lật/zoom, trước khi viết chữ → lưới điểm ảnh đứng yên khi zoom.
+- Chữ: font **Press Start 2P** (`fonts/`, lưới 8 px gốc, phóng nguyên lần → nét vuông đều), viền đen cứng + bóng đổ, hiện dần kiểu đánh máy. Emoji cũng được hạ thành pixel. Logo FACTFOSSIL bằng font pixel.
+- Tinh chỉnh: `PIXEL_OPTS = dict(block=…, colors=…, dither=…, outline=…)`, `PIXEL_TEXT_SCALE`, `PIXEL_FONT = "ps" | "silk"`.
+
 ---
 ## Lịch sử các lần chốt trước (tham khảo)
 

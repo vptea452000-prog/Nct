@@ -26,6 +26,17 @@ FONTS = {"b": "/usr/share/fonts/opentype/inter/Inter-Bold.otf", "xb": "/usr/shar
          "sb": "/usr/share/fonts/opentype/inter/Inter-SemiBold.otf", "i": "/usr/share/fonts/opentype/inter/Inter-SemiBoldItalic.otf",
          "bi": "/usr/share/fonts/opentype/inter/Inter-BoldItalic.otf"}
 F_EMO = "/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf"
+# Kiểu Pixel (tuỳ chọn): PIXEL = "16bit" | "8bit" | "gb" trong cấu hình, hoặc thêm đối số pixel=<kiểu> (pixel=off để tắt)
+_pa = next((a[6:] for a in sys.argv[5:] if a.startswith("pixel=")), None)
+PIXEL = (_pa if _pa != "off" else None) if _pa is not None else getattr(C, "PIXEL", None)
+FRAMES = "frames" in sys.argv[5:]                    # preview: lưu thêm từng khung cỡ thật
+PIX = None
+if PIXEL:
+    from pixel_fx import Pixel
+    PIX = Pixel(PIXEL, **getattr(C, "PIXEL_OPTS", {}))
+TB = getattr(C, "PIXEL_TEXT_BLOCK", 4)               # cỡ 1 điểm ảnh của chữ (px)
+_FD = __file__.rsplit("/", 2)[0] + "/fonts/"
+PFONTS = {"ps": _FD + "PressStart2P.ttf"}
 
 MOFF = getattr(C, "MUSIC_OFFSET", 0.0)               # bỏ qua đoạn đầu bản nhạc (giây) để chỗ nhạc bùng lên trùng ý đồ dựng
 y, sr = librosa.load(MUSIC, sr=22050, mono=True, offset=MOFF)
@@ -150,7 +161,79 @@ def draw_el(img, el, top, alpha):
     return len(lines) * lh
 
 
+PF = {"ps": (_FD + "PressStart2P.ttf", 8, 7), "silk": (_FD + "Silkscreen.ttf", 8, 5), "silkb": (_FD + "Silkscreen-Bold.ttf", 8, 5)}
+
+
+def pix_layout(el):
+    """Font pixel vẽ đúng cỡ gốc 8 px rồi phóng nguyên lần k (nét vuông đều); k theo cỡ chữ, tự giảm nếu một từ quá dài."""
+    big = el.get("font", "b") in ("xb",)
+    path, N, cap = PF[getattr(C, "PIXEL_FONT_TITLE", "ps") if big else getattr(C, "PIXEL_FONT", "ps")]
+    fnt = ImageFont.truetype(path, N)
+    k = max(3, round(el["size"] * 0.72 * getattr(C, "PIXEL_TEXT_SCALE", 1.0) / cap))
+    eh = N + 2; ew = pix_emoji(el["emoji"], eh).width + 2 if el.get("emoji") else 0
+    longest = max(fnt.getlength(w) for w in el["text"].split())
+    while k > 3 and longest * k > OW * 0.84:
+        k -= 1
+    lines = wrap([el["text"]], fnt, OW / k, ew)
+    return fnt, lines, N + 4, eh, k
+
+
+_pemo = {}
+def pix_emoji(ch, h):
+    if (ch, h) not in _pemo:
+        im = emoji(ch, 120); im = im.resize((max(1, round(im.width * h / im.height)), h), Image.BOX)
+        a = np.asarray(im).copy(); a[..., 3] = np.where(a[..., 3] > 110, 255, 0); _pemo[(ch, h)] = Image.fromarray(a)
+    return _pemo[(ch, h)]
+
+
+def pix_draw_el(img, el, top, prog):
+    """Chữ pixel: không khử răng cưa, viền đen cứng 1 điểm + bóng đổ, hiện dần kiểu đánh máy. top: px trên khung thật."""
+    fnt, lines, lh, eh, k = pix_layout(el)
+    W = int(np.ceil(OW / k)); H = len(lines) * lh + 4; color = el.get("color", (255, 255, 255))
+    n = int(np.ceil(sum(len(l) for l in lines) * prog)) if prog < 1 else 10 ** 6
+    txt = Image.new("L", (W, H), 0); d = ImageDraw.Draw(txt); d.fontmode = "1"; emo = []
+    for i, l in enumerate(lines):
+        y0 = 2 + i * lh + 2; tw = fnt.getlength(l); last = i == len(lines) - 1
+        fe = pix_emoji(el["emoji"], eh) if el.get("emoji") and last else None
+        x = round(W / 2 - (tw + ((fe.width + 2) if fe else 0)) / 2)
+        vis = l[:max(0, n)]; n -= len(l)
+        if vis:
+            d.text((x, y0), vis, font=fnt, fill=255)
+        if fe and n >= 0:
+            emo.append((fe, (int(x + tw + 2), y0 + 4 - fe.height // 2)))
+    m = np.asarray(txt) > 0
+    if m.any() or emo:
+        ol = cv2.dilate(m.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0
+        sh = np.zeros_like(ol); sh[1:, 1:] = ol[:-1, :-1]
+        a = np.zeros((H, W, 4), np.uint8)
+        a[sh & ~ol] = (0, 0, 0, 140); a[ol] = (12, 10, 18, 255); a[m] = color + (255,)
+        lay = Image.fromarray(a)
+        for fe, pos in emo:
+            lay.alpha_composite(fe, pos)
+        lay = lay.resize((W * k, H * k), Image.NEAREST)
+        ox = (OW - W * k) // 2
+        img.alpha_composite(lay.crop((-ox if ox < 0 else 0, 0, min(W * k, OW - ox), H * k)), (max(0, ox), int(top) - 2 * k))
+    return len(lines) * lh * k
+
+
+def pix_draw_texts(img, t):
+    for g in C.TEXT:
+        a0, a1 = T(g["from"]), (T(g["to"]) if g["to"] is not None else DUR)
+        if not (a0 <= t < a1 - 0.06):
+            continue
+        top = g["top"]
+        for el in g["items"]:
+            ta = T(el["at"]) if el.get("at") is not None else a0
+            fnt, lines, lh, eh, k = pix_layout(el)
+            if t >= ta:
+                dur = min(0.4, max(el.get("fade", 0.2), 0.012 * len(el["text"])))
+                pix_draw_el(img, el, top, min(1.0, (t - ta) / dur))
+            top += len(lines) * lh * k + el.get("gap", 14)
+
+
 def draw_texts(img, t):
+    if PIX is not None:
+        return pix_draw_texts(img, t)
     for g in C.TEXT:
         a0, a1 = T(g["from"]), (T(g["to"]) if g["to"] is not None else DUR)
         if not (a0 <= t < a1):
@@ -168,6 +251,10 @@ def draw_texts(img, t):
 
 
 def channel_layer():
+    if PIX is not None:                              # logo kênh bằng font pixel
+        fnt = ImageFont.truetype(PFONTS["ps"], 8); lay = Image.new("RGBA", (OW // TB, OH // TB), (0, 0, 0, 0)); d = ImageDraw.Draw(lay); d.fontmode = "1"
+        d.text((lay.width // 2, C.CHANNEL_Y // TB + 4), C.CHANNEL, font=fnt, fill=(235, 235, 235, 95), anchor="mm")
+        return lay.resize((OW, OH), Image.NEAREST)
     fnt = ImageFont.truetype(FONTS["xb"], 40); lay = Image.new("RGBA", (OW, OH), (0, 0, 0, 0))
     l, t, r, b = fnt.getbbox(C.CHANNEL)
     tmp = Image.new("L", (r - l + 20, b - t + 20), 0); ImageDraw.Draw(tmp).text((10 - l, 10 - t), C.CHANNEL, font=fnt, fill=255)
@@ -240,6 +327,8 @@ def finish(fr, t, a, b, CH, ts=0.0):
     fr = cv2.warpAffine(fr, cv2.getRotationMatrix2D((OW / 2, cy), 0, z), (OW, OH), borderMode=cv2.BORDER_REFLECT)
     if getattr(C, "FROST_BAND", None):                 # dải kính mờ cố định sau phần chữ (che sạch dấu vết chữ cũ)
         fr = frost_band(fr, *C.FROST_BAND)
+    if PIX is not None:
+        fr = PIX.apply(fr)
     img = Image.fromarray(cv2.cvtColor(fr, cv2.COLOR_BGR2RGB)).convert("RGBA")
     img.alpha_composite(CH); draw_texts(img, t)
     out = np.asarray(img.convert("RGB")).astype(np.float32)
@@ -250,11 +339,24 @@ def finish(fr, t, a, b, CH, ts=0.0):
     return cv2.cvtColor(out.astype(np.uint8), cv2.COLOR_RGB2BGR)
 
 
+def fit_pixel(cap):
+    """Bảng màu pixel cố định cho cả video: lấy mẫu ~48 khung rải đều."""
+    if PIX is None:
+        return
+    n = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
+    for fi in np.linspace(0, n - 1, 48).astype(int):
+        cap.set(cv2.CAP_PROP_POS_FRAMES, int(fi)); ok, f = cap.read()
+        if ok:
+            PIX.feed(to_916(f))
+    PIX.fit(); cap.set(cv2.CAP_PROP_POS_FRAMES, 0); print("pixel:", PIXEL, len(PIX.pal), "màu")
+
+
 def main():
     cap = cv2.VideoCapture(SRC); sfps = cap.get(cv2.CAP_PROP_FPS); NF = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
     global WMM, LV
     if USE_CLEAN:                                    # đã có bản xoá chữ sẵn: dựng thẳng từ đó
         cap = cv2.VideoCapture(CLEAN_SRC); masks = None; CH = channel_layer(); print("dùng bản đã xoá chữ", CLEAN_SRC)
+        fit_pixel(cap)
         return build(cap, sfps, NF, masks, CH)
     masks = build_masks(cap, sfps, NF); WMM = build_wm_mask(cap, sfps, NF); CH = channel_layer()
     if getattr(C, "FILL", "") == "lama":
@@ -299,7 +401,10 @@ def build(cap, sfps, NF, masks, CH):
         for bt in C.PREVIEW_BEATS:
             t = T(bt) + 0.45; ts, a, b, sh = src_time(t)
             fi = min(NF - 1, int(round(ts * sfps))); cap.set(cv2.CAP_PROP_POS_FRAMES, fi); ok, f = cap.read()
-            tiles.append(cv2.resize(render(f, fi / sfps, t, a, b, masks, CH), (270, 480)))
+            full = render(f, fi / sfps, t, a, b, masks, CH)
+            if FRAMES:
+                cv2.imwrite(OUT.rsplit(".", 1)[0] + f"_{len(tiles):02d}.png", full)
+            tiles.append(cv2.resize(full, (270, 480), interpolation=cv2.INTER_AREA))
         while len(tiles) % 6:
             tiles.append(np.zeros_like(tiles[0]))
         cv2.imwrite(OUT, np.vstack([np.hstack(tiles[i:i + 6]) for i in range(0, len(tiles), 6)]))
