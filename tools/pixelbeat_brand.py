@@ -181,3 +181,60 @@ if __name__ == "__main__":
     banner().convert("RGB").save(f"{OUT}/pixelbeat_banner_2560x1440.png")
     watermark().save(f"{OUT}/pixelbeat_watermark.png")
     print("xong", OUT)
+
+
+# ------------------------------------------------------------- bản có ảnh cảnh phim (ảnh do chủ kênh cung cấp → chuyển pixel 16-bit)
+def _pix(img_rgb, W, H, block=8, colors=40):
+    import cv2
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from pixel_fx import Pixel
+    fr = cv2.resize(cv2.cvtColor(np.asarray(img_rgb), cv2.COLOR_RGB2BGR), (W, H), interpolation=cv2.INTER_CUBIC)
+    P = Pixel("16bit", block=block, colors=colors, dither=0.25, outline=0.35)
+    P.feed(fr); P.fit()
+    return Image.fromarray(cv2.cvtColor(P.apply(fr), cv2.COLOR_BGR2RGB)).convert("RGBA")
+
+
+def dialog_box(img, x0, y0, x1, y1, k=8):
+    """Khung hội thoại kiểu game: nền tím than gần đặc, viền trắng 1 điểm + viền hồng trong, góc vát."""
+    W, H = (x1 - x0) // k, (y1 - y0) // k
+    a = np.zeros((H, W, 4), np.uint8)
+    a[:, :] = BG0 + (225,)
+    a[0, 1:-1] = a[-1, 1:-1] = a[1:-1, 0] = a[1:-1, -1] = WHI + (255,)
+    a[2, 2:-2] = a[-3, 2:-2] = a[2:-2, 2] = a[2:-2, -3] = MAG + (255,)
+    for (y, x) in ((0, 0), (0, -1), (-1, 0), (-1, -1)):
+        a[y, x] = (0, 0, 0, 0)
+    img.alpha_composite(Image.fromarray(a).resize((W * k, H * k), Image.NEAREST), (x0, y0))
+
+
+def banner_scene(src):
+    img = _pix(Image.open(src).convert("RGB"), 2560, 1440)
+    dialog_box(img, 600, 560, 1960, 896)
+    paste_c(img, title(size=16, k=8), 1280, 690)
+    paste_c(img, text_layer("PIXEL ANIME EDITS * SYNCED TO THE BEAT", 8, YEL, 4, shadow=False), 1280, 820)
+    return img
+
+
+def avatar_scene(src, box, pb=True):
+    im = Image.open(src).convert("RGB").crop(box)
+    img = _pix(im, 800, 800, block=8, colors=32)
+    n, k = 100, 8
+    yy, xx = np.mgrid[0:n, 0:n] + 0.5
+    r = np.hypot(xx - 50, yy - 50)
+    ring = np.zeros((n, n, 4), np.uint8)
+    ang = (np.arctan2(yy - 50, xx - 50) + np.pi) / (2 * np.pi)
+    col = np.where((ang < 0.5)[..., None], np.array(CYA), np.array(MAG))
+    ring[(r >= 46) & (r < 49)] = np.concatenate([col, np.full((n, n, 1), 255)], 2)[(r >= 46) & (r < 49)]
+    ring[(r >= 45) & (r < 46)] = OUTL + (255,)
+    ring[r >= 49] = BG0 + (255,)
+    img.alpha_composite(Image.fromarray(ring).resize((n * k, n * k), Image.NEAREST))
+    if pb:
+        paste_c(img, title("P", "B", size=8, k=10), 400, 640)
+    return img
+
+
+if __name__ == "__main__" and len(sys.argv) > 2:
+    S = sys.argv[2]
+    banner_scene(S).convert("RGB").save(f"{OUT}/pixelbeat_banner_giratina_2560x1440.png")
+    avatar_scene(S, (300, 0, 444, 144)).convert("RGB").save(f"{OUT}/pixelbeat_avatar_giratina_pb_800.png")
+    avatar_scene(S, (300, 0, 444, 144), pb=False).convert("RGB").save(f"{OUT}/pixelbeat_avatar_giratina_800.png")
+    print("xong bản có ảnh", OUT)
