@@ -33,10 +33,9 @@ END = slot(len(SEQ))
 TAIL = 0.8
 YEL = (255, 214, 74); CYAN = (120, 235, 255)
 
-# tiêu đề nằm trong khung hội thoại pixel đặt ĐÚNG chỗ dòng chữ gốc đã xoá (che hết vết vá còn sót), suốt cả video
-TEXT = [{"from": 0.0, "to": None, "top": 935, "panel": (160, 935, 920, 1065), "items": [
-    {"text": "The legendary", "size": 58, "font": "xb", "stroke": 5, "gap": -14},
-    {"text": "squad", "size": 58, "font": "xb", "emoji": "🔥", "color": YEL, "stroke": 5}]}]
+# tiêu đề (chỉ chữ, không nền) 2 dòng cỡ lớn, tâm đặt ĐÚNG chỗ dòng chữ gốc đã xoá (y ≈ 955–1045) để che vết vá, suốt cả video
+TEXT = [{"from": 0.0, "to": None, "top": 928, "items": [
+    {"text": "The legendary squad", "size": 58, "font": "xb", "emoji": "🔥", "stroke": 5}]}]
 k = 0
 while k < len(SEQ):                                  # bảng tên dưới khung hình, gộp các cảnh liền nhau cùng tên
     name = SEQ[k][1]; j = k
