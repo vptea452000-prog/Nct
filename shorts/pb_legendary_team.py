@@ -33,8 +33,10 @@ END = slot(len(SEQ))
 TAIL = 0.8
 YEL = (255, 214, 74); CYAN = (120, 235, 255)
 
-TEXT = [{"from": 0.0, "to": slot(LUC), "top": 250, "items": [
-    {"text": "The legendary squad", "size": 56, "font": "xb", "emoji": "🔥", "stroke": 5}]}]
+# tiêu đề nằm trong khung hội thoại pixel đặt ĐÚNG chỗ dòng chữ gốc đã xoá (che hết vết vá còn sót), suốt cả video
+TEXT = [{"from": 0.0, "to": None, "top": 935, "panel": (160, 935, 920, 1065), "items": [
+    {"text": "The legendary", "size": 58, "font": "xb", "stroke": 5, "gap": -14},
+    {"text": "squad", "size": 58, "font": "xb", "emoji": "🔥", "color": YEL, "stroke": 5}]}]
 k = 0
 while k < len(SEQ):                                  # bảng tên dưới khung hình, gộp các cảnh liền nhau cùng tên
     name = SEQ[k][1]; j = k
@@ -44,7 +46,6 @@ while k < len(SEQ):                                  # bảng tên dưới khung
         TEXT.append({"from": slot(k), "to": slot(j + 1), "top": 1580, "items": [
             {"text": name.upper(), "size": 48, "font": "xb", "color": CYAN, "fade": 0.15}]})
     k = j + 1
-TEXT.append({"from": slot(LUC), "to": None, "top": 140, "items": [
-    {"text": "…and then there's Lucario", "size": 52, "font": "xb", "emoji": "😭", "stroke": 5, "gap": 22},
-    {"text": "Bro thinks he's part of the team", "size": 44, "font": "b", "color": YEL, "emoji": "🙏", "at": slot(LUC + 1), "fade": 0.3}]})
+TEXT.append({"from": slot(LUC), "to": None, "top": 160, "items": [
+    {"text": "Which one is your favorite?", "size": 52, "font": "xb", "emoji": "👇", "stroke": 5}]})
 PREVIEW_BEATS = [0.8, 2.4, 3.8, 6.5, 9.0, 11.0, 13.5, 17.5, 19.0, 21.0, 23.0, 24.3, 25.8, 27.5]

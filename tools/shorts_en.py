@@ -235,11 +235,25 @@ def pix_draw_el(img, el, top, prog):
     return len(lines) * lh * k
 
 
+def pix_panel(img, box, fill=(16, 14, 38), alpha=236, edge=(120, 235, 255), b=6):
+    """Khung hội thoại kiểu game 16-bit (góc vát theo khối, viền sáng + viền tối, bóng đổ) — dùng làm nền chữ che vùng đã xoá chữ gốc."""
+    x0, y0, x1, y1 = box
+    lay = Image.new("RGBA", img.size, (0, 0, 0, 0)); d = ImageDraw.Draw(lay)
+    def notched(o, col):                               # hình chữ nhật vát mỗi góc 1 khối
+        X0, Y0, X1, Y1 = x0 + o, y0 + o, x1 - o, y1 - o
+        d.rectangle((X0 + b, Y0, X1 - b, Y1), fill=col); d.rectangle((X0, Y0 + b, X1, Y1 - b), fill=col)
+    d.rectangle((x0 + 2 * b, y1 + 1, x1 + b, y1 + b), fill=(0, 0, 0, 120)); d.rectangle((x1 + 1, y0 + 2 * b, x1 + b, y1 + b), fill=(0, 0, 0, 120))
+    notched(0, (8, 6, 16, 255)); notched(b // 2, edge + (255,)); notched(b // 2 + b, (8, 6, 16, 255)); notched(2 * b, fill + (alpha,))
+    img.alpha_composite(lay)
+
+
 def pix_draw_texts(img, t):
     for g in C.TEXT:
         a0, a1 = T(g["from"]), (T(g["to"]) if g["to"] is not None else DUR)
         if not (a0 <= t < a1 - 0.06):
             continue
+        if g.get("panel"):
+            pix_panel(img, g["panel"], edge=g.get("panel_edge", (120, 235, 255)))
         top = g["top"]
         for el in g["items"]:
             ta = T(el["at"]) if el.get("at") is not None else a0
