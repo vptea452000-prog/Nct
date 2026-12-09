@@ -26,9 +26,9 @@ FONTS = {"b": "/usr/share/fonts/opentype/inter/Inter-Bold.otf", "xb": "/usr/shar
          "sb": "/usr/share/fonts/opentype/inter/Inter-SemiBold.otf", "i": "/usr/share/fonts/opentype/inter/Inter-SemiBoldItalic.otf",
          "bi": "/usr/share/fonts/opentype/inter/Inter-BoldItalic.otf"}
 F_EMO = "/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf"
-# Kiểu Pixel (tuỳ chọn): PIXEL = "16bit" | "8bit" | "gb" trong cấu hình, hoặc thêm đối số pixel=<kiểu> (pixel=off để tắt)
+# Kiểu Pixel: mặc định "16bit" (chủ kênh chốt 12/2026). Đổi bằng PIXEL = "8bit" | "gb" | None trong cấu hình, hoặc đối số pixel=<kiểu> (pixel=off để tắt)
 _pa = next((a[6:] for a in sys.argv[5:] if a.startswith("pixel=")), None)
-PIXEL = (_pa if _pa != "off" else None) if _pa is not None else getattr(C, "PIXEL", None)
+PIXEL = (_pa if _pa != "off" else None) if _pa is not None else getattr(C, "PIXEL", "16bit")
 FRAMES = "frames" in sys.argv[5:]                    # preview: lưu thêm từng khung cỡ thật
 PIX = None
 if PIXEL:

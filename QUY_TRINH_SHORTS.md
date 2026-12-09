@@ -11,10 +11,11 @@ Mẫu cấu hình: `shorts/ice_age_day.py` · công cụ: `tools/shorts_en.py` �
 6. **Dựng theo nhịp nhạc mới** (librosa, `PLAN` theo phách): mở đầu 2 ô nhịp; mỗi mục 12 phách = 4 cảnh (2 + 2 + 4 + 4 phách), câu đỏ hiện ở phách +4, câu vàng ở phách +7; đoạn kết 8 phách; nhịp phóng nhẹ khi cắt + đẩy chậm; nhạc và hình mờ dần ở cuối. Độ dài < 60 giây.
 6b. **Nhịp đều, chuẩn theo lưới BPM thật**: khớp lưới ô nhịp với onset để có BPM + thời điểm đầu ô nhịp chính xác (nhạc thường giữ nhịp tuyệt đối, cả ở đoạn lặng; lưới phách của librosa hay trôi ở đoạn lặng nên không dùng chỉ số phách ở đó). Cắt ĐỀU suốt video (vd mỗi 2 phách, ở phách 1 và 3), mỗi mục 1 hoặc 2 ô nhịp — không cắt lẻ 3/6 phách, không đổi kiểu cắt giữa chừng. Nhiều mục (12 loài): mỗi loài 1 ô nhịp, tên + quốc gia hiện ở phách 1, dòng vàng ở phách 2. Dùng `CUTS` với hàm `bar(k, phách)` (mẫu: `shorts/extinct_where_you_live.py`).
 7. **Kiểm tra bằng máy trước khi gửi:** dò điểm cắt so với phách (lệch ≤0,05 s), xem khung mẫu nhiều cảnh (vùng chữ cũ, logo), thời lượng, kích thước.
+7b. **Kiểu Pixel 16-bit (BẮT BUỘC từ 12/2026, chủ kênh chốt):** mọi video Shorts mới dựng ở kiểu `16bit` (mặc định của `shorts_en.py`, ghi rõ `PIXEL = "16bit"` trong cấu hình). Kiểm tra thêm: chữ pixel rõ, không tràn lề, emoji hiện đúng.
 8. **Gửi video** + gợi ý **3 tiêu đề, mô tả ngắn, hashtag**.
 
-### Tuỳ chọn: kiểu Pixel (khác hẳn video gốc)
-- Bật bằng `PIXEL = "16bit" | "8bit" | "gb"` trong cấu hình, hoặc thêm đối số `pixel=<kiểu>` khi dựng (`pixel=off` để tắt). Mã: `tools/pixel_fx.py`.
+### Kiểu Pixel (khác hẳn video gốc) — mặc định 16bit
+- Mặc định `16bit`; đổi bằng `PIXEL = "8bit" | "gb" | None` trong cấu hình, hoặc đối số `pixel=<kiểu>` khi dựng (`pixel=off` để tắt). Mã: `tools/pixel_fx.py`.
   - `16bit`: điểm ảnh 6 px, bảng 40 màu lấy từ chính video (k-means, cố định cả video → không nhấp nháy màu), viền tối theo cạnh, dither nhẹ.
   - `8bit`: điểm ảnh 9 px, 16 màu kiểu máy game cổ điển, dither Bayer rõ.
   - `gb`: điểm ảnh 8 px, 4 sắc xanh lá kiểu Game Boy.

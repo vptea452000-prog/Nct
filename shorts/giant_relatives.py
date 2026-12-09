@@ -4,6 +4,7 @@ CHANNEL = "FACTFOSSIL"
 CHANNEL_Y = 1590
 ZOOM_CY = 960
 FLIP = True
+PIXEL = "16bit"
 WM_BOX = None
 TEXT_BAND = (650, 790)
 FILL = "lama"
