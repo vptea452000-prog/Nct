@@ -25,7 +25,7 @@ bar = lambda k, beat=0: round(P0 + BAR * k + BAR / 4 * beat, 3)
 PICK = [((4.5, 5.7), (5.7, 6.83)),          # Fasolasuchus
         ((9.2, 10.33), (10.33, 11.57)),     # Dinopithecus
         ((13.9, 15.0), (16.23, 17.4)),      # Hippopotamus gorgops
-        ((18.57, 19.73), (22.07, 23.27)),   # Anteosaurus
+        ((18.57, 19.73), (20.93, 22.07)),   # Anteosaurus (tránh cảnh có chữ ký hoạ sĩ)
         ((23.27, 24.43), (25.6, 26.77)),    # Arctotherium
         ((27.93, 29.1), (30.27, 31.47)),    # Paraentelodon (hộp sọ)
         ((32.63, 33.77), (34.93, 36.13)),   # Livyatan
@@ -45,7 +45,7 @@ TOP = 860
 def animal(i, name, fact, comment, emo):
     k = 2 + i
     return {"from": bar(k), "to": bar(k + 1), "top": TOP, "items": [
-        {"text": f"#{10 - i} {name}", "size": 64, "font": "xb", "color": RED, "stroke": 5, "gap": 16},
+        {"text": f"#{10 - i} {name}", "size": 58, "font": "xb", "color": RED, "stroke": 5, "gap": 16},
         {"text": fact, "size": 44, "font": "b", "color": YEL, "fade": 0.2, "gap": 18},
         {"text": comment, "size": 40, "font": "bi", "emoji": emo, "at": bar(k, 1), "fade": 0.25}]}
 
