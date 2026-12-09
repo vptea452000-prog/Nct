@@ -34,6 +34,19 @@ PIX = None
 if PIXEL:
     from pixel_fx import Pixel
     PIX = Pixel(PIXEL, **getattr(C, "PIXEL_OPTS", {}))
+# Làm nét cảnh gốc bị mờ (Real-ESRGAN): SHARPEN = [(giây_đầu, giây_cuối), …] theo thời gian video gốc
+SH = None
+if getattr(C, "SHARPEN", None):
+    from esrgan_fx import Sharpen
+    SH = Sharpen()
+def sharpen(f, ts):
+    if SH is None or not any(s0 <= ts < s1 for s0, s1 in C.SHARPEN):
+        return f
+    r = SH.restore(f, getattr(C, "SHARPEN_K", 4))
+    r = cv2.addWeighted(r, 1.6, cv2.GaussianBlur(r, (0, 0), 2.2), -0.6, 0)          # thêm chút nét sau khi phục hồi
+    lab = cv2.cvtColor(r, cv2.COLOR_BGR2LAB)                                         # tăng tương phản cục bộ (cảnh tối/nhạt trông rõ hơn)
+    lab[..., 0] = cv2.createCLAHE(clipLimit=getattr(C, "SHARPEN_CLAHE", 2.0), tileGridSize=(8, 8)).apply(lab[..., 0])
+    return cv2.cvtColor(lab, cv2.COLOR_LAB2BGR)
 TB = getattr(C, "PIXEL_TEXT_BLOCK", 4)               # cỡ 1 điểm ảnh của chữ (px)
 _FD = __file__.rsplit("/", 2)[0] + "/fonts/"
 PFONTS = {"ps": _FD + "PressStart2P.ttf"}
@@ -401,6 +414,7 @@ def build(cap, sfps, NF, masks, CH):
         for bt in C.PREVIEW_BEATS:
             t = T(bt) + 0.45; ts, a, b, sh = src_time(t)
             fi = min(NF - 1, int(round(ts * sfps))); cap.set(cv2.CAP_PROP_POS_FRAMES, fi); ok, f = cap.read()
+            f = sharpen(f, fi / sfps)
             full = render(f, fi / sfps, t, a, b, masks, CH)
             if FRAMES:
                 cv2.imwrite(OUT.rsplit(".", 1)[0] + f"_{len(tiles):02d}.png", full)
@@ -428,7 +442,7 @@ def build(cap, sfps, NF, masks, CH):
             ok, f = cap.read()
             if not ok:
                 break
-            cache[pos[0]] = f; pos[0] += 1
+            cache[pos[0]] = sharpen(f, pos[0] / sfps) if USE_CLEAN else f; pos[0] += 1
         for k in [k for k in cache if k < fi - 3]:
             del cache[k]
         return cache.get(fi, f)

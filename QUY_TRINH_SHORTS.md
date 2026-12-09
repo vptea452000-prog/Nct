@@ -12,6 +12,9 @@ Mẫu cấu hình: `shorts/ice_age_day.py` · công cụ: `tools/shorts_en.py` �
 6b. **Nhịp đều, chuẩn theo lưới BPM thật**: khớp lưới ô nhịp với onset để có BPM + thời điểm đầu ô nhịp chính xác (nhạc thường giữ nhịp tuyệt đối, cả ở đoạn lặng; lưới phách của librosa hay trôi ở đoạn lặng nên không dùng chỉ số phách ở đó). Cắt ĐỀU suốt video (vd mỗi 2 phách, ở phách 1 và 3), mỗi mục 1 hoặc 2 ô nhịp — không cắt lẻ 3/6 phách, không đổi kiểu cắt giữa chừng. Nhiều mục (12 loài): mỗi loài 1 ô nhịp, tên + quốc gia hiện ở phách 1, dòng vàng ở phách 2. Dùng `CUTS` với hàm `bar(k, phách)` (mẫu: `shorts/extinct_where_you_live.py`).
 7. **Kiểm tra bằng máy trước khi gửi:** dò điểm cắt so với phách (lệch ≤0,05 s), xem khung mẫu nhiều cảnh (vùng chữ cũ, logo), thời lượng, kích thước.
 7b. **Kiểu Pixel 16-bit (BẮT BUỘC từ 12/2026, chủ kênh chốt):** mọi video Shorts mới dựng ở kiểu `16bit` (mặc định của `shorts_en.py`, ghi rõ `PIXEL = "16bit"` trong cấu hình). Kiểm tra thêm: chữ pixel rõ, không tràn lề, emoji hiện đúng.
+7c. **Xử lý cảnh gốc bị mờ:** đo độ nét từng cảnh (phương sai Laplacian trên bản đã xoá chữ, vùng hình chính). Cảnh < ~12 là mờ:
+   - Ưu tiên **thay** bằng cảnh khác rõ hơn của cùng con vật (bảng so kích thước cũng được, nhớ thêm vào `NOFLIP`).
+   - Không có cảnh thay → **làm nét** bằng `SHARPEN = [(giây_đầu, giây_cuối), …]` (thời gian video gốc): Real-ESRGAN (`tools/esrgan_fx.py`, model `/root/models/esrgan/model.onnx` tải từ HuggingFace TheGuy444/Real-ESRGAN-ONNX) + tăng nét nhẹ + CLAHE (tương phản cục bộ, giúp cảnh tối/dưới nước). Tốn ~1,3 s/khung nên chỉ bật cho cảnh mờ.
 8. **Gửi video** + gợi ý **3 tiêu đề, mô tả ngắn, hashtag**.
 
 ### Kiểu Pixel (khác hẳn video gốc) — mặc định 16bit

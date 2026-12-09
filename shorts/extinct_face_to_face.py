@@ -17,14 +17,16 @@ _a = [4.5, 9.2, 13.9, 18.57, 23.27, 27.93, 32.63, 37.3, 42.0, 46.63, 53.73]     
 TEXT_SEGMENTS = [(0.0, 4.5, 600, 800)] + [(_a[i], _a[i + 1]) for i in range(10)] + [(53.73, 57.6, 600, 820),
                  (5.7, 6.83, 1195, 1315, (915, 1065)),          # logo tròn xanh góc phải (cảnh Fasolasuchus)
                  (44.37, 45.53, 1215, 1295, (0, 590))]          # logo YouTube + tên tác giả (cảnh Dinocrocuta)
-NOFLIP = []
+NOFLIP = [(11.57, 12.73)]                            # bảng so kích thước Dinopithecus có chữ in sẵn
+# Cảnh gốc mờ (đo độ nét Laplacian < 12) → làm nét bằng Real-ESRGAN: tựa đề, 4 cảnh Livyatan dưới nước, hà mã 17.4
+SHARPEN = [(0.0, 4.5), (17.4, 18.57), (32.63, 37.3)]
 # Nhạc 87,29 BPM, ô nhịp 2,7496 s, phách mạnh đầu ô ở 0,31 + 2,7496k. 12 ô sôi động (0,31–33,3 s) rồi đoạn lặng.
 # Mở đầu 2 ô · 10 con vật × 1 ô (2 cảnh × 2 phách) đúng 10 ô sôi động · kết 2 ô trong đoạn lặng.
 BAR = 2.7496; P0 = 0.31
 bar = lambda k, beat=0: round(P0 + BAR * k + BAR / 4 * beat, 3)
 PICK = [((4.5, 5.7), (5.7, 6.83)),          # Fasolasuchus
-        ((9.2, 10.33), (10.33, 11.57)),     # Dinopithecus
-        ((13.9, 15.0), (16.23, 17.4)),      # Hippopotamus gorgops
+        ((9.2, 10.33), (11.57, 12.73)),     # Dinopithecus (bảng so kích thước với người thay cảnh khỉ quá mờ)
+        ((17.4, 18.57), (16.23, 17.4)),     # Hippopotamus gorgops (bỏ cảnh 13.9 quá mờ)
         ((18.57, 19.73), (20.93, 22.07)),   # Anteosaurus (tránh cảnh có chữ ký hoạ sĩ)
         ((23.27, 24.43), (25.6, 26.77)),    # Arctotherium
         ((27.93, 29.1), (30.27, 31.47)),    # Paraentelodon (hộp sọ)
