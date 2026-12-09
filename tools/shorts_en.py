@@ -66,6 +66,7 @@ if hasattr(C, "CUTS"):                               # cắt theo danh sách ti�
 else:
     TL = [(0.0 if b == 0 else B[b], B[b + n], sh) for b, n, sh in C.PLAN]
     END = B[C.END_BEAT]; TAIL = getattr(C, "TAIL", 1.0); DUR = END + TAIL
+TL = [(round(a * FPS) / FPS, round(b * FPS) / FPS, sh) for a, b, sh in TL]   # điểm cắt đúng ranh giới khung hình gần phách nhất
 PUNCH = sorted(T(p) for p in getattr(C, "PUNCH", []))   # "cắt zoom": cùng cảnh nhưng nhảy cận hơn đúng tiếng nhạc
 
 
@@ -277,11 +278,16 @@ def channel_layer():
 
 
 # ---------------------------------------------------------------- dựng
+SFPS = getattr(C, "SRC_FPS", 30)
 def src_time(t):
     for i, (a, b, sh) in enumerate(TL):
         if a <= t < b or (i == len(TL) - 1 and t >= a):
             s0, s1 = C.SHOTS[sh] if isinstance(sh, int) else sh; span = s1 - s0; L = b - a
-            return (s0 + (t - a) * span / L if L >= span * 0.95 else s0 + (t - a)), a, b, (s0, s1)
+            ts = s0 + (t - a) * span / L if L >= span * 0.95 else s0 + (t - a)
+            # giữ trong cảnh, cách hai mép ~1,5 khung: thời điểm cắt cảnh gốc chỉ chính xác ±1 khung, làm tròn có thể lấy nhầm
+            # khung đầu cảnh kế tiếp → lóe 1 khung lúc chuyển cảnh
+            ts = min(max(ts, s0 + 0.6 / SFPS), s1 - 1.6 / SFPS)
+            return ts, a, b, (s0, s1)
     return C.SHOTS[-1][1] - 0.05, TL[-1][0], TL[-1][1], C.SHOTS[-1]
 
 
