@@ -45,7 +45,7 @@ def fill_roi(k, fi):
         if n < 0 or n >= N or shot_of[n] != shot_of[fi]:
             continue
         g1 = cv2.cvtColor(store[k][n], cv2.COLOR_BGR2GRAY)
-        fl = dis.calc(g0, g1, None)
+        fl = cv2.resize(dis.calc(cv2.resize(g0, (w // 2, h // 2)), cv2.resize(g1, (w // 2, h // 2)), None), (w, h)) * 2.0   # flow nửa độ phân giải
         # nội suy flow trong dải theo cột từ hàng ngay trên / dưới dải (flow trong dải bị chữ tĩnh kéo về 0)
         r0, r1 = y0 - b - 4, y1 - b + 3
         top, bot = fl[max(0, r0)], fl[min(h - 1, r1)]
@@ -63,31 +63,35 @@ def fill_roi(k, fi):
         warped = cv2.remap(store[k][n], mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
         vm = np.zeros((h, w), bool); vm[ys[valid], xs[valid]] = True
         cands.append((warped, vm))
-        if len(cands) >= 5:
+        if len(cands) >= 4:
             break
     return m, cands
 
 
 r_ = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}", "-r", str(fps), "-i", "-",
                        "-c:v", "libx264", "-crf", "12", "-preset", "medium", "-pix_fmt", "yuv420p", OUT], stdin=subprocess.PIPE)
+used = np.zeros(N, bool)                             # chỉ xử lý các đoạn video dựng thật sự dùng (CUTS), còn lại giữ bản LaMa
+for _, sh in getattr(C, "CUTS", []):
+    s0, s1 = sh if isinstance(sh, tuple) else C.SHOTS[sh]
+    used[max(0, int(s0 * fps) - 2):min(N, int(s1 * fps) + 3)] = True
+if not used.any():
+    used[:] = True
 lam = cv2.VideoCapture(LAMA); stat = []
 for fi in range(N):
     ok, out = lam.read()
     if not ok:
         break
-    for k, (a, b, c, d) in enumerate(rois):
+    for k, (a, b, c, d) in enumerate(rois if used[fi] else []):
         m, cands = fill_roi(k, fi)
         roi = out[b:d, a:c].astype(np.float32)
         if cands:
-            stack = np.stack([cw.astype(np.float32) for cw, _ in cands]); vms = np.stack([vm for _, vm in cands])
-            cnt = vms.sum(0)
-            stack[~vms] = np.nan
-            med = np.nanmedian(stack, axis=0) if len(cands) > 1 else np.where(vms[0][..., None], stack[0], np.nan)
-            got = (cnt > 0) & m
-            # mép mềm: trộn 1 khoảng nhỏ ở biên vùng lấy được với bản LaMa
+            acc = np.zeros_like(roi); got = np.zeros(m.shape, bool)
+            for cw, vm in cands:                          # khung gần nhất ưu tiên (ít sai lệch nhất), không trộn trung vị cho khỏi nhoè
+                take = vm & ~got
+                acc[take] = cw[take]; got |= take
+            got &= m
             soft = cv2.GaussianBlur(got.astype(np.float32), (0, 0), 2.0) * got
-            med = np.nan_to_num(med, nan=0.0)
-            roi = roi * (1 - soft[..., None]) + med * soft[..., None]
+            roi = roi * (1 - soft[..., None]) + acc * soft[..., None]
             stat.append(got.sum() / max(1, m.sum()))
         else:
             stat.append(0.0)
