@@ -88,6 +88,11 @@ def build_masks(cap, sfps, NF):
             m = ((r > 205) & (g > 205) & (b > 205)) | ((r > 150) & (r - g > 80) & (r - b > 70))
             acc = m.astype(np.float32) if acc is None else acc + m; n += 1
         full = np.zeros((int(cap.get(4)), int(cap.get(3))), np.uint8)
+        if len(seg) >= 5 and isinstance(seg[4], tuple) and getattr(C, "MASK_MODE", "") == "static":
+            from static_mask import static_text_mask       # chữ đứng yên: mặt nạ đúng hình chữ (độ lệch thời gian thấp)
+            masks.append(static_text_mask(SRC, (seg[4][0], y0, seg[4][1], y1), a, min(e, NF / sfps), full.shape,
+                                          getattr(C, "STATIC_SD", 40), getattr(C, "MASK_GROW", 25)))
+            continue
         if acc is not None:
             st = (acc / n >= 0.5).astype(np.uint8)
             k_, lab, stats, _ = cv2.connectedComponentsWithStats(st)

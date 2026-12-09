@@ -14,6 +14,15 @@ W, H = int(cap.get(3)), int(cap.get(4))
 G = getattr(C, "MASK_GROW", 41) // 2 + 2
 rects = [(s[4][0] - G, s[2] - G, s[4][1] + G, s[3] + G) for s in C.TEXT_SEGMENTS if len(s) >= 5 and isinstance(s[4], tuple)]
 rects = [r for r in rects if getattr(C, "CROP", None) is None or (r[1] < C.CROP[3] and r[3] > C.CROP[1])]   # chỉ dải còn thấy sau khi CROP
+STATIC = getattr(C, "MASK_MODE", "") == "static"     # mặt nạ đúng hình nét chữ (giống bản LaMa) thay cho cả khối
+if STATIC:
+    sys.path.insert(0, __file__.rsplit("/", 1)[0])
+    from static_mask import static_text_mask
+    segs = [s for s in C.TEXT_SEGMENTS if len(s) >= 5 and isinstance(s[4], tuple)]
+    gmask = [static_text_mask(SRC, (s[4][0], s[2], s[4][1], s[3]), s[0], s[1], (H, W), getattr(C, "STATIC_SD", 40), getattr(C, "MASK_GROW", 25))
+             for s in segs if getattr(C, "CROP", None) is None or (s[2] < C.CROP[3] and s[3] > C.CROP[1])]
+    rects = [(s[4][0] - G, s[2] - G, s[4][1] + G, s[3] + G) for s in segs
+             if getattr(C, "CROP", None) is None or (s[2] < C.CROP[3] and s[3] > C.CROP[1])]
 PAD = 110                                            # vùng tính flow quanh mỗi dải
 OFFS = [o * max(1, int(round(fps / 30))) for o in (1, -1, 2, -2, 4, -4, 7, -7, 11, -11, 16, -16)]
 bounds = sorted(set(int(round(a * fps)) for a, _ in C.SHOTS) | {0, N})
@@ -36,7 +45,10 @@ dis = cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM)
 def fill_roi(k, fi):
     a, b, c, d = rois[k]; x0, y0, x1, y1 = rects[k]
     fr = store[k][fi]; h, w = fr.shape[:2]
-    m = np.zeros((h, w), bool); m[y0 - b:y1 - b, x0 - a:x1 - a] = True
+    if STATIC:
+        m = gmask[k][b:d, a:c] > 0
+    else:
+        m = np.zeros((h, w), bool); m[y0 - b:y1 - b, x0 - a:x1 - a] = True
     ys, xs = np.nonzero(m)
     g0 = cv2.cvtColor(fr, cv2.COLOR_BGR2GRAY)
     cands = []
@@ -46,12 +58,17 @@ def fill_roi(k, fi):
             continue
         g1 = cv2.cvtColor(store[k][n], cv2.COLOR_BGR2GRAY)
         fl = cv2.resize(dis.calc(cv2.resize(g0, (w // 2, h // 2)), cv2.resize(g1, (w // 2, h // 2)), None), (w, h)) * 2.0   # flow nửa độ phân giải
-        # nội suy flow trong dải theo cột từ hàng ngay trên / dưới dải (flow trong dải bị chữ tĩnh kéo về 0)
-        r0, r1 = y0 - b - 4, y1 - b + 3
-        top, bot = fl[max(0, r0)], fl[min(h - 1, r1)]
-        t = ((np.arange(h) - r0) / max(1, r1 - r0)).clip(0, 1)[:, None, None]
-        fi_ = top[None] * (1 - t) + bot[None] * t
-        fl = np.where(m[..., None], fi_, fl)
+        if STATIC:                                     # flow trên nét chữ không tin được → lấy trung bình có trọng số từ nền thật quanh đó
+            ok_ = (~cv2.dilate(m.astype(np.uint8), np.ones((7, 7), np.uint8)).astype(bool)).astype(np.float32)
+            num = cv2.GaussianBlur(fl * ok_[..., None], (0, 0), 10); den = cv2.GaussianBlur(ok_, (0, 0), 10)
+            fl = np.where(m[..., None], num / np.maximum(den, 1e-3)[..., None], fl)
+        else:
+            # nội suy flow trong dải theo cột từ hàng ngay trên / dưới dải (flow trong dải bị chữ tĩnh kéo về 0)
+            r0, r1 = y0 - b - 4, y1 - b + 3
+            top, bot = fl[max(0, r0)], fl[min(h - 1, r1)]
+            t = ((np.arange(h) - r0) / max(1, r1 - r0)).clip(0, 1)[:, None, None]
+            fi_ = top[None] * (1 - t) + bot[None] * t
+            fl = np.where(m[..., None], fi_, fl)
         qx = xs + fl[ys, xs, 0]; qy = ys + fl[ys, xs, 1]
         inside = (qx >= 0) & (qx < w - 1) & (qy >= 0) & (qy < h - 1)
         qxi, qyi = np.clip(qx.round().astype(int), 0, w - 1), np.clip(qy.round().astype(int), 0, h - 1)

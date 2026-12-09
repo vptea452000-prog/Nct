@@ -10,10 +10,11 @@ SRC_FPS = 60
 WM_BOX = None
 CROP = (100, 498, 980, 1360)                         # vùng hình thật, cắt bớt 2 bên → hình to hơn; bỏ dải mép dưới chứa watermark (LaMa vá sát viền đen bị tối)
 FILL = "lama"
-MASK_GROW = 41
+MASK_MODE = "static"                                 # chữ đứng yên cả đoạn → mặt nạ đúng hình nét chữ (tools/static_mask.py), nền giữa các chữ giữ hình thật
+STATIC_SD = 40
+MASK_GROW = 25
 TEXT_BAND = (932, 992)
-TEXT_SEGMENTS = [(0.0, 29.68, 932, 992, (255, 830)),    # dòng meme "Who was bro feeling like 😭🙏" (có emoji màu → che cả khối)
-                 (0.0, 29.68, 1370, 1410, (455, 625))]  # watermark tác giả edit gốc
+TEXT_SEGMENTS = [(0.0, 29.68, 932, 992, (255, 830))]   # dòng meme "Who was bro feeling like 😭🙏" (watermark y 1370–1410 nằm ngoài CROP → không cần vá)
 NOFLIP = []
 SHARPEN = [(26.8, 29.6)]                             # cảnh Lucario ban đêm: làm nét + tăng tương phản cục bộ cho khỏi tối
 # mọi điểm chuyển cảnh/chớp trong video gốc (60 khung/giây) — LaMa cần để không trộn mảng vá giữa hai cảnh khác nhau
