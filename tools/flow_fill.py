@@ -23,6 +23,8 @@ if STATIC:
              for s in segs if getattr(C, "CROP", None) is None or (s[2] < C.CROP[3] and s[3] > C.CROP[1])]
     rects = [(s[4][0] - G, s[2] - G, s[4][1] + G, s[3] + G) for s in segs
              if getattr(C, "CROP", None) is None or (s[2] < C.CROP[3] and s[3] > C.CROP[1])]
+KWIN = int(__import__("os").environ.get("FF_KWIN", 71))
+ERR_TH = 16                                          # sai khác trung bình tối đa (0–255) quanh chữ để tin một khung lân cận
 PAD = 110                                            # vùng tính flow quanh mỗi dải
 OFFS = [o * max(1, int(round(fps / 30))) for o in (1, -1, 2, -2, 4, -4, 7, -7, 11, -11, 16, -16)]
 bounds = sorted(set(int(round(a * fps)) for a, _ in C.SHOTS) | {0, N})
@@ -51,6 +53,14 @@ def fill_roi(k, fi):
         m = np.zeros((h, w), bool); m[y0 - b:y1 - b, x0 - a:x1 - a] = True
     ys, xs = np.nonzero(m)
     g0 = cv2.cvtColor(fr, cv2.COLOR_BGR2GRAY)
+    GY, GX = np.mgrid[0:h, 0:w].astype(np.float32)
+    mu = m.astype(np.uint8)
+    ring = (cv2.dilate(mu, np.ones((15, 15), np.uint8)) - cv2.dilate(mu, np.ones((5, 5), np.uint8))).astype(np.float32)
+    # khoảng sáng–tối có thật quanh mỗi điểm (không tính nét chữ): điểm lấy từ khung khác mà tối/sáng hơn hẳn mọi thứ xung quanh → bỏ
+    bigm = cv2.dilate(mu, np.ones((5, 5), np.uint8)) > 0
+    KN = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (KWIN, KWIN))
+    lo = cv2.erode(np.where(bigm, 255, g0).astype(np.uint8), KN).astype(np.int16)
+    hi = cv2.dilate(np.where(bigm, 0, g0).astype(np.uint8), KN).astype(np.int16)
     cands = []
     for o in OFFS:
         n = fi + o
@@ -75,10 +85,17 @@ def fill_roi(k, fi):
         valid = inside & ~m[qyi, qxi]                  # chỗ tương ứng ở khung n KHÔNG bị chữ che
         if valid.sum() < 20:
             continue
-        mx = np.zeros((h, w), np.float32); my = np.zeros((h, w), np.float32)
-        mx[ys, xs] = qx; my[ys, xs] = qy
+        mx = GX + fl[..., 0]; my = GY + fl[..., 1]     # ánh xạ cả vùng (không chỉ nét chữ) để kiểm tra độ khớp quanh chữ
         warped = cv2.remap(store[k][n], mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
         vm = np.zeros((h, w), bool); vm[ys[valid], xs[valid]] = True
+        # kiểm tra cục bộ: quanh nét chữ, hình khung n đã dịch phải trùng hình khung hiện tại; chỗ flow sai (vùng phẳng, vật che khuất) → bỏ
+        e = np.abs(warped.astype(np.float32) - fr.astype(np.float32)).max(-1) * ring
+        err = cv2.GaussianBlur(e, (0, 0), 7) / np.maximum(cv2.GaussianBlur(ring, (0, 0), 7), 0.05)
+        vm &= err < ERR_TH
+        gw = cv2.cvtColor(warped, cv2.COLOR_BGR2GRAY).astype(np.int16)
+        vm &= (gw >= lo - 28) & (gw <= hi + 28)
+        if vm.sum() < 20:
+            continue
         cands.append((warped, vm))
         if len(cands) >= 4:
             break
