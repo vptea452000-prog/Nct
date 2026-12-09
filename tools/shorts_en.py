@@ -334,7 +334,14 @@ def render(cur, ts, t, a, b, masks, CH):
     return finish(fr, t, a, b, CH, ts)
 
 
+def crop_src(fr):
+    """CROP = (x0, y0, x1, y1): chỉ lấy vùng hình thật của video gốc (bỏ viền đen / khung sẵn có) trước khi dựng 9:16."""
+    c = getattr(C, "CROP", None)
+    return fr[c[1]:c[3], c[0]:c[2]] if c else fr
+
+
 def finish(fr, t, a, b, CH, ts=0.0):
+    fr = crop_src(fr)
     # NOFLIP: các đoạn cảnh gốc (giây) có chữ in sẵn trong hình (bảng so sánh kích thước…) → giữ nguyên chiều để chữ không bị ngược
     if getattr(C, "FLIP", True) and not any(s0 - 0.07 <= ts < s1 + 0.07 for s0, s1 in getattr(C, "NOFLIP", [])):   # dung sai ~2 khung (mốc cảnh gốc làm tròn) · lật ngang so với bản gốc (sau khi đã xoá chữ gốc, trước khi viết chữ mới)
         fr = cv2.flip(fr, 1)
@@ -366,7 +373,7 @@ def fit_pixel(cap):
     for fi in np.linspace(0, n - 1, 48).astype(int):
         cap.set(cv2.CAP_PROP_POS_FRAMES, int(fi)); ok, f = cap.read()
         if ok:
-            PIX.feed(to_916(f))
+            PIX.feed(to_916(crop_src(f)))
     PIX.fit(); cap.set(cv2.CAP_PROP_POS_FRAMES, 0); print("pixel:", PIXEL, len(PIX.pal), "màu")
 
 
