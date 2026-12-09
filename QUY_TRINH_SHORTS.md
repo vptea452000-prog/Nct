@@ -67,3 +67,15 @@ Chốt từ video "Trước khi khủng long thống trị Trái Đất" (12/202
 - **Lưu đệm bản đã xoá chữ**: chạy `python3 tools/shorts_en.py <cfg> <src> <nhạc> /dev/null clean` một lần → `<src>_clean.mp4`; các lần dựng sau tự dùng file này, chỉnh nhịp/chữ chỉ mất ~15–20 phút thay vì chạy lại LaMa.
 - **Cảnh có chữ in sẵn trong hình** (bảng so sánh kích thước, chú thích…): liệt kê vào `NOFLIP` để giữ nguyên chiều, chữ không bị ngược; các cảnh khác vẫn lật.
 - **Vá lại một đoạn**: `... /dev/null clean=<giây_đầu>-<giây_cuối>` chỉ chạy LaMa cho đoạn đó, phần còn lại giữ từ bản đã xoá chữ. Mỗi câu chữ gốc phải là một đoạn riêng trong `TEXT_SEGMENTS` (hai câu nối tiếp ở cùng chỗ mà gộp chung thì mặt nạ sẽ hụt). Chữ quốc gia có cờ emoji: thêm phần tử thứ 5 = độ rộng phủ thêm bên phải; chữ in sẵn trên tranh: phần tử thứ 5 = (x0, x1) phủ cả khối.
+
+---
+## Kênh PixelBeat (edit phim hoạt hình Pokémon kiểu Pixel 16-bit, theo nhịp nhạc) — 12/2026
+Mẫu cấu hình: `shorts/pb_legendary_team.py` · bộ nhận diện: `brand/pixelbeat/` (`tools/pixelbeat_brand.py`).
+- `CHANNEL = "PIXELBEAT"`, logo chữ pixel ở dải dưới (`CHANNEL_Y ≈ 1800`), `PIXEL = "16bit"`.
+- Video gốc thường đã 9:16 với hình nằm giữa viền đen → `CROP = (x0, y0, x1, y1)` lấy vùng hình thật (cắt bớt 2 bên cho hình to hơn).
+  Watermark nằm sát viền đen thì **cắt bỏ luôn dải đó** bằng CROP (LaMa vá sát viền đen sẽ ra vệt tối).
+- Video 60 khung/giây: `SRC_FPS = 60`. **`SHOTS` phải liệt kê MỌI điểm chuyển cảnh/chớp** (dò tự động) — LaMa dựa vào đó để không trộn mảng vá giữa hai cảnh; thiếu thì chậm gấp nhiều lần và có thể lem.
+- Dựng: mỗi cảnh 2 phách; dàn cảnh hay nhất → "twist"/punchline ở cuối. Chữ meme ở dải trên (TOP ~150–250), **bảng tên Pokémon** chữ pixel dưới khung hình (đổi tên đúng lúc nhân vật thật sự xuất hiện).
+- Cảnh tối (ban đêm): `SHARPEN` để có CLAHE làm sáng chi tiết.
+- **Kiểm tra lóe hình cho phim hành động:** dò theo chênh lệch điểm ảnh sẽ báo nhầm (sét, cháy nổ, máy quay lia). Dùng histogram màu (HSV): khung lạc (khác cả khung trước lẫn sau trong khi 2 khung ngoài giống nhau) = 0, và 2 khung trước/sau mỗi điểm cắt phải giống cảnh của mình.
+- Rủi ro bản quyền đã báo chủ kênh (Content ID, claim, gậy) — không làm theo hướng cố tình né nhận diện.
