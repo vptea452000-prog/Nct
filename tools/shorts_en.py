@@ -336,7 +336,7 @@ def render(cur, ts, t, a, b, masks, CH):
 
 def finish(fr, t, a, b, CH, ts=0.0):
     # NOFLIP: các đoạn cảnh gốc (giây) có chữ in sẵn trong hình (bảng so sánh kích thước…) → giữ nguyên chiều để chữ không bị ngược
-    if getattr(C, "FLIP", True) and not any(s0 <= ts < s1 for s0, s1 in getattr(C, "NOFLIP", [])):                      # lật ngang so với bản gốc (sau khi đã xoá chữ gốc, trước khi viết chữ mới)
+    if getattr(C, "FLIP", True) and not any(s0 - 0.07 <= ts < s1 + 0.07 for s0, s1 in getattr(C, "NOFLIP", [])):   # dung sai ~2 khung (mốc cảnh gốc làm tròn) · lật ngang so với bản gốc (sau khi đã xoá chữ gốc, trước khi viết chữ mới)
         fr = cv2.flip(fr, 1)
     fr = to_916(fr)
     pu = [p for p in PUNCH if a + 0.05 < p <= t + 1e-6]      # các lần cắt zoom đã qua trong cảnh này
