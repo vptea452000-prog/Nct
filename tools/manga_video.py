@@ -183,8 +183,13 @@ def main():
                 for tt in ts_:
                     f = src_frame(int(round(src_time(tt)[0] * SFPS)))
                     al = np.array(remove(Image.fromarray(f[..., ::-1]), session=ses, only_mask=True)).astype(np.float32) / 255
-                    w = al ** 2; tot = w.sum()
-                    if tot < 0.005 * al.size: xs.append(None); continue
+                    if not (0.01 < al.mean() < 0.55): xs.append(None); continue          # không có nhân vật rõ (khói/nước phủ kín) → giữ máy
+                    # nhân vật anime có nét viền dày đặc, khói/nước/hiệu ứng thì ít nét → nhân thêm mật độ nét để bám đúng nhân vật
+                    g = cv2.cvtColor(f, cv2.COLOR_BGR2GRAY)
+                    ink = (cv2.morphologyEx(g, cv2.MORPH_BLACKHAT, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))) > 25).astype(np.float32)
+                    dens = cv2.GaussianBlur(ink, (0, 0), 12); dens /= dens.max() + 1e-6
+                    w = al ** 2 * dens; tot = w.sum()
+                    if tot < 1e-3 * al.size: xs.append(None); continue
                     xs.append(float((w.sum(0) * np.arange(al.shape[1])).sum() / tot / al.shape[1]))
                 good = [x for x in xs if x is not None]
                 xs = [x if x is not None else (np.mean(good) if good else 0.5) for x in xs]
@@ -192,6 +197,8 @@ def main():
                 if len(xs) >= 3:                                         # làm mượt: máy lia êm, không giật theo từng khung
                     k = np.exp(-0.5 * (np.arange(-3, 4) / 1.4) ** 2); k /= k.sum()
                     xs = np.convolve(np.pad(xs, 3, mode="edge"), k, mode="valid")
+                vmax = getattr(C, "PAN_SPEED", 0.25) * 0.12                # giới hạn tốc độ lia (tỉ lệ khung gốc mỗi mẫu 0,12 s)
+                for j in range(1, len(xs)): xs[j] = xs[j - 1] + np.clip(xs[j] - xs[j - 1], -vmax, vmax)
                 if xs.max() - xs.min() < 0.04: xs[:] = xs.mean()          # dao động nhỏ → giữ máy đứng yên
                 track[round(a, 3)] = [ts_, xs.tolist()]
                 print("bám nhân vật cảnh", round(a, 2), np.round(xs, 2).tolist(), flush=True)
