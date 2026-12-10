@@ -6,7 +6,7 @@ SP = "/tmp/claude-0/-home-user-Nct/fbf3ea3f-4cd4-55d3-8d4c-11d2bbe1cd7c/scratchp
 BASE = f"{ROOT}/shorts/pb_greninja_cooked.py"
 SRC = f"{SP}/pb2/src_clean.mp4"
 MUSIC = f"{SP}/pb2/nhac.mp3"
-OUT = f"{SP}/mm1/comic_greninja_test.mp4"
+OUT = f"{SP}/mm1/comic_greninja_full.mp4"
 P, P0 = 0.5714, 0.065
 beat = lambda k: round(P0 + P * k, 3)
 T0, T1 = beat(8), beat(27)                    # 4,64 → 15,49 s; drop ở phách 16 (giây 4,57 của bản thử)
@@ -15,6 +15,8 @@ MARGIN = 24                                   # khung truyện gần tràn ngang
 PANEL_CY = 1000
 ESRGAN = True
 STYLE = "comic"
+FULL = True                                   # cảnh tràn hết khung dọc (chủ kênh chọn)
+FOCUS = [(beat(18), 0.32), (beat(19), 0.5)]   # [(giây bắt đầu cảnh, tâm ngang 0..1)]: cảnh Ash (phách 18) lệch trái để thấy mặt Ash
 WHITE, RED = (250, 250, 250), (235, 40, 40)
 TEXT = [{"from": T0, "to": beat(16), "top": 300, "items": [
             {"text": "ALTARIA THOUGHT", "size": 104}, {"text": "IT HAD THIS...", "size": 104}]},

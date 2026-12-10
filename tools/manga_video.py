@@ -129,6 +129,10 @@ def main():
     x0, y0, x1, y1 = B.CROP
     PW = OW - 2 * C.MARGIN; PH = int(round(PW * (y1 - y0) / (x1 - x0)))
     PX, PY = C.MARGIN, C.PANEL_CY - PH // 2
+    FULL = getattr(C, "FULL", False)                     # cảnh tràn hết khung dọc 9:16 (không khung truyện)
+    if FULL:
+        PW, PH, PX, PY = OW, OH, 0, 0
+        CW = int(round((y1 - y0) * OW / OH))              # cửa sổ 9:16 trên ảnh gốc (cao bằng ảnh gốc)
     style = getattr(C, "STYLE", "manga")
     if style == "manga":
         mg = Manga((PW, PH), **getattr(C, "MANGA_OPTS", {}))
@@ -143,17 +147,20 @@ def main():
     cache = {}; last = None
     font_cache = {}; state = {}
 
-    def up_of(n):
+    def up_of(n, fx=0.5):
         nonlocal last
-        if n in cache: return cache[n]
+        if (n, fx) in cache: return cache[(n, fx)]
         f = src.get(n)[y0:y1, x0:x1]
         if getattr(B, "FLIP", True): f = cv2.flip(f, 1)
+        if FULL:                                           # cắt cửa sổ dọc trước rồi mới làm nét x4 → nét căng ở 1080x1920
+            cx0 = int(np.clip(round(fx * f.shape[1] - CW / 2), 0, f.shape[1] - CW)); f = f[:, cx0:cx0 + CW]
         small = cv2.resize(f, (64, 55), interpolation=cv2.INTER_AREA).astype(np.float32)
-        if last is not None and np.abs(small - last[0]).mean() < 0.8:          # khung giữ (anime vẽ 2–3 khung/ảnh) → dùng lại
-            cache[n] = last[1]; return last[1]
-        half = cv2.resize(f, ((x1 - x0) // 2, (y1 - y0) // 2), interpolation=cv2.INTER_AREA)
-        u = sh.up4(half) if sh else cv2.resize(f, ((x1 - x0) * 2, (y1 - y0) * 2), interpolation=cv2.INTER_CUBIC)
-        cache[n] = u; last = (small, u)
+        if last is not None and last[0].shape == small.shape and np.abs(small - last[0]).mean() < 0.8:   # khung giữ (anime vẽ 2–3 khung/ảnh) → dùng lại
+            cache[(n, fx)] = last[1]; return last[1]
+        fh, fw = f.shape[:2]
+        half = f if FULL else cv2.resize(f, (fw // 2, fh // 2), interpolation=cv2.INTER_AREA)
+        u = sh.up4(half) if sh else cv2.resize(f, (fw * 2, fh * 2), interpolation=cv2.INTER_CUBIC)
+        cache[(n, fx)] = u; last = (small, u)
         if len(cache) > 400: cache.pop(next(iter(cache)))
         return u
 
@@ -177,17 +184,23 @@ def main():
     def frame(t):
         ts, a, b = src_time(t)
         if state.get("shot") != a: mg.ema = None; state["shot"] = a        # cảnh mới → đặt lại độ sáng trung bình
-        u = up_of(int(round(ts * SFPS)))
+        fx = 0.5
+        for fb, fv in getattr(C, "FOCUS", []):               # tâm khung dọc theo từng cảnh (tỉ lệ ngang ảnh gốc)
+            if a >= fb - 1e-3: fx = fv
+        u = up_of(int(round(ts * SFPS)), fx)
         # đẩy chậm trong cảnh + nhịp phóng lúc cắt
         z = 1.0 + 0.04 * ease((t - a) / max(0.5, b - a)) + 0.035 * (1 - ease((t - a) / 0.25))
         uh, uw = u.shape[:2]; cw, ch = uw / z, uh / z
         cx, cy = uw / 2, uh / 2
         crop = cv2.getRectSubPix(u, (int(cw), int(ch)), (cx, cy))
         panel = mg(crop)
-        can = np.full((OH, OW, 3), 8, np.uint8)
-        can[PY - 6:PY + PH + 6, PX - 6:PX + PW + 6] = 250                    # viền khung truyện trắng
-        can[PY - 2:PY + PH + 2, PX - 2:PX + PW + 2] = 0
-        can[PY:PY + PH, PX:PX + PW] = panel
+        if FULL:
+            can = panel
+        else:
+            can = np.full((OH, OW, 3), 8, np.uint8)
+            can[PY - 6:PY + PH + 6, PX - 6:PX + PW + 6] = 250                # viền khung truyện trắng
+            can[PY - 2:PY + PH + 2, PX - 2:PX + PW + 2] = 0
+            can[PY:PY + PH, PX:PX + PW] = panel
         img = Image.fromarray(can[..., ::-1]).convert("RGBA")
         text(img, t)
         out = np.asarray(img.convert("RGB"))[..., ::-1].astype(np.float32)
