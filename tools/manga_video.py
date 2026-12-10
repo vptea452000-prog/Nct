@@ -37,7 +37,7 @@ class Manga:
         self.scr = _uniform_screen(self.h, self.w, period, angle)
         self.hatch = None
         # (ngưỡng độ sáng L trên, độ phủ đen): sáng nhất → trắng, tối nhất → đen đặc
-        self.levels = levels or [(0.70, 0.0), (0.54, 0.12), (0.38, 0.30), (0.20, 0.55), (0.0, 1.0)]
+        self.levels = levels or [(0.70, 0.0), (0.54, 0.12), (0.38, 0.30), (0.22, 0.50), (0.10, 0.72), (0.0, 1.0)]   # đen đặc chỉ cho mảng rất tối → cảnh nước chớp sáng không nhấp nháy đen-trắng
         self.ink_th, self.edge, self.ink_w = ink_th, edge, ink_w
         rng = np.random.default_rng(3)
         self.grain = cv2.GaussianBlur(rng.normal(0, 1, (self.h, self.w)).astype(np.float32), (0, 0), 0.8) * 4
