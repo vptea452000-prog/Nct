@@ -94,7 +94,7 @@ def prep():
             a = np.array(remove(Image.fromarray(up[..., ::-1]), session=sess[m], only_mask=True)).astype(np.float32) / 255
             a = keep_big(a, P.get("keep", 0.03))
             a = np.clip(guided(up, a, 6, 1e-3), 0, 1)                 # mép bám nét vẽ
-            a = np.clip((a - 0.25) / 0.5, 0, 1)                       # mép gọn, không loang
+            lo = P.get("a_lo", 0.25); a = np.clip((a - lo) / (0.75 - lo), 0, 1)   # mép gọn, không loang
             if P.get("kill_hue"):
                 hsv = cv2.cvtColor(up, cv2.COLOR_BGR2HSV)
                 h0, h1 = P["kill_hue"]
@@ -124,6 +124,21 @@ def load():
         if P.get("grade"):
             for k in ("plate", "up"):
                 if k in d: d[k] = grade(d[k], **P["grade"])
+        if "up" in d and P.get("ink", 0) > 0:                         # nét nhân vật đậm hơn: dò nét tối, làm dày rồi tô đậm
+            g = cv2.cvtColor(d["up"], cv2.COLOR_BGR2GRAY)
+            bh = cv2.morphologyEx(g, cv2.MORPH_BLACKHAT, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (13, 13)))
+            ln = (bh > 28).astype(np.uint8)
+            ln = cv2.dilate(ln, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (P.get("ink_w", 5),) * 2))
+            ln = cv2.GaussianBlur(ln.astype(np.float32), (0, 0), 1.0)[..., None] * P["ink"]
+            d["up"] = (d["up"] * (1 - ln) + np.array([18, 12, 16], np.float32) * ln).astype(np.uint8)
+        if P.get("bg_dark"):                                          # nền tối, bớt màu, ngả lạnh → nhân vật nổi bật
+            b = d["plate"].astype(np.float32) / 255
+            gry = b.mean(axis=2, keepdims=True)
+            b = gry + (b - gry) * P.get("bg_sat", 0.75)
+            b = (b ** 1.15) * P["bg_dark"] * np.array(P.get("bg_tint", (1.1, 1.0, 0.9)), np.float32)
+            d["plate"] = np.clip(b * 255, 0, 255).astype(np.uint8)
+        if P.get("dof", 0) > 0:
+            d["plate_blur"] = cv2.GaussianBlur(d["plate"], (0, 0), P["dof"])
         out.append(d)
     return out
 
@@ -159,37 +174,89 @@ def camera(P, t):
     return cx, cy, k, u
 
 
+def D(P, d, off):
+    """độ dời trên màn hình (px khung ra) của lớp có độ sâu d: quay vòng quanh điểm trục (pivot).
+    Lớp gần trôi một chiều, lớp xa trôi ngược chiều → cảm giác máy quay lượn quanh nhân vật (2.5D)."""
+    ox, oy = P.get("orb", (0, 0)); pv = P.get("pivot", 0.85)
+    return ox * off * (d - pv), oy * off * (d - pv)
+
+
 def render_panel(P, t):
     cx, cy, k, u = camera(P, t)
-    ih, iw = P["plate"].shape[:2]
-    # nền: lấy mẫu theo máy quay + dịch thêm theo độ sâu (gần dịch nhiều hơn xa) → thị sai
+    off = (u - 0.5)
     sx = cx + (GX - W / 2) * k; sy = cy + (GY - H / 2) * k
     dep = cv2.remap(P["depth"], sx, sy, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+    ddx, ddy = D(P, dep, off)
+    dz = P.get("z1", 1.14) - P.get("z0", 1.06)
     par = P.get("par", 0.25)
-    pdx, pdy = P.get("pan", (0, 0)); dz = P.get("z1", 1.14) - P.get("z0", 1.06)
-    off = (u - 0.5)
-    mx = sx + dep * par * (pdx * k * off - (sx - cx) * dz * off * 1.6)
-    my = sy + dep * par * (pdy * k * off - (sy - cy) * dz * off * 1.6)
+    mx = sx - ddx * k - dep * par * (sx - cx) * dz * off * 1.6
+    my = sy - ddy * k - dep * par * (sy - cy) * dz * off * 1.6
     fr = cv2.remap(P["plate"], mx, my, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT).astype(np.float32)
-    if P.get("bg_blur"):
-        fr = cv2.GaussianBlur(fr, (0, 0), P["bg_blur"])
+    if "plate_blur" in P:                                            # độ sâu trường ảnh: xa thì mờ
+        fb = cv2.remap(P["plate_blur"], mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT).astype(np.float32)
+        w_ = np.clip((P.get("focus", 0.75) - dep) / 0.5, 0, 1)[..., None]
+        fr = fr * (1 - w_) + fb * w_
     if "A" in P:
-        # nhân vật: theo máy quay, trôi/phóng thêm một chút (lớp gần nhất)
-        fgk = P.get("fgk", 0.20)
-        kf = k / (1 + fgk * dz * off * 2)
-        fx = cx + pdx * k * off * fgk * 2; fy = cy + pdy * k * off * fgk * 2
-        ax = fx + (GX - W / 2) * kf; ay = fy + (GY - H / 2) * kf
-        a = cv2.remap(P["A"], ax, ay, cv2.INTER_LINEAR, borderValue=0)[..., None]
+        fd = P.get("fg_depth", 1.0)
+        fdx, fdy = D(P, fd, off)
+        # nhún nhẹ như đang thở + lắc rất nhẹ quanh chân nhân vật
+        br = 1 + P.get("breath", 0.012) * math.sin(2 * math.pi * t / (BEAT * 2))
+        kf = k / (1 + P.get("fgk", 0.2) * dz * off * 2) / br
+        fx = cx - fdx * k; fy = cy - fdy * k
+        piv_y = H * 0.95
+        ax = fx + (GX - W / 2) * kf
+        ay = fy + (GY - piv_y) * kf * (1 / (1 + P.get("breath", 0.012) * 0.5 * math.sin(2 * math.pi * t / (BEAT * 2)))) + (piv_y - H / 2) * kf
+        a = cv2.remap(P["A"], ax, ay, cv2.INTER_LINEAR, borderValue=0)
         c = cv2.remap(P["up"], ax, ay, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT).astype(np.float32)
-        if P.get("shadow", 0.35):                                    # bóng mềm sát lưng nhân vật tách nó khỏi nền
-            sh = cv2.GaussianBlur(cv2.remap(P["A"], ax - 10 * kf, ay - 14 * kf, cv2.INTER_LINEAR, borderValue=0), (0, 0), 14)[..., None]
-            fr = fr * (1 - sh * P.get("shadow", 0.35))
-        fr = fr * (1 - a) + c * a
+        if P.get("halo", 0) > 0:                                      # quầng sáng mềm sau lưng nhân vật
+            hl = cv2.GaussianBlur(cv2.resize(a, (W // 4, H // 4)), (0, 0), 14)
+            hl = cv2.resize(hl, (W, H))[..., None]
+            fr = fr + hl * np.array(P.get("halo_col", (255, 200, 120)), np.float32) * P["halo"]
+        sh = cv2.GaussianBlur(cv2.remap(P["A"], ax - 16 * kf, ay - 20 * kf, cv2.INTER_LINEAR, borderValue=0), (0, 0), 18)[..., None]
+        fr = fr * (1 - sh * P.get("shadow", 0.5))
+        a3 = a[..., None]
+        sw = P.get("stroke", 0)
+        if sw > 0:                                                    # viền ngoài đậm quanh nhân vật
+            ol = cv2.dilate(a, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * sw + 1, 2 * sw + 1)))
+            ol = cv2.GaussianBlur(ol, (0, 0), 0.8)[..., None]
+            fr = fr * (1 - ol) + np.array(P.get("stroke_col", (14, 10, 12)), np.float32) * ol
+        rim = P.get("rim", 0)
+        if rim > 0:                                                   # viền sáng một phía (ánh sáng ngược)
+            sh_a = np.roll(np.roll(a, 7, axis=1), 5, axis=0)
+            edge = np.clip(a - sh_a, 0, 1)[..., None]
+            c = c + edge * np.array(P.get("rim_col", (255, 235, 190)), np.float32) * rim
+        fr = fr * (1 - a3) + c * a3
+    # hạt bụi 3 lớp độ sâu (xa/giữa/gần) trôi theo cùng chuyển động máy → tăng chiều sâu
+    if P.get("dust", True):
+        fr = dust_layers(P, fr, t, off)
     return fr
 
 
+PR = np.random.default_rng(11)
+DUST = [dict(n=60, d=0.1, r=(1.5, 3), b=0.6, blur=1.2, v=12),
+        dict(n=30, d=0.9, r=(3, 6), b=0.5, blur=2.5, v=30),
+        dict(n=7, d=1.6, r=(22, 40), b=0.16, blur=12, v=60)]
+for L in DUST:
+    L["x"] = PR.uniform(0, 1, L["n"]); L["y"] = PR.uniform(0, 1, L["n"]); L["s"] = PR.uniform(*L["r"], L["n"]); L["ph"] = PR.uniform(0, 6.3, L["n"])
+
+
+def dust_layers(P, fr, t, off):
+    col = np.array(P.get("dust_col", (200, 225, 255)), np.float32)
+    acc = np.zeros((H // 2, W // 2), np.float32)
+    for L in DUST:
+        lay = np.zeros((H // 2, W // 2), np.float32)
+        dx, dy = D(P, L["d"], off)
+        for j in range(L["n"]):
+            x = (L["x"][j] * W + dx + math.sin(t * 0.7 + L["ph"][j]) * 20) % W
+            y = (L["y"][j] * H + dy - t * L["v"]) % H
+            fl = 0.6 + 0.4 * math.sin(t * 2.3 + L["ph"][j] * 5)
+            cv2.circle(lay, (int(x / 2), int(y / 2)), max(1, int(L["s"][j] / 2)), fl, -1, cv2.LINE_AA)
+        acc += cv2.GaussianBlur(lay, (0, 0), L["blur"] / 2) * L["b"]
+    return fr + cv2.resize(acc, (W, H))[..., None] * col
+
+
 yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
-VIG = np.clip(1.0 - 0.32 * (((xx - W / 2) / (W * 0.6)) ** 2 + ((yy - H / 2) / (H * 0.62)) ** 2), 0.55, 1)[..., None]
+VIG = np.clip(1.0 - 0.5 * (((xx - W / 2) / (W * 0.6)) ** 2 + ((yy - H / 2) / (H * 0.62)) ** 2), 0.35, 1)[..., None]
 rng = np.random.default_rng(7)
 
 
