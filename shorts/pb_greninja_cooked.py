@@ -36,23 +36,25 @@ SEQ = [(0, (0.90, 1.65), "Altaria"),                 # Altaria giữa mây, bắ
        (10, (13.67, 14.42), None),                   # mưa lửa
        (12, (5.20, 6.45), "Greninja"),               # khói tan: Greninja vẫn đứng
        (14, (9.48, 10.03), "Greninja"),              # mưa lửa trút xuống Greninja (phách lặng trước drop)
-       (16, (10.03, 12.10), None),                   # DROP: Ash ↔ Greninja đồng điệu (dồn cắt sẵn trong bản gốc)
-       (20, (12.10, 13.08), None),                   # luồng nước xanh bao quanh cả hai
-       (22, (14.90, 16.15), None),                   # lốc nước quét sân
-       (24, (17.05, 18.15), None),                   # bong bóng nước + nổ
-       (26, (19.20, 20.38), "Ash-Greninja"),         # lốc nước tách ra: Ash-Greninja
-       (28, (20.43, 20.95), "Ash-Greninja"),         # shuriken nước chéo X
-       (29, (20.95, 21.22), None),                   # mắt Ash
-       (30, (21.35, 21.70), "Ash-Greninja"),         # mắt Ash-Greninja
-       (31, (21.77, 22.28), "Ash-Greninja"),         # lia từ dưới lên toàn thân
-       (32, (24.13, 24.88), None),                   # bạn bè trên khán đài reo hò
-       (34, (24.88, 26.07), None),                   # Ash ra lệnh
-       (36, (26.10, 27.10), "Ash-Greninja"),         # mắt Ash hoà vào mắt Greninja
-       (38, (27.10, 27.98), "Ash-Greninja"),         # lao tới, bật nhảy, tốc độ
-       (40, (27.98, 28.55), None),                   # chém trúng Altaria
-       (41, (28.72, 29.23), None),                   # đối thủ sững sờ
+       (16, (12.10, 13.08), None),                   # DROP: Ash & Greninja đồng điệu → luồng nước xanh bao quanh cả hai
+       (18, (13.08, 13.67), None),                   # lốc nước bốc lên
+       (19, (16.15, 16.98), None),                   # đỉnh lốc nước
+       (20, (14.90, 16.15), None),                   # lốc nước quét sân
+       (22, (17.05, 18.15), None),                   # bong bóng nước + nổ
+       (24, (19.20, 20.38), "Ash-Greninja"),         # lốc nước tách ra: Ash-Greninja
+       (26, (20.43, 20.70), "Ash-Greninja"),         # shuriken nước chéo X
+       (27, (20.96, 21.22), None),                   # mắt Ash
+       (28, (21.35, 21.70), "Ash-Greninja"),         # mắt Ash-Greninja
+       (29, (21.77, 22.28), "Ash-Greninja"),         # lia từ dưới lên toàn thân
+       (30, (24.13, 24.88), None),                   # bạn bè trên khán đài reo hò
+       (32, (24.88, 26.07), None),                   # Ash ra lệnh
+       (34, (26.10, 27.10), "Ash-Greninja"),         # mắt Ash hoà vào mắt Greninja
+       (36, (27.10, 27.98), "Ash-Greninja"),         # lao tới, bật nhảy, tốc độ
+       (38, (28.00, 28.50), None),                   # chém trúng Altaria (giãn 2 phách: các khung va chạm không thành chớp)
+       (40, (28.72, 29.23), None),                   # đối thủ sững sờ
        (42, (29.23, 30.05), "Altaria"),              # mây tan: Altaria nằm gục
-       (44, (30.62, 32.25), None)]                   # kết: Ash-Greninja + Ash đứng nhìn (nhạc tắt)
+       (44, (30.62, 31.72), None)]                   # kết: Ash-Greninja + Ash (dừng trước chỗ bản gốc nháy tối ở 31.75)
+# dồn cắt Ash ↔ Greninja 10.03–12.10 bỏ: mỗi mảnh chỉ 1–3 khung ra → nhìn như chớp
 CUTS = [(beat(k), sh) for k, sh, _ in SEQ]
 END = beat(48)
 TAIL = 0.8
