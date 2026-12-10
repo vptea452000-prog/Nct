@@ -38,7 +38,7 @@ SEQ = [(0, (0.90, 1.65), "Altaria"),                 # Altaria giữa mây, bắ
        (14, (9.48, 10.03), "Greninja"),              # mưa lửa trút xuống Greninja (phách lặng trước drop)
        (16, (12.10, 13.08), None),                   # DROP: Ash & Greninja đồng điệu → luồng nước xanh bao quanh cả hai
        (18, (13.08, 13.67), None),                   # lốc nước bốc lên
-       (19, (16.15, 16.98), None),                   # đỉnh lốc nước
+       (19, (18.15, 18.53), None),                   # nước bắn tung quanh Greninja (16.15–17.0 chuyển sang nền be trơn → bỏ)
        (20, (14.90, 16.15), None),                   # lốc nước quét sân
        (22, (17.05, 18.15), None),                   # bong bóng nước + nổ
        (24, (19.20, 20.38), "Ash-Greninja"),         # lốc nước tách ra: Ash-Greninja
