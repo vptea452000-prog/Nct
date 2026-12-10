@@ -247,7 +247,63 @@ def pix_panel(img, box, fill=(16, 14, 38), alpha=236, edge=(120, 235, 255), b=6)
     img.alpha_composite(lay)
 
 
+def _hud_val(keys, t):
+    ks = [(T(a), v) for a, v in keys]
+    if t <= ks[0][0]:
+        return ks[0][1]
+    for (a, va), (b, vb) in zip(ks[:-1], ks[1:]):
+        if a <= t < b:
+            return va + (vb - va) * (t - a) / max(1e-6, b - a)
+    return ks[-1][1]
+
+
+def pix_hud(img, t):
+    """Thanh máu kiểu game 16-bit (thiết kế riêng của kênh) kể diễn biến trận: máu tụt khi trúng đòn, hồi khi 'BOND', về 0 → FAINTED.
+    C.HUD = dict(y=px, bars=[dict(name=…|names=[(t, tên)], side="left"/"right", keys=[(t, hp 0–100)], glow=[(t0, t1)], ko=t)])"""
+    H = C.HUD
+    if not (T(H.get("from", 0.0)) <= t < (T(H["to"]) if H.get("to") is not None else DUR)):
+        return
+    fnt = ImageFont.truetype(PFONTS["ps"], 8); W, Hh = OW // TB, OH // TB
+    lay = Image.new("RGBA", (W, Hh), (0, 0, 0, 0)); d = ImageDraw.Draw(lay); d.fontmode = "1"
+    y0 = H.get("y", 372) // TB; BW = H.get("w", 100); BH = 7
+    blink = int(t * 8) % 2 == 0
+    for bar in H["bars"]:
+        hp = max(0.0, min(100.0, _hud_val(bar["keys"], t)))
+        name = bar.get("name", "")
+        for a, nm in bar.get("names", []):
+            if t >= T(a):
+                name = nm
+        glow = any(T(a) <= t < T(b) for a, b in bar.get("glow", []))
+        x0 = W // 2 - 7 - BW if bar["side"] == "left" else W // 2 + 7
+        def txt(x, y, s, col):
+            for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1), (1, 1)):
+                d.text((x + dx, y + dy), s, font=fnt, fill=(12, 10, 18, 255))
+            d.text((x, y), s, font=fnt, fill=col)
+        txt(x0 if bar["side"] == "left" else x0 + BW - int(fnt.getlength(name)), y0, name, (255, 255, 255, 255))
+        by = y0 + 11
+        d.rectangle((x0 - 1, by - 1, x0 + BW + 1, by + BH + 1), fill=(12, 10, 18, 255))      # khung
+        d.rectangle((x0, by, x0 + BW, by + BH), fill=(46, 44, 66, 255))
+        col = (96, 222, 104) if hp > 50 else (250, 206, 64) if hp > 22 else (240, 72, 72)
+        if glow:
+            col = (120, 235, 255) if blink else (200, 250, 255)
+        n = int(round(BW * hp / 100))
+        if n > 0 and not (hp <= 22 and hp > 0 and not glow and not blink):           # máu thấp: nhấp nháy
+            d.rectangle((x0 + (BW - n if bar["side"] == "right" else 0), by, x0 + (BW if bar["side"] == "right" else n), by + BH), fill=col + (255,))
+            hx0 = x0 + (BW - n if bar["side"] == "right" else 0)
+            d.line((hx0, by + 1, hx0 + n, by + 1), fill=tuple(min(255, c + 70) for c in col) + (255,))   # ánh sáng trên thanh
+        for k in range(1, 10):                                                          # vạch chia ô
+            d.line((x0 + k * BW // 10, by, x0 + k * BW // 10, by + BH), fill=(12, 10, 18, 120))
+        if glow:
+            s = "BOND!"; txt(x0 + (0 if bar["side"] == "left" else BW - int(fnt.getlength(s))), by + BH + 4, s, (120, 235, 255, 255) if blink else (255, 255, 255, 255))
+        if bar.get("ko") is not None and t >= T(bar["ko"]):
+            s = "FAINTED"; txt(x0 + (0 if bar["side"] == "left" else BW - int(fnt.getlength(s))), by + BH + 4, s, (240, 72, 72, 255))
+    vs = "VS"; txt(W // 2 - int(fnt.getlength(vs)) // 2, y0 + 10, vs, (255, 214, 74, 255))
+    img.alpha_composite(lay.resize((OW, OH), Image.NEAREST))
+
+
 def pix_draw_texts(img, t):
+    if getattr(C, "HUD", None):
+        pix_hud(img, t)
     for g in C.TEXT:
         a0, a1 = T(g["from"]), (T(g["to"]) if g["to"] is not None else DUR)
         if not (a0 <= t < a1 - 0.06):
@@ -393,7 +449,7 @@ def fit_pixel(cap):
         cap.set(cv2.CAP_PROP_POS_FRAMES, int(fi)); ok, f = cap.read()
         if ok:
             PIX.feed(to_916(crop_src(f)))
-    PIX.fit(); cap.set(cv2.CAP_PROP_POS_FRAMES, 0); print("pixel:", PIXEL, len(PIX.pal), "màu")
+    PIX.fit(); cap.set(cv2.CAP_PROP_POS_FRAMES, 0); print("pixel:", PIXEL, len(PIX.pal) if PIX.pal is not None else "không giảm", "màu")
 
 
 def main():

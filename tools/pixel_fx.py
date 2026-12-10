@@ -32,10 +32,14 @@ class Pixel:
 
     def feed(self, fr):
         """Gom mẫu khung (trước khi dựng) để tính bảng màu 'auto'."""
+        if self.cfg["palette"] == "none":
+            return
         if self.pal is None:
             self.samples.append(self._pre(self._small(fr)).reshape(-1, 3)[::7])
 
     def fit(self):
+        if self.cfg["palette"] == "none":              # không giảm màu: chỉ hạ lưới khối + viền (kiểu pixel nhẹ, dễ nhìn)
+            return
         if self.pal is None:
             X = np.concatenate(self.samples).astype(np.float32)
             lab = cv2.cvtColor(X.reshape(-1, 1, 3).astype(np.uint8), cv2.COLOR_BGR2LAB).reshape(-1, 3).astype(np.float32)
@@ -78,6 +82,11 @@ class Pixel:
             g = cv2.cvtColor(s.astype(np.uint8), cv2.COLOR_BGR2GRAY)
             e = cv2.Canny(cv2.GaussianBlur(g, (3, 3), 0), 60, 140) > 0
             s[e] *= 1 - c["outline"]
+        if c["palette"] == "none":
+            out = cv2.resize(np.clip(s, 0, 255).astype(np.uint8), (w * self.blk, h * self.blk), interpolation=cv2.INTER_NEAREST)
+            if out.shape[:2] != (H, W):
+                out = cv2.copyMakeBorder(out, 0, H - out.shape[0], 0, W - out.shape[1], cv2.BORDER_REPLICATE)
+            return out
         if c["dither"] > 0:
             bay = np.tile(_B4, (h // 4 + 1, w // 4 + 1))[:h, :w, None]
             s = s + bay * c["dither"] * (self.step if c["palette"] != "gb" else 255 / 3)

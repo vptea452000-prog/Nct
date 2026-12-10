@@ -25,7 +25,8 @@ Mẫu cấu hình: `shorts/ice_age_day.py` · công cụ: `tools/shorts_en.py` �
 - Áp dụng sau khi xoá chữ/lật/zoom, trước khi viết chữ → lưới điểm ảnh đứng yên khi zoom.
 - Chữ: font **Press Start 2P** (`fonts/`, lưới 8 px gốc, phóng nguyên lần → nét vuông đều), viền đen cứng + bóng đổ, hiện dần kiểu đánh máy. Emoji cũng được hạ thành pixel. Logo FACTFOSSIL bằng font pixel.
 - Tinh chỉnh: `PIXEL_OPTS = dict(block=…, colors=…, dither=…, outline=…)`, `PIXEL_TEXT_SCALE`, `PIXEL_FONT = "ps" | "silk"`.
-- **Viền nhân vật rõ (chủ kênh chốt cho PixelBeat, 12/2026):** `PIXEL_OPTS = dict(outline=0.75, outline_mode="ink", ink_frac=0.2, gamma=0.88)`. Chế độ `ink` dò nét mực anime ở độ phân giải gốc (black-hat + Canny) rồi dồn về lưới khối → viền liền, đậm; không vẽ thêm nét giả trên vùng nước/mây như kiểu Canny cũ. **Không tăng bão hoà/tương phản** (bản thử sat 1.45 + gamma 1.12 bị chê tối khó nhìn) — chỉ làm rõ nét, giữ màu, gamma < 1 cho sáng hơn chút.
+- **Kiểu PixelBeat chốt (12/2026): "pixel nhẹ + thanh máu".** `PIXEL_OPTS = dict(block=3, colors=64, dither=0.0, outline=0.6, outline_mode="ink", ink_frac=0.2, gamma=0.88)` — khối nhỏ, 64 màu, KHÔNG chấm nhiễu dither, viền nét mực rõ (`ink`: dò nét anime ở độ phân giải gốc rồi dồn về lưới khối), sáng hơn chút. Bản 16-bit khối 6 + dither và bản tăng bão hoà/tương phản đều bị chê tối, khó nhìn.
+  Thanh máu pixel (`HUD`, thiết kế riêng của kênh, không chép giao diện game) thay bảng tên, kể diễn biến trận: `HUD = dict(y=372, bars=[dict(side="left", names=[(t, tên)], keys=[(t, hp)], glow=[(t0, t1)]), dict(side="right", name=…, keys=…, ko=t)])` — máu tụt nhanh đúng lúc trúng đòn (2 mốc cách ~0,3 s), `glow` = nhấp nháy xanh "BOND!", `ko` = hiện "FAINTED". Chữ meme đưa lên `top = 190` để chừa chỗ thanh máu.
 
 ---
 ## Lịch sử các lần chốt trước (tham khảo)

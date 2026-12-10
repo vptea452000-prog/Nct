@@ -8,7 +8,7 @@ CHANNEL_Y = 1800
 ZOOM_CY = 960
 FLIP = True
 PIXEL = "16bit"
-PIXEL_OPTS = dict(outline=0.75, outline_mode="ink", ink_frac=0.2, gamma=0.88)   # chỉ làm rõ viền nhân vật (nét mực), màu giữ như mặc định, sáng hơn chút
+PIXEL_OPTS = dict(block=3, colors=64, dither=0.0, outline=0.6, outline_mode="ink", ink_frac=0.2, gamma=0.88)   # "pixel nhẹ": khối nhỏ, 64 màu, không chấm nhiễu, viền nét mực rõ (chủ kênh chọn)
 SRC_FPS = 60
 WM_BOX = None
 CROP = (40, 364, 680, 914)                           # hình thật, cắt bớt 40 px mỗi bên cho hình to hơn
@@ -61,20 +61,18 @@ END = beat(48)
 TAIL = 0.8
 YEL = (255, 214, 74); CYAN = (120, 235, 255); RED = (255, 92, 92)
 
-TEXT = [{"from": 0.0, "to": beat(16), "top": 250, "items": [
+TEXT = [{"from": 0.0, "to": beat(16), "top": 190, "items": [
             {"text": "Altaria thought it had this", "size": 52, "font": "xb", "emoji": "😏", "stroke": 5}]},
-        {"from": beat(16), "to": beat(44), "top": 250, "items": [
+        {"from": beat(16), "to": beat(44), "top": 190, "items": [
             {"text": "…until Greninja got serious", "size": 52, "font": "xb", "emoji": "🥶", "stroke": 5}]},
-        {"from": beat(44), "to": None, "top": 250, "items": [
+        {"from": beat(44), "to": None, "top": 190, "items": [
             {"text": "Altaria got", "size": 56, "font": "xb", "stroke": 5, "gap": 4},
             {"text": "COOKED", "size": 84, "font": "xb", "color": RED, "emoji": "💀", "stroke": 6, "at": beat(46), "fade": 0.1}]}]
-i = 0
-while i < len(SEQ):                                  # bảng tên dưới khung hình, gộp các cảnh liền nhau cùng tên
-    name = SEQ[i][2]; j = i
-    while j + 1 < len(SEQ) and SEQ[j + 1][2] == name:
-        j += 1
-    if name:
-        TEXT.append({"from": beat(SEQ[i][0]), "to": beat(SEQ[j + 1][0]) if j + 1 < len(SEQ) else END, "top": 1500, "items": [
-            {"text": name.upper(), "size": 48, "font": "xb", "color": CYAN, "fade": 0.15}]})
-    i = j + 1
+# thanh máu pixel (thay bảng tên): kể diễn biến trận — Greninja tụt máu dưới mưa đòn, BOND hồi đầy, Altaria về 0 → FAINTED
+HUD = dict(y=372, to=None, bars=[
+    dict(side="left", names=[(0.0, "GRENINJA"), (beat(24), "ASH-GRENINJA")], glow=[(beat(16), beat(26))],
+         keys=[(0.0, 100), (beat(2) + 0.15, 100), (beat(2) + 0.45, 72), (beat(10) + 0.1, 72), (beat(10) + 0.5, 48),
+               (beat(14) + 0.1, 48), (beat(14) + 0.6, 18), (beat(16), 18), (beat(24), 100)]),
+    dict(side="right", name="ALTARIA", ko=beat(42),
+         keys=[(0.0, 100), (beat(38) + 0.2, 100), (beat(38) + 1.0, 0)])])
 PREVIEW_BEATS = [0.8, 2.0, 3.0, 4.3, 5.4, 6.6, 7.7, 8.9, 10.0, 12.2, 13.4, 14.8, 16.0, 16.9, 17.8, 18.5, 19.3, 20.5, 21.7, 23.2, 24.2, 25.0, 26.0, 27.0]
