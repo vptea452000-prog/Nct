@@ -39,6 +39,7 @@ class Manga:
         # (ngưỡng độ sáng L trên, độ phủ đen): sáng nhất → trắng, tối nhất → đen đặc
         self.levels = levels or [(0.70, 0.0), (0.54, 0.12), (0.38, 0.30), (0.22, 0.50), (0.10, 0.72), (0.0, 1.0)]   # đen đặc chỉ cho mảng rất tối → cảnh nước chớp sáng không nhấp nháy đen-trắng
         self.ink_th, self.edge, self.ink_w = ink_th, edge, ink_w
+        self.ema = None
         rng = np.random.default_rng(3)
         self.grain = cv2.GaussianBlur(rng.normal(0, 1, (self.h, self.w)).astype(np.float32), (0, 0), 0.8) * 4
 
@@ -50,6 +51,11 @@ class Manga:
         L = lab[..., 0].astype(np.float32) / 255
         L = np.clip((L - 0.08) / 0.80, 0, 1) ** 0.9                         # kéo sáng phần giữa → truyện nhiều nền trắng
         L = cv2.GaussianBlur(L, (0, 0), 1.5)
+        # ổn định độ sáng: cảnh gốc chớp sáng liên tục (lốc nước…) → kéo độ sáng trung bình về đường trung bình trượt của cảnh,
+        # tránh cả mảng đổi trắng ↔ chấm ↔ đen nhấp nháy từng khung (không gây bóng ma vì chỉ dịch độ sáng, không trộn khung)
+        mu = float(L.mean())
+        self.ema = mu if self.ema is None else self.ema * 0.82 + mu * 0.18
+        L = np.clip(L + np.clip(self.ema - mu, -0.18, 0.18), 0, 1)
         cov = np.zeros_like(L)
         for i, (lo, c) in enumerate(self.levels):
             hi = 1.01 if i == 0 else self.levels[i - 1][0]
@@ -126,7 +132,7 @@ def main():
     mg = Manga((PW, PH), **getattr(C, "MANGA_OPTS", {}))
     src = Src(C.SRC)
     cache = {}; last = None
-    font_cache = {}
+    font_cache = {}; state = {}
 
     def up_of(n):
         nonlocal last
@@ -161,6 +167,7 @@ def main():
 
     def frame(t):
         ts, a, b = src_time(t)
+        if state.get("shot") != a: mg.ema = None; state["shot"] = a        # cảnh mới → đặt lại độ sáng trung bình
         u = up_of(int(round(ts * SFPS)))
         # đẩy chậm trong cảnh + nhịp phóng lúc cắt
         z = 1.0 + 0.04 * ease((t - a) / max(0.5, b - a)) + 0.035 * (1 - ease((t - a) / 0.25))
