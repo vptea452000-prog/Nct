@@ -1,4 +1,4 @@
-"""Biến video hoạt hình thành hoạt hình manga đen trắng (vẽ lại TỪNG khung, giữ nguyên chuyển động gốc):
+"""Biến video hoạt hình thành hoạt hình vẽ lại (mặc định manga đen trắng; STYLE = "comic" | "retro" | "duotone" | "neon" dùng tools/style_fx.py) (vẽ lại TỪNG khung, giữ nguyên chuyển động gốc):
 nét mực đen đậm (nét vẽ sẵn của anime, làm nét bằng ESRGAN) + chấm tông xám theo độ sáng + mảng đen đặc, giấy trắng ngà.
 Dựng theo danh sách cắt cảnh đúng phách của một cấu hình Shorts có sẵn (SEQ/CUTS, CROP, FLIP, bản đã xoá chữ).
   python3 tools/manga_video.py <cấu_hình_manga.py> [preview]"""
@@ -129,7 +129,16 @@ def main():
     x0, y0, x1, y1 = B.CROP
     PW = OW - 2 * C.MARGIN; PH = int(round(PW * (y1 - y0) / (x1 - x0)))
     PX, PY = C.MARGIN, C.PANEL_CY - PH // 2
-    mg = Manga((PW, PH), **getattr(C, "MANGA_OPTS", {}))
+    style = getattr(C, "STYLE", "manga")
+    if style == "manga":
+        mg = Manga((PW, PH), **getattr(C, "MANGA_OPTS", {}))
+    else:                                                       # kiểu khác trong style_fx (comic, retro, duotone, neon)
+        from style_fx import STYLES
+
+        class _S:
+            ema = None
+            def __call__(self, crop): return STYLES[style](crop, (PW, PH), **getattr(C, "STYLE_OPTS", {}))
+        mg = _S()
     src = Src(C.SRC)
     cache = {}; last = None
     font_cache = {}; state = {}
