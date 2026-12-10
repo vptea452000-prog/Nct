@@ -8,7 +8,7 @@ CHANNEL_Y = 1800
 ZOOM_CY = 960
 FLIP = True
 PIXEL = "16bit"
-PIXEL_OPTS = dict(block=3, colors=64, dither=0.0, outline=0.6, outline_mode="ink", ink_frac=0.2, gamma=0.88)   # "pixel nhẹ": khối nhỏ, 64 màu, không chấm nhiễu, viền nét mực rõ (chủ kênh chọn)
+PIXEL_OPTS = dict(block=3, colors=64, dither=0.0, outline=0.3, outline_mode="ink", ink_canny=False, ink_th=34, ink_frac=0.36, ink_density=1.0, sat=1.35, con=1.02, gamma=0.84)   # pixel nhẹ, màu tươi, viền tiết chế (chỉ nét mực thật, vùng nhiều chi tiết nâng ngưỡng)
 SRC_FPS = 60
 WM_BOX = None
 CROP = (40, 364, 680, 914)                           # hình thật, cắt bớt 40 px mỗi bên cho hình to hơn

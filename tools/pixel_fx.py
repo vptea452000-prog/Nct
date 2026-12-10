@@ -74,9 +74,13 @@ class Pixel:
             g = cv2.cvtColor(fr, cv2.COLOR_BGR2GRAY)
             g2 = cv2.resize(g, (W // 2, H // 2), interpolation=cv2.INTER_AREA)
             ink = cv2.morphologyEx(g2, cv2.MORPH_BLACKHAT, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7))) > c.get("ink_th", 22)
-            edg = cv2.Canny(cv2.GaussianBlur(g2, (3, 3), 0), 70, 150) > 0
-            m = (ink | edg).astype(np.float32)
-            e = cv2.resize(m, (w, h), interpolation=cv2.INTER_AREA) > c.get("ink_frac", 0.16)
+            if c.get("ink_canny", True):
+                ink |= cv2.Canny(cv2.GaussianBlur(g2, (3, 3), 0), 70, 150) > 0
+            sc = cv2.resize(ink.astype(np.float32), (w, h), interpolation=cv2.INTER_AREA)
+            e = sc > c.get("ink_frac", 0.16)
+            if c.get("ink_density", 0) > 0:             # vùng nhiều chi tiết (đám đông, khán đài): nâng ngưỡng → chỉ giữ nét đậm nhất, không đen kịt
+                dens = cv2.blur(e.astype(np.float32), (7, 7))
+                e = sc > c.get("ink_frac", 0.16) + c["ink_density"] * dens
             s[e] = s[e] * (1 - c["outline"]) + np.array(c.get("ink_color", (40, 18, 12)), np.float32) * c["outline"] * 0.35
         elif c["outline"] > 0:      # viền tối theo cạnh (cảm giác vẽ tay của pixel art)
             g = cv2.cvtColor(s.astype(np.uint8), cv2.COLOR_BGR2GRAY)
