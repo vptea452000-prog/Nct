@@ -56,12 +56,25 @@ class Pixel:
         hsv = cv2.cvtColor(np.clip(f, 0, 255).astype(np.uint8), cv2.COLOR_BGR2HSV).astype(np.float32)
         hsv[..., 1] = np.clip(hsv[..., 1] * c["sat"], 0, 255)
         f = cv2.cvtColor(hsv.astype(np.uint8), cv2.COLOR_HSV2BGR).astype(np.float32)
-        return np.clip((f - 128) * c["con"] + 128, 0, 255)
+        f = np.clip((f - 128) * c["con"] + 128, 0, 255)
+        if c.get("gamma", 1.0) != 1.0:                # >1: tông trung gian đậm hơn (màu "dày" hơn)
+            f = 255.0 * (f / 255.0) ** c["gamma"]
+        return f
 
     def apply(self, fr):
         c = self.cfg; H, W = fr.shape[:2]
         s = self._pre(self._small(fr)); h, w = s.shape[:2]
-        if c["outline"] > 0:        # viền tối theo cạnh (cảm giác vẽ tay của pixel art)
+        if c["outline"] > 0 and c.get("outline_mode") == "ink":
+            # nét mực của anime dò ở độ phân giải gốc (đường tối mảnh = black-hat + cạnh Canny), rồi dồn về lưới khối:
+            # khối nào có đủ phần nét → tô đậm cả khối → viền nhân vật liền, rõ như pixel art vẽ tay
+            g = cv2.cvtColor(fr, cv2.COLOR_BGR2GRAY)
+            g2 = cv2.resize(g, (W // 2, H // 2), interpolation=cv2.INTER_AREA)
+            ink = cv2.morphologyEx(g2, cv2.MORPH_BLACKHAT, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7))) > c.get("ink_th", 22)
+            edg = cv2.Canny(cv2.GaussianBlur(g2, (3, 3), 0), 70, 150) > 0
+            m = (ink | edg).astype(np.float32)
+            e = cv2.resize(m, (w, h), interpolation=cv2.INTER_AREA) > c.get("ink_frac", 0.16)
+            s[e] = s[e] * (1 - c["outline"]) + np.array(c.get("ink_color", (40, 18, 12)), np.float32) * c["outline"] * 0.35
+        elif c["outline"] > 0:      # viền tối theo cạnh (cảm giác vẽ tay của pixel art)
             g = cv2.cvtColor(s.astype(np.uint8), cv2.COLOR_BGR2GRAY)
             e = cv2.Canny(cv2.GaussianBlur(g, (3, 3), 0), 60, 140) > 0
             s[e] *= 1 - c["outline"]

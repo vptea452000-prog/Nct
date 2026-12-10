@@ -8,6 +8,7 @@ CHANNEL_Y = 1800
 ZOOM_CY = 960
 FLIP = True
 PIXEL = "16bit"
+PIXEL_OPTS = dict(outline=0.8, outline_mode="ink", sat=1.45, con=1.15, gamma=1.12)   # viền nét mực rõ + màu đậm hơn
 SRC_FPS = 60
 WM_BOX = None
 CROP = (40, 364, 680, 914)                           # hình thật, cắt bớt 40 px mỗi bên cho hình to hơn

@@ -25,6 +25,7 @@ Mẫu cấu hình: `shorts/ice_age_day.py` · công cụ: `tools/shorts_en.py` �
 - Áp dụng sau khi xoá chữ/lật/zoom, trước khi viết chữ → lưới điểm ảnh đứng yên khi zoom.
 - Chữ: font **Press Start 2P** (`fonts/`, lưới 8 px gốc, phóng nguyên lần → nét vuông đều), viền đen cứng + bóng đổ, hiện dần kiểu đánh máy. Emoji cũng được hạ thành pixel. Logo FACTFOSSIL bằng font pixel.
 - Tinh chỉnh: `PIXEL_OPTS = dict(block=…, colors=…, dither=…, outline=…)`, `PIXEL_TEXT_SCALE`, `PIXEL_FONT = "ps" | "silk"`.
+- **Viền nhân vật rõ + màu đậm (chủ kênh chốt cho PixelBeat, 12/2026):** `PIXEL_OPTS = dict(outline=0.8, outline_mode="ink", sat=1.45, con=1.15, gamma=1.12)`. Chế độ `ink` dò nét mực anime ở độ phân giải gốc (black-hat + Canny) rồi dồn về lưới khối → viền liền, đậm; không vẽ thêm nét giả trên vùng nước/mây như kiểu Canny cũ.
 
 ---
 ## Lịch sử các lần chốt trước (tham khảo)
