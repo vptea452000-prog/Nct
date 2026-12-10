@@ -147,22 +147,63 @@ def main():
     cache = {}; last = None
     font_cache = {}; state = {}
 
-    def up_of(n, fx=0.5):
-        nonlocal last
-        if (n, fx) in cache: return cache[(n, fx)]
+    def src_frame(n):
         f = src.get(n)[y0:y1, x0:x1]
-        if getattr(B, "FLIP", True): f = cv2.flip(f, 1)
-        if FULL:                                           # cắt cửa sổ dọc trước rồi mới làm nét x4 → nét căng ở 1080x1920
-            cx0 = int(np.clip(round(fx * f.shape[1] - CW / 2), 0, f.shape[1] - CW)); f = f[:, cx0:cx0 + CW]
+        return cv2.flip(f, 1) if getattr(B, "FLIP", True) else f
+
+    def up_of(n):
+        nonlocal last
+        if n in cache: return cache[n]
+        f = src_frame(n)
         small = cv2.resize(f, (64, 55), interpolation=cv2.INTER_AREA).astype(np.float32)
         if last is not None and last[0].shape == small.shape and np.abs(small - last[0]).mean() < 0.8:   # khung giữ (anime vẽ 2–3 khung/ảnh) → dùng lại
-            cache[(n, fx)] = last[1]; return last[1]
+            cache[n] = last[1]; return last[1]
         fh, fw = f.shape[:2]
-        half = f if FULL else cv2.resize(f, (fw // 2, fh // 2), interpolation=cv2.INTER_AREA)
+        half = f if FULL else cv2.resize(f, (fw // 2, fh // 2), interpolation=cv2.INTER_AREA)   # tràn khung dọc: làm nét x4 cả khung gốc
         u = sh.up4(half) if sh else cv2.resize(f, (fw * 2, fh * 2), interpolation=cv2.INTER_CUBIC)
-        cache[(n, fx)] = u; last = (small, u)
-        if len(cache) > 400: cache.pop(next(iter(cache)))
+        cache[n] = u; last = (small, u)
+        if len(cache) > 48: cache.pop(next(iter(cache)))                # ảnh x4 cả khung ~17 MB → giữ ít cho đỡ RAM
         return u
+
+    # ── máy quay bám trọng tâm nhân vật (chỉ khi tràn khung dọc) ──
+    track = {}
+    if FULL and getattr(C, "AUTO_FOCUS", True):
+        import json, hashlib
+        tf = C.OUT.replace(".mp4", "_track.json")
+        if os.path.exists(tf):
+            track = {float(k): v for k, v in json.load(open(tf)).items()}
+        else:
+            from rembg import new_session, remove
+            ses = new_session(getattr(C, "TRACK_MODEL", "birefnet-general-lite"))
+            half_w = CW / 2 / (x1 - x0)
+            for a, b, _ in TL:
+                if b <= T0 or a >= T1: continue
+                ts_ = np.arange(max(a, T0), min(b, T1), 0.12).tolist() + [min(b, T1) - 0.03]
+                xs = []
+                for tt in ts_:
+                    f = src_frame(int(round(src_time(tt)[0] * SFPS)))
+                    al = np.array(remove(Image.fromarray(f[..., ::-1]), session=ses, only_mask=True)).astype(np.float32) / 255
+                    w = al ** 2; tot = w.sum()
+                    if tot < 0.005 * al.size: xs.append(None); continue
+                    xs.append(float((w.sum(0) * np.arange(al.shape[1])).sum() / tot / al.shape[1]))
+                good = [x for x in xs if x is not None]
+                xs = [x if x is not None else (np.mean(good) if good else 0.5) for x in xs]
+                xs = np.clip(np.array(xs), half_w, 1 - half_w)
+                if len(xs) >= 3:                                         # làm mượt: máy lia êm, không giật theo từng khung
+                    k = np.exp(-0.5 * (np.arange(-3, 4) / 1.4) ** 2); k /= k.sum()
+                    xs = np.convolve(np.pad(xs, 3, mode="edge"), k, mode="valid")
+                if xs.max() - xs.min() < 0.04: xs[:] = xs.mean()          # dao động nhỏ → giữ máy đứng yên
+                track[round(a, 3)] = [ts_, xs.tolist()]
+                print("bám nhân vật cảnh", round(a, 2), np.round(xs, 2).tolist(), flush=True)
+            json.dump({str(k): v for k, v in track.items()}, open(tf, "w"))
+            del ses
+
+    def focus_at(t, a):
+        for fb, fv in getattr(C, "FOCUS", []):                 # chỉnh tay (nếu có) ghi đè tự động
+            if abs(a - fb) < 1e-3: return fv
+        tr = track.get(round(a, 3))
+        if not tr: return 0.5
+        return float(np.interp(t, tr[0], tr[1]))
 
     def text(img, t):
         dr = ImageDraw.Draw(img)
@@ -184,14 +225,15 @@ def main():
     def frame(t):
         ts, a, b = src_time(t)
         if state.get("shot") != a: mg.ema = None; state["shot"] = a        # cảnh mới → đặt lại độ sáng trung bình
-        fx = 0.5
-        for fb, fv in getattr(C, "FOCUS", []):               # tâm khung dọc theo từng cảnh (tỉ lệ ngang ảnh gốc)
-            if a >= fb - 1e-3: fx = fv
-        u = up_of(int(round(ts * SFPS)), fx)
+        u = up_of(int(round(ts * SFPS)))
         # đẩy chậm trong cảnh + nhịp phóng lúc cắt
         z = 1.0 + 0.04 * ease((t - a) / max(0.5, b - a)) + 0.035 * (1 - ease((t - a) / 0.25))
-        uh, uw = u.shape[:2]; cw, ch = uw / z, uh / z
-        cx, cy = uw / 2, uh / 2
+        uh, uw = u.shape[:2]
+        if FULL:                                               # cửa sổ dọc 9:16 đặt theo trọng tâm nhân vật
+            ch = uh / z; cw = ch * OW / OH
+            cx = float(np.clip(focus_at(t, a) * uw, cw / 2, uw - cw / 2)); cy = uh / 2
+        else:
+            cw, ch = uw / z, uh / z; cx, cy = uw / 2, uh / 2
         crop = cv2.getRectSubPix(u, (int(cw), int(ch)), (cx, cy))
         panel = mg(crop)
         if FULL:

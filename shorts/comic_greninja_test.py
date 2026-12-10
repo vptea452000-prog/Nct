@@ -16,7 +16,8 @@ PANEL_CY = 1000
 ESRGAN = True
 STYLE = "comic"
 FULL = True                                   # cảnh tràn hết khung dọc (chủ kênh chọn)
-FOCUS = [(beat(18), 0.32), (beat(19), 0.5)]   # [(giây bắt đầu cảnh, tâm ngang 0..1)]: cảnh Ash (phách 18) lệch trái để thấy mặt Ash
+AUTO_FOCUS = True                             # máy quay tự bám trọng tâm nhân vật (dò bằng tách nền)
+FOCUS = []                                    # chỉnh tay nếu cần: [(giây bắt đầu cảnh, tâm ngang 0..1)]
 WHITE, RED = (250, 250, 250), (235, 40, 40)
 TEXT = [{"from": T0, "to": beat(16), "top": 300, "items": [
             {"text": "ALTARIA THOUGHT", "size": 104}, {"text": "IT HAD THIS...", "size": 104}]},
