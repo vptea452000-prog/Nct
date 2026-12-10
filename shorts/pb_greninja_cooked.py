@@ -8,7 +8,7 @@ CHANNEL_Y = 1800
 ZOOM_CY = 960
 FLIP = True
 PIXEL = "16bit"
-PIXEL_OPTS = dict(outline=0.8, outline_mode="ink", sat=1.45, con=1.15, gamma=1.12)   # viền nét mực rõ + màu đậm hơn
+PIXEL_OPTS = dict(outline=0.75, outline_mode="ink", ink_frac=0.2, gamma=0.88)   # chỉ làm rõ viền nhân vật (nét mực), màu giữ như mặc định, sáng hơn chút
 SRC_FPS = 60
 WM_BOX = None
 CROP = (40, 364, 680, 914)                           # hình thật, cắt bớt 40 px mỗi bên cho hình to hơn
