@@ -49,7 +49,7 @@ SEQ = [(0, (0.90, 1.65), "Altaria"),                 # Altaria giữa mây, bắ
        (29, (21.77, 22.28), "Ash-Greninja"),         # lia từ dưới lên toàn thân
        (30, (24.13, 24.88), None),                   # bạn bè trên khán đài reo hò
        (32, (24.88, 26.07), None),                   # Ash ra lệnh
-       (34, (26.10, 27.10), "Ash-Greninja"),         # mắt Ash hoà vào mắt Greninja
+       (34, (26.27, 27.10), "Ash-Greninja"),         # mắt Ash hoà vào mắt Greninja (bỏ 26.10–26.27: zoom bậc chồng hình, nhìn như giật)
        (36, (27.10, 27.98), "Ash-Greninja"),         # lao tới, bật nhảy, tốc độ
        (38, (28.00, 28.50), None),                   # chém trúng Altaria (giãn 2 phách: các khung va chạm không thành chớp)
        (40, (28.72, 29.23), None),                   # đối thủ sững sờ
