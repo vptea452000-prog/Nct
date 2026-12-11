@@ -540,7 +540,8 @@ def build(cap, sfps, NF, masks, CH):
     for i in range(int(DUR * FPS)):
         t = i / FPS; ts, a, b, sh = src_time(t)
         p = ts * sfps; f0 = int(p); w = p - f0
-        if USE_CLEAN and 0.12 < w < 0.88 and (f0 + 1) / sfps < sh[1]:   # quay chậm: trộn 2 khung liền kề cho mượt
+        nob = any(a_ <= ts < b_ for a_, b_ in getattr(C, "NOBLEND", []))   # hoạt hình vẽ 2 khung/lần, chuyển động nhanh: trộn khung ra bóng ma → lấy khung gần nhất
+        if USE_CLEAN and not nob and 0.12 < w < 0.88 and (f0 + 1) / sfps < sh[1]:   # quay chậm: trộn 2 khung liền kề cho mượt
             cur = cv2.addWeighted(get(f0), 1 - w, get(f0 + 1), w, 0); fi = f0
         else:
             fi = min(int(round(p)), NF - 1); cur = get(fi)

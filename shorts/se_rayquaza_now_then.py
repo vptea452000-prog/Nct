@@ -46,9 +46,10 @@ SEQ = [(0, (0.03, 0.87)),       # NOW: Rayquaza đen quấn quanh vách đá
        (42, (26.10, 27.17)),    # cận đầu Mega Rayquaza
        (44, (27.23, 28.27)),    # Mega Rayquaza cuộn dải vàng
        (46, (28.90, 30.47)),    # Deoxys thành hình (bỏ đoạn tối đầu cảnh)
-       (50, (30.53, 31.00)),    # cận mắt Deoxys
+       (50, (30.62, 31.00)),    # cận mắt Deoxys
        (52, (31.10, 32.10))]    # Deoxys toàn thân
 CUTS = [(beat(k), sh) for k, sh in SEQ]
+NOBLEND = [(30.5, 32.2)]                            # Deoxys: nhiều cú zoom bậc, vẽ 2 khung/lần → không trộn khung khi quay chậm
 END = beat(56)
 TAIL = 0.8
 
