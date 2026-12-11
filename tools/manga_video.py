@@ -253,6 +253,14 @@ def main():
                         stroke_fill=(0, 0, 0, int(255 * k)))
                 y += int(sz * 1.08)
 
+    def channel(img):
+        """tên kênh mờ ở dải nền dưới (CHANNEL = "@Tên")."""
+        if not getattr(C, "CHANNEL", None): return
+        f = font_cache.setdefault("ch", ImageFont.truetype(FONT, getattr(C, "CHANNEL_SIZE", 56)))
+        lay = Image.new("RGBA", img.size, (0, 0, 0, 0)); d = ImageDraw.Draw(lay)
+        d.text((OW / 2, getattr(C, "CHANNEL_Y", 1760)), C.CHANNEL, font=f, anchor="mm", fill=(245, 245, 245, 130), stroke_width=3, stroke_fill=(0, 0, 0, 90))
+        img.alpha_composite(lay)
+
     def frame(t):
         ts, a, b = src_time(t)
         if state.get("shot") != a: mg.ema = None; state["shot"] = a        # cảnh mới → đặt lại độ sáng trung bình
@@ -287,7 +295,7 @@ def main():
             can[PY - 2:PY + PH + 2, PX - 2:PX + PW + 2] = 0
             can[PY:PY + PH, PX:PX + PW] = panel
         img = Image.fromarray(can[..., ::-1]).convert("RGBA")
-        text(img, t)
+        channel(img); text(img, t)
         out = np.asarray(img.convert("RGB"))[..., ::-1].astype(np.float32)
         lt = t - T0
         out *= min(1.0, lt / 0.25) * (1 - ease((lt - (T1 - T0 - C.TAIL)) / C.TAIL))
