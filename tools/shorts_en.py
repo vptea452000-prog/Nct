@@ -295,8 +295,10 @@ def pix_hud(img, t):
             d.line((x0 + k * BW // 10, by, x0 + k * BW // 10, by + BH), fill=(12, 10, 18, 120))
         if glow:
             s = "BOND!"; txt(x0 + (0 if bar["side"] == "left" else BW - int(fnt.getlength(s))), by + BH + 4, s, (120, 235, 255, 255) if blink else (255, 255, 255, 255))
-        if bar.get("ko") is not None and t >= T(bar["ko"]):
-            s = "FAINTED"; txt(x0 + (0 if bar["side"] == "left" else BW - int(fnt.getlength(s))), by + BH + 4, s, (240, 72, 72, 255))
+        ko = bar.get("ko")                                # ko = t | (t0, t1): chữ hạ gục chỉ hiện trong khoảng (đối thủ mới xuất hiện sau đó)
+        k0, k1 = ko if isinstance(ko, tuple) else (ko, None)
+        if ko is not None and t >= T(k0) and (k1 is None or t < T(k1)):
+            s = bar.get("ko_text", "FAINTED"); txt(x0 + (0 if bar["side"] == "left" else BW - int(fnt.getlength(s))), by + BH + 4, s, (240, 72, 72, 255))
     vs = "VS"; txt(W // 2 - int(fnt.getlength(vs)) // 2, y0 + 10, vs, (255, 214, 74, 255))
     img.alpha_composite(lay.resize((OW, OH), Image.NEAREST))
 
