@@ -19,7 +19,7 @@ beat = lambda k: round(k * P, 3) if k else 0.0
 SHOTS = [(0.0, 20.5)]
 SEQ = [(0, (0.28, 0.82)),       # Zapdos tích điện
        (2, (1.22, 1.85)),       # Lugia lướt giữa tia sét
-       (4, (2.80, 3.40)),       # Moltres phun lửa (bỏ khung chuyển cảnh đầu)
+       (4, (3.02, 3.40)),       # Moltres phun lửa (chỉ phần sau chỗ chuyển cảnh gốc 2,93–3,00)
        (6, (3.60, 4.05)),       # Zapdos giáng sét
        (8, (4.10, 4.55)),       # Articuno: sóng băng
        (10, (4.78, 5.55)),      # băng nổ tung
