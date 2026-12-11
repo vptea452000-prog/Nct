@@ -19,7 +19,8 @@ ESRGAN = True
 STYLE = "comic"
 FULL = True
 AUTO_FOCUS = True
-FOCUS = []                                    # chỉnh tay nếu cần: [(giây bắt đầu cảnh, tâm ngang 0..1)]
+FOCUS = [(beat(8), [(0.0, 0.62), (0.12, 0.70), (1.0, 0.68)])]   # cảnh ném bóng: máy bám quả bóng bay về phía máy quay (nửa phải)
+# chỉnh tay: (giây bắt đầu cảnh, tâm ngang 0..1) hoặc (giây, [(tỉ lệ thời gian cảnh, tâm), …])
 WHITE, RED, YEL, CYAN = (250, 250, 250), (235, 40, 40), (255, 214, 60), (110, 225, 255)
 H1, H2 = 250, 250 + 132                      # tiêu đề, dòng bình luận
 TEXT = [{"from": 0.0, "to": beat(16), "top": H1, "items": [{"text": "LEGENDS NOW:", "size": 120, "color": CYAN}]},

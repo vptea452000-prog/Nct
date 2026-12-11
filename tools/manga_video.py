@@ -226,7 +226,12 @@ def main():
 
     def focus_at(t, a):
         for fb, fv in getattr(C, "FOCUS", []):                 # chỉnh tay (nếu có) ghi đè tự động
-            if abs(a - fb) < 1e-3: return fv
+            if abs(a - fb) < 1e-3:
+                if isinstance(fv, (list, tuple)):              # mốc lia trong cảnh: [(tỉ lệ thời gian cảnh 0..1, tâm ngang 0..1)]
+                    b_ = next(bb for aa, bb, _ in TL if abs(aa - a) < 1e-3)
+                    q = (t - a) / max(1e-6, b_ - a)
+                    return float(np.interp(q, [k for k, _ in fv], [v for _, v in fv]))
+                return fv
         tr = track.get(round(a, 3))
         if not tr: return 0.5
         return float(np.interp(t, tr[0], tr[1]))
