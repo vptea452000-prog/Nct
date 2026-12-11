@@ -19,11 +19,12 @@ beat = lambda k: round(k * P, 3) if k else 0.0
 SHOTS = [(0.0, 20.5)]
 SEQ = [(0, (0.28, 0.82)),       # Zapdos tích điện
        (2, (1.22, 1.85)),       # Lugia lướt giữa tia sét
-       (4, (2.72, 3.40)),       # Moltres phun lửa
+       (4, (2.80, 3.40)),       # Moltres phun lửa (bỏ khung chuyển cảnh đầu)
        (6, (3.60, 4.05)),       # Zapdos giáng sét
        (8, (4.10, 4.55)),       # Articuno: sóng băng
        (10, (4.78, 5.55)),      # băng nổ tung
-       (12, (7.82, 8.80)),      # Lugia vẫn bay thong thả
+       (12, (7.84, 8.48)),      # Lugia vẫn bay thong thả (dừng trước chỗ cắt 8,50)
+       (14, (2.24, 2.68)),      # Lugia lướt qua mây
        (16, (6.80, 7.48)),      # 3 chim lao tới (bỏ đoạn trời trống đầu cảnh)
        (18, (9.65, 10.30)),     # 3 chim cùng bắn
        (20, (10.35, 10.98)),    # chùm tia dồn dập
@@ -34,7 +35,7 @@ SEQ = [(0, (0.28, 0.82)),       # Zapdos tích điện
        (32, (14.25, 14.95)),    # Aeroblast quét ngang biển
        (34, (15.02, 16.60)),    # nổ tung cả hòn đảo
        (38, (17.70, 18.60)),    # Lugia bắn từ trên cao
-       (40, (19.20, 19.88)),    # nổ trên vách đá
+       (40, (19.47, 19.88)),    # nổ trên vách đá (từ sau chỗ cắt 19,45 → không có cú cắt lệch phách)
        (42, (19.95, 20.45))]    # băng vỡ, biển dậy sóng
 CUTS = [(beat(k), sh) for k, sh in SEQ]
 END = beat(46)
