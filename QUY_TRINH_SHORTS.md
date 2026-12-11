@@ -85,3 +85,28 @@ Mẫu cấu hình: `shorts/pb_legendary_team.py` · bộ nhận diện: `brand/p
 - Cảnh tối (ban đêm): `SHARPEN` để có CLAHE làm sáng chi tiết.
 - **Kiểm tra lóe hình cho phim hành động:** dò theo chênh lệch điểm ảnh sẽ báo nhầm (sét, cháy nổ, máy quay lia). Dùng histogram màu (HSV): khung lạc (khác cả khung trước lẫn sau trong khi 2 khung ngoài giống nhau) = 0, và 2 khung trước/sau mỗi điểm cắt phải giống cảnh của mình.
 - Rủi ro bản quyền đã báo chủ kênh (Content ID, claim, gậy) — không làm theo hướng cố tình né nhận diện.
+
+---
+## ⭐ Kênh Super Effective! (đổi từ PixelBeat) — QUY TRÌNH CHUẨN (chủ kênh chốt 12/2026)
+Mẫu: `shorts/se_rayquaza_now_then.py` (cắt cảnh + nhạc) + `shorts/comic_se_rayquaza.py` (kiểu hình) · công cụ: `tools/manga_video.py` · bản chốt: `se1_comic_mid.mp4`.
+Nhận diện kênh: `assets/brand/supereffective/` (`tools/brand_pixel.py`). Ảnh tĩnh kiểu pixel: `tools/pixel_still.py`.
+
+**Kiểu hình:** truyện tranh màu (comic, `STYLE = "comic"`), **hình đủ bề ngang nằm giữa khung dọc**, trên dưới là **cảnh mờ**
+(`FULL = False`, `MARGIN = 0`, `BG = "blur"`; `BG = "black"` nếu chủ kênh muốn nền đen). KHÔNG dùng kiểu pixel cho video kênh này,
+KHÔNG tràn khung dọc (chủ kênh chê mất chi tiết 2 bên). Chữ font Bangers ở dải nền phía trên (tiêu đề ~120, dòng bình luận ~96, top 200/328), không emoji, không thanh máu.
+
+1. **Nhận** video gốc + mp3. Chép vào thư mục làm việc (`SE1_DIR`, mặc định trong scratchpad).
+2. **Dò video gốc:** dải hình thật + chữ/logo kênh gốc (thường nằm ở viền đen hoặc sát mép → bỏ bằng `CROP`, giữ gần hết bề ngang);
+   bảng cảnh có mốc giây (contact sheet), mọi điểm cắt/chuyển cảnh (chênh lệch khung). Tránh các khung chuyển cảnh/chớp 1–2 khung ở mép mỗi cảnh.
+3. **Dò nhạc:** khớp lưới BPM thật với onset (chu kỳ phách + pha), tìm đầu ô nhịp và chỗ nhạc bùng lên (drop). Chọn `MUSIC_OFFSET` = đầu một ô nhịp sao cho drop rơi đúng lúc twist của video.
+4. **Viết cấu hình cắt cảnh** (`shorts/se_<tên>.py`): `CUTS = [(beat(k), (giây_đầu, giây_cuối))]`, cắt mỗi 2 phách (đoạn đầu chậm có thể 4 phách), `END`, `TAIL`, `CROP`, `FLIP = False`.
+   Cảnh vẽ 2 khung/lần chuyển động nhanh khi bị kéo chậm → `NOBLEND` (bản pixel) — bản comic không trộn khung nên không cần.
+5. **Viết cấu hình kiểu hình** (`shorts/comic_<tên>.py`): `BASE` trỏ tới cấu hình bước 4, `TEXT` (giọng thách thức kiểu meme, kết bằng câu hỏi kéo bình luận), `PREVIEW`.
+6. **Xem thử:** `python3 tools/manga_video.py shorts/comic_<tên>.py preview` (~2 phút) → xem `<OUT>_preview.jpg`; cảnh nào gần như đen/trống thì thay.
+7. **Dựng:** `python3 tools/manga_video.py shorts/comic_<tên>.py` (ESRGAN nửa độ phân giải, ~10–15 phút cho 22 s).
+8. **Kiểm tra bằng máy:** điểm cắt so với phách (≤0,05 s), khung lạc / hai lần nhảy hình cách ≤3 khung = 0 (trừ hiệu ứng có sẵn trong phim, ghi rõ khi gửi), nhạc lệch 0 ms (tương quan âm thanh).
+9. **Gửi** video + 3 tiêu đề, mô tả (ghi nguồn phim), hashtag.
+
+**Môi trường mới (container bị làm mới):** `pip install opencv-python-headless librosa soundfile "rembg[cpu]"`;
+LaMa `/root/models/lama_fp32.onnx` (huggingface Carve/LaMa-ONNX), ESRGAN `/root/models/esrgan/model.onnx` + `model.data` (huggingface TheGuy444/Real-ESRGAN-ONNX, thư mục `onnx/`).
+**Bản quyền:** đã báo chủ kênh rủi ro claim; không lật hình / không làm theo hướng né nhận diện.
