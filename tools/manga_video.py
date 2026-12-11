@@ -272,6 +272,15 @@ def main():
         panel = mg(crop)
         if FULL:
             can = panel
+        elif getattr(C, "BG", None):                       # hình đủ bề ngang ở giữa, trên dưới là nền: "black" hoặc "blur" (chính cảnh đó phóng to, mờ, tối)
+            if C.BG == "blur":
+                kb = OH / PH; bw = int(PW * kb) + 2
+                bg = cv2.resize(panel, (bw, OH + 2), interpolation=cv2.INTER_AREA)
+                bx = (bw - OW) // 2
+                can = (cv2.GaussianBlur(bg[1:OH + 1, bx:bx + OW], (0, 0), 30) * getattr(C, "BG_DIM", 0.45)).astype(np.uint8)
+            else:
+                can = np.full((OH, OW, 3), 0, np.uint8)
+            can[PY:PY + PH, PX:PX + PW] = panel
         else:
             can = np.full((OH, OW, 3), 8, np.uint8)
             can[PY - 6:PY + PH + 6, PX - 6:PX + PW + 6] = 250                # viền khung truyện trắng

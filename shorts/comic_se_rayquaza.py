@@ -7,22 +7,23 @@ SP = os.environ.get("SE1_DIR", "/tmp/claude-0/s/431131707615/scratchpad/se1")
 BASE = f"{ROOT}/shorts/se_rayquaza_now_then.py"
 SRC = f"{SP}/src.mp4"
 MUSIC = f"{SP}/nhac.mp3"
-OUT = f"{SP}/se1_comic_full.mp4"
+OUT = f"{SP}/se1_comic_mid.mp4"
 P = 0.38715
 beat = lambda k: round(k * P, 3)
 T0 = 0.0
 TAIL = 0.8
 T1 = beat(56) + TAIL
-MARGIN = 24
-PANEL_CY = 1000
+MARGIN = 0                                    # hình đủ bề ngang (không cắt mất chi tiết 2 bên)
+PANEL_CY = 960
+BG = "blur"                                   # trên dưới: cảnh mờ ("black" = nền đen)
 ESRGAN = True
 STYLE = "comic"
-FULL = True
+FULL = False                                  # chủ kênh: tràn khung dọc mất nhiều chi tiết 2 bên → hình ở giữa
 AUTO_FOCUS = True
 FOCUS = [(beat(8), [(0.0, 0.62), (0.12, 0.70), (1.0, 0.68)])]   # cảnh ném bóng: máy bám quả bóng bay về phía máy quay (nửa phải)
 # chỉnh tay: (giây bắt đầu cảnh, tâm ngang 0..1) hoặc (giây, [(tỉ lệ thời gian cảnh, tâm), …])
 WHITE, RED, YEL, CYAN = (250, 250, 250), (235, 40, 40), (255, 214, 60), (110, 225, 255)
-H1, H2 = 250, 250 + 132                      # tiêu đề, dòng bình luận
+H1, H2 = 200, 200 + 128                      # tiêu đề, dòng bình luận
 TEXT = [{"from": 0.0, "to": beat(16), "top": H1, "items": [{"text": "LEGENDS NOW:", "size": 120, "color": CYAN}]},
         {"from": beat(16), "to": beat(52), "top": H1, "items": [{"text": "BACK THEN:", "size": 120, "color": YEL}]},
         {"from": beat(2), "to": beat(8), "top": H2, "items": [
