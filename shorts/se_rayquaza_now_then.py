@@ -13,7 +13,7 @@ PIXEL = "16bit"
 PIXEL_OPTS = dict(block=7, colors=32, dither=0.0, outline=0.0, sat=1.4, con=1.02, gamma=0.84)   # kiểu pixel đậm đã chốt của kênh
 SRC_FPS = 30
 WM_BOX = None
-CROP = (60, 562, 1020, 1288)                         # hình thật, bỏ dải watermark sát mép dưới + 60 px mỗi bên
+CROP = (16, 562, 1044, 1288)                         # hình thật, bỏ dải watermark sát mép dưới; giữ gần hết bề ngang để máy quay dọc có chỗ lia
 TEXT_SEGMENTS = []
 TEXT_BAND = (0, 1)
 SMART_FILL = False
@@ -35,12 +35,11 @@ SEQ = [(0, (0.03, 0.87)),       # NOW: Rayquaza đen quấn quanh vách đá
        (16, (10.25, 11.60)),    # THEN: thiên thạch lao về Trái Đất
        (20, (11.96, 13.84)),    # cận thiên thạch
        (24, (13.90, 14.60)),    # DROP: Rayquaza vàng rực lao lên
-       (26, (14.66, 15.60)),    # đòn đánh xuyên thiên thạch
+       (26, (14.72, 15.40)),    # đòn đánh xuyên thiên thạch (bỏ 2 khung chuyển cảnh đầu 14.63–14.70 và cú nhảy hình 15.40)
        (28, (15.67, 17.17)),    # màn hình theo dõi vệ tinh
        (30, (17.24, 18.56)),    # thiên thạch trong ống ngắm
-       (32, (18.63, 19.17)),    # nổ tung
-       (34, (20.64, 21.77)),    # mảnh vụn trôi
-       (36, (21.86, 23.10)),    # luồng sáng lao thẳng vào máy quay
+       (32, (18.70, 19.17)),    # nổ tung (bỏ khung chuyển cảnh đầu)
+       (34, (21.86, 23.10)),    # luồng sáng lao thẳng vào máy quay (bỏ cảnh mảnh vụn trôi 20.64–21.77: gần như đen, khung dọc trống)
        (38, (23.16, 24.28)),    # nhà khoa học sững sờ
        (40, (24.50, 25.47)),    # bóng Rayquaza giữa vòng sáng
        (42, (26.10, 27.17)),    # cận đầu Mega Rayquaza

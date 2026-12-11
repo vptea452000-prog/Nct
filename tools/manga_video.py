@@ -165,6 +165,25 @@ def main():
         if len(cache) > 48: cache.pop(next(iter(cache)))                # ảnh x4 cả khung ~17 MB → giữ ít cho đỡ RAM
         return u
 
+    wlast = [None]
+
+    def up_win(n, cxs):
+        """tràn khung dọc: chỉ làm nét x4 phần cửa sổ dọc quanh tâm cxs (px khung gốc) → nhanh ~2,5 lần so với cả khung."""
+        f = src_frame(n); fh, fw = f.shape[:2]
+        pad = 10; half = CW // 2 + pad
+        L = int(round(min(max(cxs - half, 0), max(0, fw - 2 * half))))
+        key = (n, L)
+        if key in cache: return cache[key]
+        win = f[:, L:L + 2 * half]
+        small = cv2.resize(win, (48, 64), interpolation=cv2.INTER_AREA).astype(np.float32)
+        wl = wlast[0]
+        if wl is not None and wl[0] == L and np.abs(small - wl[1]).mean() < 0.8:      # khung giữ, cùng vị trí cửa sổ → dùng lại
+            cache[key] = wl[2]; return wl[2]
+        u = (sh.up4(win) if sh else cv2.resize(win, (win.shape[1] * 4, fh * 4), interpolation=cv2.INTER_CUBIC), L)
+        cache[key] = u; wlast[0] = (L, small, u)
+        if len(cache) > 48: cache.pop(next(iter(cache)))
+        return u
+
     # ── máy quay bám trọng tâm nhân vật (chỉ khi tràn khung dọc) ──
     track = {}
     if FULL and getattr(C, "AUTO_FOCUS", True):
@@ -232,14 +251,17 @@ def main():
     def frame(t):
         ts, a, b = src_time(t)
         if state.get("shot") != a: mg.ema = None; state["shot"] = a        # cảnh mới → đặt lại độ sáng trung bình
-        u = up_of(int(round(ts * SFPS)))
         # đẩy chậm trong cảnh + nhịp phóng lúc cắt
         z = 1.0 + 0.04 * ease((t - a) / max(0.5, b - a)) + 0.035 * (1 - ease((t - a) / 0.25))
-        uh, uw = u.shape[:2]
         if FULL:                                               # cửa sổ dọc 9:16 đặt theo trọng tâm nhân vật
+            fw = x1 - x0; cxs = float(np.clip(focus_at(t, a) * fw, CW / 2, fw - CW / 2))
+            u, L = up_win(int(round(ts * SFPS)), cxs)
+            uh, uw = u.shape[:2]
             ch = uh / z; cw = ch * OW / OH
-            cx = float(np.clip(focus_at(t, a) * uw, cw / 2, uw - cw / 2)); cy = uh / 2
+            cx = float(np.clip((cxs - L) * 4, cw / 2, uw - cw / 2)); cy = uh / 2      # ảnh làm nét x4
         else:
+            u = up_of(int(round(ts * SFPS)))
+            uh, uw = u.shape[:2]
             cw, ch = uw / z, uh / z; cx, cy = uw / 2, uh / 2
         crop = cv2.getRectSubPix(u, (int(cw), int(ch)), (cx, cy))
         panel = mg(crop)
