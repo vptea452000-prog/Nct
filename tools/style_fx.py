@@ -1,0 +1,173 @@
+"""Các kiểu vẽ lại khung hình hoạt hình (dùng cho cả ảnh và video, ổn định giữa các khung vì mẫu chấm cố định theo màn hình).
+  comic  : truyện tranh màu kiểu Spider-Verse — màu phẳng tươi, nét mực đậm, chấm bi ở vùng tối, lệch màu in.
+  retro  : anime 90s — màu ấm, quầng sáng mềm, hạt phim, lệch màu nhẹ, vạch quét mờ.
+  duotone: áp phích 2 màu (xanh đêm → cam → kem) + chấm bi + nét mực.
+  neon   : nền tối, nét vẽ phát sáng theo màu gốc.
+  cel    : tô màu đều kiểu cel — mỗi mảng một màu phẳng theo bảng màu riêng của từng cảnh (giữ ổn định giữa các khung),
+           không chấm bi/nhiễu giấy, nét mực đậm. Có trạng thái → dùng lớp Cel (đặt .ema = None để đổi cảnh).
+Mỗi hàm nhận ảnh BGR uint8 (đã phóng to/nét) và kích thước ra (w, h)."""
+import numpy as np, cv2
+
+_SCR = {}
+
+
+def screen(h, w, period, angle=45):
+    k = (h, w, period, angle)
+    if k not in _SCR:
+        yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+        a = np.deg2rad(angle); u = xx * np.cos(a) + yy * np.sin(a); v = -xx * np.sin(a) + yy * np.cos(a)
+        s = np.cos(2 * np.pi * u / period) + np.cos(2 * np.pi * v / period)
+        _SCR[k] = np.argsort(np.argsort(-s.ravel())).reshape(h, w).astype(np.float32) / (h * w)
+    return _SCR[k]
+
+
+def ink_lines(up, w, h, th=30, thick=5, solid=False):
+    """nét vẽ tối sẵn có của anime → nét mực gọn, dày (0..1 ở cỡ ra)."""
+    g = cv2.cvtColor(up, cv2.COLOR_BGR2GRAY)
+    k = max(7, int(round(up.shape[1] / w * 7)) | 1)
+    bh = cv2.morphologyEx(g, cv2.MORPH_BLACKHAT, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k)))
+    ink = ((bh > th) | ((g < 34) if solid else False)).astype(np.uint8) * 255
+    ink = cv2.morphologyEx(ink, cv2.MORPH_OPEN, np.ones((2, 2), np.uint8))
+    if thick > 1: ink = cv2.dilate(ink, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (thick, thick)))
+    ink = cv2.resize(ink, (w, h), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
+    return np.clip((ink - 0.15) / 0.3, 0, 1)
+
+
+def _sat(img, s):
+    hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV).astype(np.float32)
+    hsv[..., 1] = np.clip(hsv[..., 1] * s, 0, 255)
+    return cv2.cvtColor(hsv.astype(np.uint8), cv2.COLOR_HSV2BGR)
+
+
+def comic(up, size, levels=5, dot=7, offset=3, ink_thick=5, ink_th=30):
+    w, h = size
+    img = cv2.resize(up, (w, h), interpolation=cv2.INTER_AREA)
+    sm = cv2.bilateralFilter(cv2.bilateralFilter(img, 9, 60, 9), 9, 60, 9)
+    lab = cv2.cvtColor(sm, cv2.COLOR_BGR2LAB).astype(np.float32)
+    L = lab[..., 0] / 255
+    q = np.round(L * (levels - 1)) / (levels - 1)                       # bóng đổ phẳng từng bậc như tô cel
+    lab[..., 0] = np.clip((0.55 * q + 0.45 * L) * 255 * 1.04 + 6, 0, 255)
+    col = _sat(cv2.cvtColor(lab.astype(np.uint8), cv2.COLOR_LAB2BGR), 1.35).astype(np.float32)
+    # chấm bi (Ben-Day) ở vùng tối/trung bình: nhân tối
+    cov = np.clip((0.62 - L) / 0.5, 0, 0.55)
+    dots = (screen(h, w, dot) < cov).astype(np.float32)
+    dots = cv2.GaussianBlur(dots, (0, 0), 0.5)[..., None]
+    col = col * (1 - dots * 0.55)
+    # lệch màu in: kênh đỏ/xanh lệch vài px
+    if offset:
+        b, g, r = cv2.split(col)
+        r = np.roll(r, offset, axis=1); b = np.roll(b, -offset, axis=1)
+        col = cv2.merge([b, g, r])
+    ink = ink_lines(up, w, h, th=ink_th, thick=ink_thick)[..., None]     # nét viền: ink_thick (px ở ảnh x2) càng lớn càng đậm
+    col = col * (1 - ink) + 12 * ink
+    paper = cv2.GaussianBlur(np.random.default_rng(5).normal(0, 1, (h, w)).astype(np.float32), (0, 0), 0.7)[..., None] * 3
+    return np.clip(col + paper, 0, 255).astype(np.uint8)
+
+
+def retro(up, size, t=0.0):
+    w, h = size
+    img = cv2.resize(up, (w, h), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
+    img = img ** 0.95
+    # màu ấm, đen hơi tím, sáng hơi kem (kiểu phim/cel 90s)
+    img = img * np.array([0.92, 0.98, 1.06]) + np.array([0.04, 0.01, 0.02]) * (1 - img)
+    img = np.clip((img - 0.5) * 1.06 + 0.5, 0, 1)
+    img = _sat((img * 255).astype(np.uint8), 1.12).astype(np.float32) / 255
+    # quầng sáng (bloom) ở vùng sáng
+    br = np.clip(img - 0.62, 0, 1)
+    img = 1 - (1 - img) * (1 - cv2.GaussianBlur(br, (0, 0), 14) * 0.9)
+    # lệch màu nhẹ ở mép
+    b, g, r = cv2.split(img)
+    r = np.roll(r, 2, axis=1); b = np.roll(b, -2, axis=1)
+    img = cv2.merge([b, g, r])
+    # vạch quét + hạt phim + viền tối
+    yy = np.arange(h, dtype=np.float32)[:, None, None]
+    img = img * (0.94 + 0.06 * (np.sin(yy * np.pi / 2.0) ** 2))
+    rng = np.random.default_rng(int(t * 30) % 997)
+    img = img + cv2.GaussianBlur(rng.normal(0, 0.035, (h, w)).astype(np.float32), (0, 0), 0.8)[..., None]
+    y, x = np.mgrid[0:h, 0:w].astype(np.float32)
+    v = np.clip(1 - 0.35 * (((x - w / 2) / (w * 0.62)) ** 2 + ((y - h / 2) / (h * 0.62)) ** 2), 0.5, 1)[..., None]
+    return np.clip(img * v * 255, 0, 255).astype(np.uint8)
+
+
+def duotone(up, size, dark=(58, 28, 26), mid=(70, 120, 255), light=(220, 244, 252), dot=6):
+    """dark/mid/light: màu BGR (mặc định xanh đêm → cam → kem)."""
+    w, h = size
+    img = cv2.resize(up, (w, h), interpolation=cv2.INTER_AREA)
+    sm = cv2.bilateralFilter(img, 9, 50, 9)
+    L = cv2.cvtColor(sm, cv2.COLOR_BGR2LAB)[..., 0].astype(np.float32) / 255
+    L = np.clip((L - 0.08) / 0.84, 0, 1)
+    d, m, l = (np.array(c, np.float32) for c in (dark, mid, light))
+    a = L[..., None]
+    col = np.where(a < 0.5, d + (m - d) * (a / 0.5), m + (l - m) * ((a - 0.5) / 0.5))
+    # chấm bi chuyển giữa các mảng → chất in lụa
+    cov = np.clip(1 - np.abs(L - 0.5) / 0.22, 0, 1) * 0.45
+    dots = (screen(h, w, dot) < cov).astype(np.float32)[..., None]
+    col = col * (1 - dots * 0.35) + d * dots * 0.35
+    ink = ink_lines(up, w, h)[..., None]
+    col = col * (1 - ink) + d * 0.5 * ink
+    return np.clip(col, 0, 255).astype(np.uint8)
+
+
+def neon(up, size):
+    w, h = size
+    img = cv2.resize(up, (w, h), interpolation=cv2.INTER_AREA)
+    sm = cv2.bilateralFilter(img, 9, 60, 9)
+    col = _sat(sm, 1.8).astype(np.float32)
+    hsv = cv2.cvtColor(sm, cv2.COLOR_BGR2HSV)
+    edges = np.maximum(ink_lines(up, w, h, thick=3), cv2.Canny(cv2.GaussianBlur(sm, (3, 3), 0), 40, 100).astype(np.float32) / 255)
+    # màu nét = màu vùng xung quanh, sáng tối đa
+    glowcol = cv2.GaussianBlur(col, (0, 0), 3)
+    hv = cv2.cvtColor(np.clip(glowcol, 0, 255).astype(np.uint8), cv2.COLOR_BGR2HSV).astype(np.float32)
+    hv[..., 2] = 255; hv[..., 1] = np.maximum(hv[..., 1], 150)
+    lc = cv2.cvtColor(hv.astype(np.uint8), cv2.COLOR_HSV2BGR).astype(np.float32)
+    e = edges[..., None]
+    base = col * 0.16                                                     # cảnh chìm trong tối
+    glow = cv2.GaussianBlur(e * lc, (0, 0), 6) * 1.6 + cv2.GaussianBlur(e * lc, (0, 0), 2) * 0.8
+    out = base + glow + e * lc * 0.9
+    return np.clip(out, 0, 255).astype(np.uint8)
+
+
+class Cel:
+    """tô màu đều: làm mịn giữ biên → gom màu Lab về bảng k màu của cảnh (k-means, khởi động từ bảng khung trước nên
+    màu không nhảy giữa các khung) → mảng màu phẳng; giữ một chút sáng tối gốc (shade) cho khỏi bẹt; nét mực đậm."""
+    def __init__(self, size, k=18, shade=0.2, sat=1.35, ink_thick=9, ink_th=26, smooth=3):
+        self.size, self.k, self.shade, self.sat = size, k, shade, sat
+        self.ink_thick, self.ink_th, self.smooth = ink_thick, ink_th, smooth
+        self.ema = None; self.pal = None; self.rng = np.random.default_rng(7)
+
+    def _fit(self, X):
+        sub = X[self.rng.choice(len(X), min(len(X), 24000), replace=False)]
+        if self.pal is None:
+            _, _, c = cv2.kmeans(sub, self.k, None, (cv2.TERM_CRITERIA_EPS + cv2.TERM_CRITERIA_MAX_ITER, 30, 0.5), 3, cv2.KMEANS_PP_CENTERS)
+            self.pal = c
+        for _ in range(3):                                   # vài bước Lloyd từ bảng cũ → bảng trôi chậm theo cảnh
+            lab_ = self._assign(sub)
+            for j in range(self.k):
+                m = lab_ == j
+                if m.any(): self.pal[j] = 0.6 * self.pal[j] + 0.4 * sub[m].mean(0)
+
+    def _assign(self, X):
+        d = (X[:, None, :] - self.pal[None, :, :]) ** 2
+        return (d[..., 0] * 0.6 + d[..., 1] + d[..., 2]).argmin(1)     # độ sáng nhẹ ký hơn sắc màu → ít vệt sọc ở dải chuyển
+
+    def __call__(self, up):
+        w, h = self.size
+        if self.ema is None: self.pal = None; self.ema = 0.0           # cảnh mới → bảng màu mới
+        img = cv2.resize(up, (w, h), interpolation=cv2.INTER_AREA)
+        hw, hh = w // 2, h // 2
+        sm = cv2.resize(img, (hw, hh), interpolation=cv2.INTER_AREA)
+        for _ in range(self.smooth): sm = cv2.bilateralFilter(sm, 9, 40, 7)
+        lab = cv2.cvtColor(sm, cv2.COLOR_BGR2LAB).astype(np.float32)
+        X = lab.reshape(-1, 3)
+        self._fit(X)
+        q = self.pal[self._assign(X)].reshape(hh, hw, 3)
+        q = cv2.medianBlur(q.astype(np.uint8), 5).astype(np.float32)   # bỏ đốm lẻ → mảng liền
+        q[..., 0] = ((1 - self.shade) * q[..., 0] + self.shade * lab[..., 0]) * 1.04 + 6     # sáng tươi như kiểu comic
+        col = cv2.cvtColor(np.clip(q, 0, 255).astype(np.uint8), cv2.COLOR_LAB2BGR)
+        col = cv2.resize(col, (w, h), interpolation=cv2.INTER_LINEAR)
+        col = _sat(col, self.sat).astype(np.float32)
+        ink = ink_lines(up, w, h, th=self.ink_th, thick=self.ink_thick)[..., None]
+        return np.clip(col * (1 - ink) + 12 * ink, 0, 255).astype(np.uint8)
+
+
+STYLES = dict(comic=comic, retro=retro, duotone=duotone, neon=neon)

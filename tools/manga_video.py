@@ -1,0 +1,341 @@
+"""Biến video hoạt hình thành hoạt hình vẽ lại (mặc định manga đen trắng; STYLE = "comic" | "retro" | "duotone" | "neon" dùng tools/style_fx.py) (vẽ lại TỪNG khung, giữ nguyên chuyển động gốc):
+nét mực đen đậm (nét vẽ sẵn của anime, làm nét bằng ESRGAN) + chấm tông xám theo độ sáng + mảng đen đặc, giấy trắng ngà.
+Dựng theo danh sách cắt cảnh đúng phách của một cấu hình Shorts có sẵn (SEQ/CUTS, CROP, FLIP, bản đã xoá chữ).
+  python3 tools/manga_video.py <cấu_hình_manga.py> [preview]"""
+import sys, os, math, subprocess, importlib.util
+import numpy as np, cv2
+from PIL import Image, ImageDraw, ImageFont
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+
+
+def load_cfg(p):
+    s = importlib.util.spec_from_file_location(os.path.basename(p)[:-3], p); m = importlib.util.module_from_spec(s); s.loader.exec_module(m); return m
+
+
+C = load_cfg(sys.argv[1]); B = load_cfg(C.BASE)                 # B = cấu hình Shorts gốc (cắt cảnh, CROP…)
+MODE = sys.argv[2] if len(sys.argv) > 2 else "render"
+OW, OH, FPS = 1080, 1920, getattr(C, "FPS", 30)
+SFPS = B.SRC_FPS
+FONT = os.path.join(ROOT, "assets/fonts/Bangers.ttf")
+
+
+# ───────────────────────── bộ lọc manga ─────────────────────────
+def _uniform_screen(h, w, period, angle):
+    """bản đồ ngưỡng chấm tròn, đã san phẳng về phân bố đều → tỉ lệ đen đúng bằng độ phủ yêu cầu."""
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    a = np.deg2rad(angle); u = xx * np.cos(a) + yy * np.sin(a); v = -xx * np.sin(a) + yy * np.cos(a)
+    s = (np.cos(2 * np.pi * u / period) + np.cos(2 * np.pi * v / period))       # cao ở tâm chấm
+    r = np.argsort(np.argsort(-s.ravel())).reshape(h, w).astype(np.float32) / (h * w)
+    return r                                                                  # 0 = tâm chấm (đen trước)
+
+
+class Manga:
+    def __init__(self, size, period=5.5, angle=45, levels=None, ink_th=30, edge=0.85, ink_w=5):
+        self.w, self.h = size
+        self.scr = _uniform_screen(self.h, self.w, period, angle)
+        self.hatch = None
+        # (ngưỡng độ sáng L trên, độ phủ đen): sáng nhất → trắng, tối nhất → đen đặc
+        self.levels = levels or [(0.70, 0.0), (0.54, 0.12), (0.38, 0.30), (0.22, 0.50), (0.10, 0.72), (0.0, 1.0)]   # đen đặc chỉ cho mảng rất tối → cảnh nước chớp sáng không nhấp nháy đen-trắng
+        self.ink_th, self.edge, self.ink_w = ink_th, edge, ink_w
+        self.ema = None
+        rng = np.random.default_rng(3)
+        self.grain = cv2.GaussianBlur(rng.normal(0, 1, (self.h, self.w)).astype(np.float32), (0, 0), 0.8) * 4
+
+    def __call__(self, up):
+        w, h = self.w, self.h
+        img = cv2.resize(up, (w, h), interpolation=cv2.INTER_AREA)
+        sm = cv2.bilateralFilter(img, 9, 50, 9)
+        lab = cv2.cvtColor(sm, cv2.COLOR_BGR2LAB)
+        L = lab[..., 0].astype(np.float32) / 255
+        L = np.clip((L - 0.08) / 0.80, 0, 1) ** 0.9                         # kéo sáng phần giữa → truyện nhiều nền trắng
+        L = cv2.GaussianBlur(L, (0, 0), 1.5)
+        # ổn định độ sáng: cảnh gốc chớp sáng liên tục (lốc nước…) → kéo độ sáng trung bình về đường trung bình trượt của cảnh,
+        # tránh cả mảng đổi trắng ↔ chấm ↔ đen nhấp nháy từng khung (không gây bóng ma vì chỉ dịch độ sáng, không trộn khung)
+        mu = float(L.mean())
+        self.ema = mu if self.ema is None else self.ema * 0.82 + mu * 0.18
+        L = np.clip(L + np.clip(self.ema - mu, -0.18, 0.18), 0, 1)
+        cov = np.zeros_like(L)
+        for i, (lo, c) in enumerate(self.levels):
+            hi = 1.01 if i == 0 else self.levels[i - 1][0]
+            cov[(L >= lo) & (L < hi)] = c
+        black = np.where(cov >= 0.999, 1.0, (self.scr < cov).astype(np.float32))
+        # nét mực 1: nét vẽ tối sẵn có của anime (black-hat ở độ phân giải cao), làm dày
+        g = cv2.cvtColor(up, cv2.COLOR_BGR2GRAY)
+        sc = up.shape[1] / w
+        k = max(7, int(round(sc * 7)) | 1)
+        bh = cv2.morphologyEx(g, cv2.MORPH_BLACKHAT, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k)))
+        ink = ((bh > self.ink_th) | (g < 38)).astype(np.uint8) * 255
+        ink = cv2.morphologyEx(ink, cv2.MORPH_OPEN, np.ones((2, 2), np.uint8))
+        ink = cv2.dilate(ink, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (self.ink_w, self.ink_w)))
+        ink = cv2.resize(ink, (w, h), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
+        ink = np.clip((ink - 0.15) / 0.3, 0, 1)
+        # nét mực 2: ranh giới mảng màu/độ sáng (XDoG) → viền hình khối như nét bút
+        gl = lab[..., 0].astype(np.float32) / 255
+        g1 = cv2.GaussianBlur(gl, (0, 0), 1.1); g2 = cv2.GaussianBlur(gl, (0, 0), 1.1 * 1.6)
+        d = (1 + 30) * g1 - 30 * g2
+        xd = 1 - np.where(d >= 0.0, 1.0, 1 + np.tanh(18 * d))
+        ed = cv2.Canny(cv2.GaussianBlur(lab, (3, 3), 0), 28, 70).astype(np.float32) / 255
+        ed = cv2.GaussianBlur(cv2.dilate(ed, np.ones((2, 2), np.uint8)), (0, 0), 0.6)
+        lines = np.clip(np.maximum(ink, np.maximum(xd * self.edge, ed * self.edge)), 0, 1)
+        dark = np.clip(np.maximum(black, lines), 0, 1)
+        paper = np.array([238, 243, 246], np.float32)                           # BGR giấy ngà
+        out = paper[None, None] * (1 - dark[..., None]) + 14 * dark[..., None]
+        out = out + self.grain[..., None] * (1 - dark[..., None])
+        return np.clip(out, 0, 255).astype(np.uint8)
+
+
+# ───────────────────────── dựng theo nhịp ─────────────────────────
+TL = []
+cuts = B.CUTS
+for i, (a, sh) in enumerate(cuts):
+    b = cuts[i + 1][0] if i + 1 < len(cuts) else B.END
+    TL.append((a, b, sh))
+T0, T1 = C.T0, C.T1                                    # khoảng thời gian (giây, theo video Shorts gốc) lấy làm bản thử
+
+
+def src_time(t):
+    for i, (a, b, sh) in enumerate(TL):
+        if a <= t < b or (i == len(TL) - 1 and t >= a):
+            s0, s1 = sh; span = s1 - s0; L = b - a
+            ts = s0 + (t - a) * span / L if L >= span * 0.95 else s0 + (t - a)
+            return min(max(ts, s0 + 0.6 / SFPS), s1 - 1.6 / SFPS), a, b
+    raise ValueError(t)
+
+
+def ease(x):
+    x = min(max(x, 0.0), 1.0); return x * x * (3 - 2 * x)
+
+
+class Src:
+    """đọc khung gốc tuần tự theo chỉ số (video 60 fps tua lùi không chính xác)."""
+    def __init__(self, path):
+        self.path = path; self.cap = cv2.VideoCapture(path); self.i = -1; self.f = None
+
+    def get(self, n):
+        if n < self.i:
+            self.cap = cv2.VideoCapture(self.path); self.i = -1
+        while self.i < n:
+            ok, f = self.cap.read()
+            if not ok: break
+            self.i += 1; self.f = f
+        return self.f
+
+
+def main():
+    from esrgan_fx import Sharpen
+    sh = Sharpen() if getattr(C, "ESRGAN", True) else None
+    x0, y0, x1, y1 = B.CROP
+    PW = OW - 2 * C.MARGIN; PH = int(round(PW * (y1 - y0) / (x1 - x0)))
+    PX, PY = C.MARGIN, C.PANEL_CY - PH // 2
+    FULL = getattr(C, "FULL", False)                     # cảnh tràn hết khung dọc 9:16 (không khung truyện)
+    if FULL:
+        PW, PH, PX, PY = OW, OH, 0, 0
+        CW = int(round((y1 - y0) * OW / OH))              # cửa sổ 9:16 trên ảnh gốc (cao bằng ảnh gốc)
+    style = getattr(C, "STYLE", "manga")
+    if style == "manga":
+        mg = Manga((PW, PH), **getattr(C, "MANGA_OPTS", {}))
+    elif style == "cel":                                        # tô màu đều (có trạng thái: bảng màu theo cảnh)
+        from style_fx import Cel
+        mg = Cel((PW, PH), **getattr(C, "STYLE_OPTS", {}))
+    else:                                                       # kiểu khác trong style_fx (comic, retro, duotone, neon)
+        from style_fx import STYLES
+
+        class _S:
+            ema = None
+            def __call__(self, crop): return STYLES[style](crop, (PW, PH), **getattr(C, "STYLE_OPTS", {}))
+        mg = _S()
+    src = Src(C.SRC)
+    cache = {}; last = None
+    font_cache = {}; state = {}
+
+    def src_frame(n):
+        f = src.get(n)[y0:y1, x0:x1]
+        return cv2.flip(f, 1) if getattr(B, "FLIP", True) else f
+
+    def up_of(n):
+        nonlocal last
+        if n in cache: return cache[n]
+        f = src_frame(n)
+        small = cv2.resize(f, (64, 55), interpolation=cv2.INTER_AREA).astype(np.float32)
+        if last is not None and last[0].shape == small.shape and np.abs(small - last[0]).mean() < getattr(C, "REUSE_TH", 0.8):   # khung giữ (anime vẽ 2–3 khung/ảnh) → dùng lại
+            cache[n] = last[1]; return last[1]
+        fh, fw = f.shape[:2]
+        half = f if FULL else cv2.resize(f, (fw // 2, fh // 2), interpolation=cv2.INTER_AREA)   # tràn khung dọc: làm nét x4 cả khung gốc
+        u = sh.up4(half) if sh else cv2.resize(f, (fw * 2, fh * 2), interpolation=cv2.INTER_CUBIC)
+        cache[n] = u; last = (small, u)
+        if len(cache) > 48: cache.pop(next(iter(cache)))                # ảnh x4 cả khung ~17 MB → giữ ít cho đỡ RAM
+        return u
+
+    wlast = [None]
+
+    def up_win(n, cxs):
+        """tràn khung dọc: chỉ làm nét x4 phần cửa sổ dọc quanh tâm cxs (px khung gốc) → nhanh ~2,5 lần so với cả khung."""
+        f = src_frame(n); fh, fw = f.shape[:2]
+        pad = 10; half = CW // 2 + pad
+        L = int(round(min(max(cxs - half, 0), max(0, fw - 2 * half))))
+        key = (n, L)
+        if key in cache: return cache[key]
+        win = f[:, L:L + 2 * half]
+        small = cv2.resize(win, (48, 64), interpolation=cv2.INTER_AREA).astype(np.float32)
+        wl = wlast[0]
+        if wl is not None and wl[0] == L and np.abs(small - wl[1]).mean() < 0.8:      # khung giữ, cùng vị trí cửa sổ → dùng lại
+            cache[key] = wl[2]; return wl[2]
+        u = (sh.up4(win) if sh else cv2.resize(win, (win.shape[1] * 4, fh * 4), interpolation=cv2.INTER_CUBIC), L)
+        cache[key] = u; wlast[0] = (L, small, u)
+        if len(cache) > 48: cache.pop(next(iter(cache)))
+        return u
+
+    # ── máy quay bám trọng tâm nhân vật (chỉ khi tràn khung dọc) ──
+    track = {}
+    if FULL and getattr(C, "AUTO_FOCUS", True):
+        import json, hashlib
+        tf = C.OUT.replace(".mp4", "_track.json")
+        if os.path.exists(tf):
+            track = {float(k): v for k, v in json.load(open(tf)).items()}
+        else:
+            from rembg import new_session, remove
+            ses = new_session(getattr(C, "TRACK_MODEL", "birefnet-general-lite"))
+            half_w = CW / 2 / (x1 - x0)
+            for a, b, _ in TL:
+                if b <= T0 or a >= T1: continue
+                ts_ = np.arange(max(a, T0), min(b, T1), 0.12).tolist() + [min(b, T1) - 0.03]
+                xs = []
+                for tt in ts_:
+                    f = src_frame(int(round(src_time(tt)[0] * SFPS)))
+                    al = np.array(remove(Image.fromarray(f[..., ::-1]), session=ses, only_mask=True)).astype(np.float32) / 255
+                    if not (0.01 < al.mean() < 0.55): xs.append(None); continue          # không có nhân vật rõ (khói/nước phủ kín) → giữ máy
+                    # nhân vật anime có nét viền dày đặc, khói/nước/hiệu ứng thì ít nét → nhân thêm mật độ nét để bám đúng nhân vật
+                    g = cv2.cvtColor(f, cv2.COLOR_BGR2GRAY)
+                    ink = (cv2.morphologyEx(g, cv2.MORPH_BLACKHAT, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))) > 25).astype(np.float32)
+                    dens = cv2.GaussianBlur(ink, (0, 0), 12); dens /= dens.max() + 1e-6
+                    w = al ** 2 * dens; tot = w.sum()
+                    if tot < 1e-3 * al.size: xs.append(None); continue
+                    xs.append(float((w.sum(0) * np.arange(al.shape[1])).sum() / tot / al.shape[1]))
+                good = [x for x in xs if x is not None]
+                xs = [x if x is not None else (np.mean(good) if good else 0.5) for x in xs]
+                xs = np.clip(np.array(xs), half_w, 1 - half_w)
+                if len(xs) >= 3:                                         # làm mượt: máy lia êm, không giật theo từng khung
+                    k = np.exp(-0.5 * (np.arange(-3, 4) / 1.4) ** 2); k /= k.sum()
+                    xs = np.convolve(np.pad(xs, 3, mode="edge"), k, mode="valid")
+                vmax = getattr(C, "PAN_SPEED", 0.25) * 0.12                # giới hạn tốc độ lia (tỉ lệ khung gốc mỗi mẫu 0,12 s)
+                for j in range(1, len(xs)): xs[j] = xs[j - 1] + np.clip(xs[j] - xs[j - 1], -vmax, vmax)
+                if xs.max() - xs.min() < 0.04: xs[:] = xs.mean()          # dao động nhỏ → giữ máy đứng yên
+                track[round(a, 3)] = [ts_, xs.tolist()]
+                print("bám nhân vật cảnh", round(a, 2), np.round(xs, 2).tolist(), flush=True)
+            json.dump({str(k): v for k, v in track.items()}, open(tf, "w"))
+            del ses
+
+    def focus_at(t, a):
+        for fb, fv in getattr(C, "FOCUS", []):                 # chỉnh tay (nếu có) ghi đè tự động
+            if abs(a - fb) < 1e-3:
+                if isinstance(fv, (list, tuple)):              # mốc lia trong cảnh: [(tỉ lệ thời gian cảnh 0..1, tâm ngang 0..1)]
+                    b_ = next(bb for aa, bb, _ in TL if abs(aa - a) < 1e-3)
+                    q = (t - a) / max(1e-6, b_ - a)
+                    return float(np.interp(q, [k for k, _ in fv], [v for _, v in fv]))
+                return fv
+        tr = track.get(round(a, 3))
+        if not tr: return 0.5
+        return float(np.interp(t, tr[0], tr[1]))
+
+    def text(img, t):
+        dr = ImageDraw.Draw(img)
+        for g in C.TEXT:
+            if not (g["from"] <= t < (g["to"] if g["to"] is not None else 1e9)): continue
+            y = g["top"]
+            for it in g["items"]:
+                if it.get("at") is not None and t < it["at"]: continue
+                sz = it["size"]; f = font_cache.setdefault(sz, ImageFont.truetype(FONT, sz))
+                tw = dr.textlength(it["text"], font=f); x = (OW - tw) / 2
+                pop = 1.0
+                st = it.get("at", g["from"])
+                k = ease((t - st) / 0.18)
+                col = it.get("color", (250, 250, 250))
+                dr.text((x, y + (1 - k) * 20), it["text"], font=f, fill=col + (int(255 * k),), stroke_width=it.get("stroke", 6),
+                        stroke_fill=(0, 0, 0, int(255 * k)))
+                y += int(sz * 1.08)
+
+    def channel(img):
+        """tên kênh mờ ở dải nền dưới (CHANNEL = "@Tên")."""
+        if not getattr(C, "CHANNEL", None): return
+        f = font_cache.setdefault("ch", ImageFont.truetype(FONT, getattr(C, "CHANNEL_SIZE", 56)))
+        lay = Image.new("RGBA", img.size, (0, 0, 0, 0)); d = ImageDraw.Draw(lay)
+        d.text((OW / 2, getattr(C, "CHANNEL_Y", 1760)), C.CHANNEL, font=f, anchor="mm", fill=(245, 245, 245, 130), stroke_width=3, stroke_fill=(0, 0, 0, 90))
+        img.alpha_composite(lay)
+
+    def frame(t):
+        ts, a, b = src_time(t)
+        if state.get("shot") != a: mg.ema = None; state["shot"] = a        # cảnh mới → đặt lại độ sáng trung bình
+        # đẩy chậm trong cảnh + nhịp phóng lúc cắt
+        z = 1.0 + 0.04 * ease((t - a) / max(0.5, b - a)) + 0.035 * (1 - ease((t - a) / 0.25))
+        panx = 0.0
+        if getattr(C, "CAM", None) == "smooth":                # máy quay mượt: không giật zoom lúc cắt; đẩy vào + lia ngang nhẹ, êm đầu êm cuối
+            u_ = ease((t - a) / max(0.3, b - a))
+            si = state.setdefault("shot_i", {}); si.setdefault(a, len(si))
+            z = 1.03 + 0.05 * u_
+            panx = (1 if si[a] % 2 else -1) * (u_ - 0.5) * 0.7      # tỉ lệ phần dư hai bên do phóng, đổi hướng mỗi cảnh
+        if FULL:                                               # cửa sổ dọc 9:16 đặt theo trọng tâm nhân vật
+            fw = x1 - x0; cxs = float(np.clip(focus_at(t, a) * fw, CW / 2, fw - CW / 2))
+            u, L = up_win(int(round(ts * SFPS)), cxs)
+            uh, uw = u.shape[:2]
+            ch = uh / z; cw = ch * OW / OH
+            cx = float(np.clip((cxs - L) * 4, cw / 2, uw - cw / 2)); cy = uh / 2      # ảnh làm nét x4
+        else:
+            u = up_of(int(round(ts * SFPS)))
+            uh, uw = u.shape[:2]
+            cw, ch = uw / z, uh / z; cx, cy = uw / 2 + panx * (uw - uw / z), uh / 2
+        crop = cv2.getRectSubPix(u, (int(cw), int(ch)), (cx, cy))
+        # DEFLICKER = [(giây_đầu, giây_cuối), ...] (thời gian video): cảnh gốc tự nhấp nháy độ sáng từng khung (ánh sáng dập dồn)
+        # → kéo độ sáng trung bình về đường trung bình trượt trước khi tô; bộ lọc tô bậc sẽ không khuếch đại thành giật hình
+        if any(a_ <= t < b_ for a_, b_ in getattr(C, "DEFLICKER", [])):
+            mu = float(crop.mean()) + 1e-3
+            state["dfl"] = mu if state.get("dfl_shot") != a else state["dfl"] * 0.85 + mu * 0.15
+            state["dfl_shot"] = a
+            crop = np.clip(crop.astype(np.float32) * np.clip(state["dfl"] / mu, 0.75, 1.33), 0, 255).astype(crop.dtype)
+        panel = mg(crop)
+        if FULL:
+            can = panel
+        elif getattr(C, "BG", None):                       # hình đủ bề ngang ở giữa, trên dưới là nền: "black" hoặc "blur" (chính cảnh đó phóng to, mờ, tối)
+            if C.BG == "blur":
+                kb = OH / PH; bw = int(PW * kb) + 2
+                bg = cv2.resize(panel, (bw, OH + 2), interpolation=cv2.INTER_AREA)
+                bx = (bw - OW) // 2
+                can = (cv2.GaussianBlur(bg[1:OH + 1, bx:bx + OW], (0, 0), 30) * getattr(C, "BG_DIM", 0.45)).astype(np.uint8)
+            else:
+                can = np.full((OH, OW, 3), 0, np.uint8)
+            can[PY:PY + PH, PX:PX + PW] = panel
+        else:
+            can = np.full((OH, OW, 3), 8, np.uint8)
+            can[PY - 6:PY + PH + 6, PX - 6:PX + PW + 6] = 250                # viền khung truyện trắng
+            can[PY - 2:PY + PH + 2, PX - 2:PX + PW + 2] = 0
+            can[PY:PY + PH, PX:PX + PW] = panel
+        img = Image.fromarray(can[..., ::-1]).convert("RGBA")
+        channel(img); text(img, t)
+        out = np.asarray(img.convert("RGB"))[..., ::-1].astype(np.float32)
+        lt = t - T0
+        out *= min(1.0, lt / 0.25) * (1 - ease((lt - (T1 - T0 - C.TAIL)) / C.TAIL))
+        return out.astype(np.uint8)
+
+    if MODE == "preview":
+        tiles = [cv2.resize(frame(T0 + x), (360, 640)) for x in C.PREVIEW]
+        while len(tiles) % 6: tiles.append(np.zeros_like(tiles[0]))
+        cv2.imwrite(C.OUT.replace(".mp4", "_preview.jpg"), np.vstack([np.hstack(tiles[k:k + 6]) for k in range(0, len(tiles), 6)]))
+        big = frame(T0 + C.PREVIEW[len(C.PREVIEW) // 2]); cv2.imwrite(C.OUT.replace(".mp4", "_full.jpg"), big)
+        print("preview xong"); return
+    n = int(round((T1 - T0) * FPS)); silent = C.OUT.replace(".mp4", "_im.mp4")
+    p = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{OW}x{OH}", "-r", str(FPS),
+                          "-i", "-", "-c:v", "libx264", "-preset", "medium", "-crf", "17", "-tune", "animation", "-pix_fmt", "yuv420p", silent],
+                         stdin=subprocess.PIPE)
+    for f in range(n):
+        p.stdin.write(frame(T0 + f / FPS).tobytes())
+        if f % 30 == 0: print("khung", f, "/", n, flush=True)
+    p.stdin.close(); p.wait()
+    mo = getattr(B, "MUSIC_OFFSET", 0.0)
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", silent, "-ss", f"{T0 + mo:.3f}", "-t", f"{T1 - T0:.3f}", "-i", C.MUSIC,
+                    "-filter_complex", f"[1:a]afade=t=in:d=0.04,afade=t=out:st={T1 - T0 - C.TAIL:.3f}:d={C.TAIL:.3f}[a]",
+                    "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", C.OUT], check=True)
+    print("ra:", C.OUT)
+
+
+main()

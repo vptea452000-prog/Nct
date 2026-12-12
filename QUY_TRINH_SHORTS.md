@@ -1,0 +1,126 @@
+# Quy trình video ngắn (Shorts) — kênh Fact Fossil (logo chữ trong video: FACTFOSSIL)
+
+## ⭐ QUY TRÌNH CHUẨN — làm theo video "One day in the Ice Age" bản v1 (chủ kênh duyệt 12/2026)
+Mẫu cấu hình: `shorts/ice_age_day.py` · công cụ: `tools/shorts_en.py` · bản chốt: `ice_age_day_en_lama.mp4`.
+
+1. **Nhận** video gốc (đã được kênh gốc cho phép) + file nhạc.
+2. **Dò video gốc:** điểm cắt cảnh (`SHOTS`), từng đoạn chữ gốc (`TEXT_SEGMENTS`, `TEXT_BAND`), vùng logo kênh gốc (`WM_BOX`).
+3. **Viết chữ tiếng Anh mới** giọng thách thức + bình luận cá nhân: mở bằng "POV…" → mỗi mục: dòng chủ đề (trắng đậm) → câu nỗi sợ trong ngoặc kép (đỏ nghiêng) → câu bình luận + emoji (vàng nghiêng) → kết bằng câu so sánh hài + **câu hỏi kéo bình luận** 👇. Lề ≥12%, tự xuống dòng.
+4. **Xoá chữ + logo gốc bằng LaMa:** `FILL = "lama"`, `MASK_GROW = 71` (bao trọn bóng đổ chữ). Chạy một lần chế độ `clean` để lưu bản đã xoá chữ, các lần dựng lại chỉ mất vài phút.
+5. **Lật ngang** hình (`FLIP = True`), khổ **1080×1920**, logo **FACTFOSSIL** chữ xám mờ ở chỗ logo cũ.
+6. **Dựng theo nhịp nhạc mới** (librosa, `PLAN` theo phách): mở đầu 2 ô nhịp; mỗi mục 12 phách = 4 cảnh (2 + 2 + 4 + 4 phách), câu đỏ hiện ở phách +4, câu vàng ở phách +7; đoạn kết 8 phách; nhịp phóng nhẹ khi cắt + đẩy chậm; nhạc và hình mờ dần ở cuối. Độ dài < 60 giây.
+6b. **Nhịp đều, chuẩn theo lưới BPM thật**: khớp lưới ô nhịp với onset để có BPM + thời điểm đầu ô nhịp chính xác (nhạc thường giữ nhịp tuyệt đối, cả ở đoạn lặng; lưới phách của librosa hay trôi ở đoạn lặng nên không dùng chỉ số phách ở đó). Cắt ĐỀU suốt video (vd mỗi 2 phách, ở phách 1 và 3), mỗi mục 1 hoặc 2 ô nhịp — không cắt lẻ 3/6 phách, không đổi kiểu cắt giữa chừng. Nhiều mục (12 loài): mỗi loài 1 ô nhịp, tên + quốc gia hiện ở phách 1, dòng vàng ở phách 2. Dùng `CUTS` với hàm `bar(k, phách)` (mẫu: `shorts/extinct_where_you_live.py`).
+7. **Kiểm tra bằng máy trước khi gửi:** dò điểm cắt so với phách (lệch ≤0,05 s), **dò khung lóe** (hai lần nhảy hình cách nhau ≤3 khung = cảnh lóe "0,0001 giây" — phải bằng 0; `src_time` đã giữ khung cách mép cảnh gốc 1,5 khung), xem khung mẫu nhiều cảnh (vùng chữ cũ, logo), thời lượng, kích thước.
+7b. **Kiểu Pixel 16-bit (BẮT BUỘC từ 12/2026, chủ kênh chốt):** mọi video Shorts mới dựng ở kiểu `16bit` (mặc định của `shorts_en.py`, ghi rõ `PIXEL = "16bit"` trong cấu hình). Kiểm tra thêm: chữ pixel rõ, không tràn lề, emoji hiện đúng.
+7c. **Xử lý cảnh gốc bị mờ:** đo độ nét từng cảnh (phương sai Laplacian trên bản đã xoá chữ, vùng hình chính). Cảnh < ~12 là mờ:
+   - Ưu tiên **thay** bằng cảnh khác rõ hơn của cùng con vật (bảng so kích thước cũng được, nhớ thêm vào `NOFLIP`).
+   - Không có cảnh thay → **làm nét** bằng `SHARPEN = [(giây_đầu, giây_cuối), …]` (thời gian video gốc): Real-ESRGAN (`tools/esrgan_fx.py`, model `/root/models/esrgan/model.onnx` tải từ HuggingFace TheGuy444/Real-ESRGAN-ONNX) + tăng nét nhẹ + CLAHE (tương phản cục bộ, giúp cảnh tối/dưới nước). Tốn ~1,3 s/khung nên chỉ bật cho cảnh mờ.
+8. **Gửi video** + gợi ý **3 tiêu đề, mô tả ngắn, hashtag**.
+
+### Kiểu Pixel (khác hẳn video gốc) — mặc định 16bit
+- Mặc định `16bit`; đổi bằng `PIXEL = "8bit" | "gb" | None` trong cấu hình, hoặc đối số `pixel=<kiểu>` khi dựng (`pixel=off` để tắt). Mã: `tools/pixel_fx.py`.
+  - `16bit`: điểm ảnh 6 px, bảng 40 màu lấy từ chính video (k-means, cố định cả video → không nhấp nháy màu), viền tối theo cạnh, dither nhẹ.
+  - `8bit`: điểm ảnh 9 px, 16 màu kiểu máy game cổ điển, dither Bayer rõ.
+  - `gb`: điểm ảnh 8 px, 4 sắc xanh lá kiểu Game Boy.
+- Áp dụng sau khi xoá chữ/lật/zoom, trước khi viết chữ → lưới điểm ảnh đứng yên khi zoom.
+- Chữ: font **Press Start 2P** (`fonts/`, lưới 8 px gốc, phóng nguyên lần → nét vuông đều), viền đen cứng + bóng đổ, hiện dần kiểu đánh máy. Emoji cũng được hạ thành pixel. Logo FACTFOSSIL bằng font pixel.
+- Tinh chỉnh: `PIXEL_OPTS = dict(block=…, colors=…, dither=…, outline=…)`, `PIXEL_TEXT_SCALE`, `PIXEL_FONT = "ps" | "silk"`.
+- **Kiểu PixelBeat chốt (12/2026): "pixel đậm + thanh máu".** `PIXEL_OPTS = dict(block=7, colors=32, dither=0.0, outline=0.0, sat=1.4, con=1.02, gamma=0.84)` — khối 7 px, 32 màu phẳng, **không viền đen, không dither**, màu tươi + sáng (gamma < 1). Lịch sử chủ kênh chê: khối 6 + dither (nhiễu, khó nhìn) · tăng tương phản/gamma > 1 (tối) · viền đen nét mực (pixel đen dày đặc) · khối 3 px (không còn giống pixel).
+  Thanh máu pixel (`HUD`, thiết kế riêng của kênh, không chép giao diện game) thay bảng tên, kể diễn biến trận: `HUD = dict(y=372, bars=[dict(side="left", names=[(t, tên)], keys=[(t, hp)], glow=[(t0, t1)]), dict(side="right", name=…, keys=…, ko=t)])` — máu tụt nhanh đúng lúc trúng đòn (2 mốc cách ~0,3 s), `glow` = nhấp nháy xanh "BOND!", `ko` = hiện "FAINTED". Chữ meme đưa lên `top = 190` để chừa chỗ thanh máu.
+
+---
+## Lịch sử các lần chốt trước (tham khảo)
+
+Chốt từ video "Trước khi khủng long thống trị Trái Đất" (12/2026).
+
+## Chủ kênh gửi
+1. **Video gốc** (file gốc tải về, dọc 9:16), **đã được chủ kênh gốc đồng ý** cho làm bản tiếng Việt.
+2. **File nhạc** muốn dùng (mp3).
+3. (Nếu có) yêu cầu riêng về câu chữ, độ dài.
+
+## Claude làm
+1. **Xem và dò chữ:** dò từng dòng chữ trên màn hình (vị trí, thời điểm hiện/tắt, kiểu chữ), điểm cắt cảnh, logo kênh gốc. Kiểm tra có lời đọc không (Whisper).
+2. **Dịch tiếng Việt:** câu ngắn, giật gân, đúng nghĩa. Giữ kiểu viết hoa/thường như bản gốc.
+3. **Thay chữ:** xoá chữ tiếng Anh trên từng khung (vá nền), vẽ chữ tiếng Việt cùng vị trí, cùng kiểu (trắng thường, đỏ in hoa có viền…) — `tools/doi_chu_video.py`.
+4. **Đổi logo:** thay logo kênh gốc bằng **FACTHOATHACH1509**, cùng vị trí, cùng kiểu chữ xám mờ.
+5. **Dựng theo nhịp nhạc mới:** bỏ nhạc và nhịp cũ, dò nhịp (BPM, phách, ô nhịp, chỗ nhạc mạnh lên) — `tools/edit_theo_nhac.py`:
+   - mỗi dòng chữ đổi đúng đầu một ô nhịp, chữ bật vào khớp phách;
+   - đoạn cao trào chuyển cảnh theo từng phách, có nhịp phóng nhẹ;
+   - kết ở cuối ô nhịp, nhạc và hình mờ dần;
+   - thiếu hình so với nhạc thì quay chậm vừa phải (~0,75×) hoặc báo chủ kênh gửi thêm cảnh.
+6. **Kiểm tra** từng đoạn chữ, mép xoá chữ, logo trên nhiều nền, điểm cắt so với phách → gửi video + bảng chữ gốc/tiếng Việt.
+
+## Lưu ý
+- Chỉ làm khi chủ kênh xác nhận đã được kênh gốc cho phép. Khi đăng, ghi nguồn kênh gốc trong mô tả để có bằng chứng nếu bị Content ID nhận nhầm.
+
+## Cập nhật (12/2026)
+- **Chỉ làm bản tiếng Anh**, làm thật kỹ. Không làm bản tiếng Việt nữa trừ khi chủ kênh yêu cầu.
+- Giọng văn mặc định: **thách thức, kéo bình luận** (kiểu TikTok). Nội dung giữ như bản gốc nhưng câu chữ viết lại hoàn toàn.
+- Mỗi mục (mỗi loài) gồm: tên → quốc gia/thông tin → **dòng sự thật sốc** (vàng) → **câu bình luận cá nhân** (chữ nghiêng + emoji, kiểu "Honestly? I wouldn't last 5 seconds 💀") để gần gũi với người xem.
+- Mỗi mục đủ dài để đọc hết (khoảng 4 ô nhịp), kết video bằng **câu hỏi kéo bình luận**.
+- Dữ kiện trong dòng sự thật sốc phải kiểm tra, chọn mức an toàn.
+- Cờ/biểu tượng gốc: dò theo nét chữ cao (loại sọc trắng của cờ), xoá cả lúc chữ gốc đang hiện mờ.
+- **Chữ trên video không sát hai mép:** lề mỗi bên tối thiểu 12% chiều ngang; câu dài tự xuống dòng cân đối (`tools/text_layout.py`, đã gắn vào các công cụ dựng).
+- **Khổ video ra luôn là dọc 9:16 (1080×1920)** cho Shorts. Video gốc khổ khác (vd 1080×1440) được đặt giữa, trên/dưới là nền mờ phóng từ chính cảnh đó; chữ và logo đặt theo khung hình gốc.
+- **Lật ngang hình so với video gốc** (mặc định trong `tools/shorts_en.py`): con vật nhìn sang phải ở bản gốc thì bản của kênh nhìn sang trái. Chữ gốc được xoá trước khi lật, chữ mới viết sau khi lật nên không bị ngược. Lưu ý kiểm tra cảnh có chữ/biển hiệu/logo vẽ sẵn trong hình (sẽ bị ngược) — xoá hoặc che nếu cần.
+- **Xoá chữ gốc tự nhiên:** vá bằng `tools/smart_fill.py` (nền + chi tiết mượn từ vùng lân cận, khử bóng đổ, hoà liền mép). Nếu kênh gốc dùng chữ có bóng đổ đậm, bật **dải kính mờ** (`FROST_BAND`) sau phần chữ để che sạch hoàn toàn.
+- **Vá chữ bằng LaMa** (AI vẽ lại nền, chạy CPU): đặt `FILL = "lama"` + `MASK_GROW` đủ rộng để bao trọn bóng đổ chữ gốc. `tools/lama_video.py` chỉ chạy LaMa ở khung chính (mỗi 5 khung + đầu/cuối mỗi đoạn), khung giữa dịch theo chuyển động máy quay và cân màu theo viền → nhanh ~5 lần. Mô hình: `/root/models/lama_fp32.onnx` (Carve/LaMa-ONNX trên Hugging Face, cần `pip install onnxruntime`).
+- **Kiểm tra nhịp trên file tải về**: xem thử trên trình phát trong app có thể bị trễ tiếng, dễ tưởng lệch nhịp — dò điểm cắt so với phách bằng máy (lệch ≤0,05 s là đúng). Nếu cần cắt theo tiếng nhấn riêng, cấu hình hỗ trợ `CUTS = [(giây, cảnh), …]` và `PUNCH` (cắt zoom).
+- **Lưu đệm bản đã xoá chữ**: chạy `python3 tools/shorts_en.py <cfg> <src> <nhạc> /dev/null clean` một lần → `<src>_clean.mp4`; các lần dựng sau tự dùng file này, chỉnh nhịp/chữ chỉ mất ~15–20 phút thay vì chạy lại LaMa.
+- **Cảnh có chữ in sẵn trong hình** (bảng so sánh kích thước, chú thích…): liệt kê vào `NOFLIP` để giữ nguyên chiều, chữ không bị ngược; các cảnh khác vẫn lật.
+- **Vá lại một đoạn**: `... /dev/null clean=<giây_đầu>-<giây_cuối>` chỉ chạy LaMa cho đoạn đó, phần còn lại giữ từ bản đã xoá chữ. Mỗi câu chữ gốc phải là một đoạn riêng trong `TEXT_SEGMENTS` (hai câu nối tiếp ở cùng chỗ mà gộp chung thì mặt nạ sẽ hụt). Chữ quốc gia có cờ emoji: thêm phần tử thứ 5 = độ rộng phủ thêm bên phải; chữ in sẵn trên tranh: phần tử thứ 5 = (x0, x1) phủ cả khối.
+
+---
+## Kênh PixelBeat (edit phim hoạt hình Pokémon kiểu Pixel 16-bit, theo nhịp nhạc) — 12/2026
+Mẫu cấu hình: `shorts/pb_legendary_team.py` · bộ nhận diện: `brand/pixelbeat/` (`tools/pixelbeat_brand.py`).
+- `CHANNEL = "PIXELBEAT"`, logo chữ pixel ở dải dưới (`CHANNEL_Y ≈ 1800`), `PIXEL = "16bit"`.
+- Video gốc thường đã 9:16 với hình nằm giữa viền đen → `CROP = (x0, y0, x1, y1)` lấy vùng hình thật (cắt bớt 2 bên cho hình to hơn).
+  Watermark nằm sát viền đen thì **cắt bỏ luôn dải đó** bằng CROP (LaMa vá sát viền đen sẽ ra vệt tối).
+- Video 60 khung/giây: `SRC_FPS = 60`. **`SHOTS` phải liệt kê MỌI điểm chuyển cảnh/chớp** (dò tự động) — LaMa dựa vào đó để không trộn mảng vá giữa hai cảnh; thiếu thì chậm gấp nhiều lần và có thể lem.
+- **Caption đứng yên cả video (meme "Who was bro feeling like…") → KHÔNG che cả khối chữ nhật.** Khối lớn làm nhân vật đi qua bị LaMa vẽ nhoè (Celebi, Jirachi mất mặt). Làm 2 bước:
+  1. `MASK_MODE = "static"`, `STATIC_SD = 40`, `MASK_GROW = 25` (phần tử thứ 5 vẫn là (x0, x1) của khối): `tools/static_mask.py` tìm điểm ảnh gần như không đổi theo thời gian = nét chữ → mặt nạ chỉ phủ nét chữ + viền (~40% khối), nền giữa các chữ giữ hình thật. Chạy `clean` như thường (~55 phút cho 30 s video 60 fps).
+  2. `python3 tools/flow_fill.py <src> <src_clean.mp4> <ra.mp4> <cfg>` (~5 phút): lấy hình THẬT từ khung lân cận cùng cảnh theo optical flow cho phần dưới nét chữ (mắt Jirachi lộ ra ở khung khác…), có 2 lớp chặn flow sai: độ khớp quanh chữ (`ERR_TH`) và không đưa vào màu tối/sáng hơn mọi thứ xung quanh (`FF_KWIN`=71). Chép kết quả đè `src_clean.mp4` rồi dựng.
+  Giới hạn: chỗ chưa từng lộ ra ở bất kỳ khung nào thì vẫn là LaMa đoán. Tốt nhất là xin/tìm clip gốc không chèn chữ.
+- Dựng: mỗi cảnh 2 phách; dàn cảnh hay nhất → "twist"/punchline ở cuối. Chữ meme ở dải trên (TOP ~150–250), **bảng tên Pokémon** chữ pixel dưới khung hình (đổi tên đúng lúc nhân vật thật sự xuất hiện).
+- Cảnh tối (ban đêm): `SHARPEN` để có CLAHE làm sáng chi tiết.
+- **Kiểm tra lóe hình cho phim hành động:** dò theo chênh lệch điểm ảnh sẽ báo nhầm (sét, cháy nổ, máy quay lia). Dùng histogram màu (HSV): khung lạc (khác cả khung trước lẫn sau trong khi 2 khung ngoài giống nhau) = 0, và 2 khung trước/sau mỗi điểm cắt phải giống cảnh của mình.
+- Rủi ro bản quyền đã báo chủ kênh (Content ID, claim, gậy) — không làm theo hướng cố tình né nhận diện.
+
+---
+## ⭐ Kênh Super Effective! (đổi từ PixelBeat) — QUY TRÌNH CHUẨN (chủ kênh chốt 12/2026)
+Mẫu: `shorts/se_rayquaza_now_then.py` (cắt cảnh + nhạc) + `shorts/comic_se_rayquaza.py` (kiểu hình) · công cụ: `tools/manga_video.py` · bản chốt: `se1_comic_mid.mp4`.
+Nhận diện kênh: `assets/brand/supereffective/` (`tools/brand_pixel.py`). Ảnh tĩnh kiểu pixel: `tools/pixel_still.py`.
+
+**Kiểu hình:** truyện tranh màu (comic, `STYLE = "comic"`), **hình đủ bề ngang nằm giữa khung dọc**, trên dưới là **cảnh mờ**
+(`FULL = False`, `MARGIN = 0`, `BG = "blur"`; `BG = "black"` nếu chủ kênh muốn nền đen). KHÔNG dùng kiểu pixel cho video kênh này,
+KHÔNG tràn khung dọc (chủ kênh chê mất chi tiết 2 bên). Chữ font Bangers ở dải nền phía trên (tiêu đề ~120, dòng bình luận ~96, top 200/328), không emoji, không thanh máu.
+
+1. **Nhận** video gốc + mp3. Chép vào thư mục làm việc (`SE1_DIR`, mặc định trong scratchpad).
+2. **Dò video gốc:** dải hình thật + chữ/logo kênh gốc (thường nằm ở viền đen hoặc sát mép → bỏ bằng `CROP`, giữ gần hết bề ngang);
+   bảng cảnh có mốc giây (contact sheet), mọi điểm cắt/chuyển cảnh (chênh lệch khung). Tránh các khung chuyển cảnh/chớp 1–2 khung ở mép mỗi cảnh.
+3. **Dò nhạc:** khớp lưới BPM thật với onset (chu kỳ phách + pha), tìm đầu ô nhịp và chỗ nhạc bùng lên (drop). Chọn `MUSIC_OFFSET` = đầu một ô nhịp sao cho drop rơi đúng lúc twist của video.
+4. **Viết cấu hình cắt cảnh** (`shorts/se_<tên>.py`): `CUTS = [(beat(k), (giây_đầu, giây_cuối))]`, cắt mỗi 2 phách (đoạn đầu chậm có thể 4 phách), `END`, `TAIL`, `CROP`, `FLIP = False`.
+   Cảnh vẽ 2 khung/lần chuyển động nhanh khi bị kéo chậm → `NOBLEND` (bản pixel) — bản comic không trộn khung nên không cần.
+5. **Viết cấu hình kiểu hình** (`shorts/comic_<tên>.py`): `BASE` trỏ tới cấu hình bước 4, `TEXT` (giọng thách thức kiểu meme, kết bằng câu hỏi kéo bình luận), `PREVIEW`.
+6. **Xem thử:** `python3 tools/manga_video.py shorts/comic_<tên>.py preview` (~2 phút) → xem `<OUT>_preview.jpg`; cảnh nào gần như đen/trống thì thay.
+7. **Dựng:** `python3 tools/manga_video.py shorts/comic_<tên>.py` (ESRGAN nửa độ phân giải, ~10–15 phút cho 22 s).
+8. **Kiểm tra bằng máy:** điểm cắt so với phách (≤0,05 s), khung lạc / hai lần nhảy hình cách ≤3 khung = 0 (trừ hiệu ứng có sẵn trong phim, ghi rõ khi gửi), nhạc lệch 0 ms (tương quan âm thanh).
+9. **Gửi** video + 3 tiêu đề, mô tả (ghi nguồn phim), hashtag.
+
+**Môi trường mới (container bị làm mới):** `pip install opencv-python-headless librosa soundfile "rembg[cpu]"`;
+LaMa `/root/models/lama_fp32.onnx` (huggingface Carve/LaMa-ONNX), ESRGAN `/root/models/esrgan/model.onnx` + `model.data` (huggingface TheGuy444/Real-ESRGAN-ONNX, thư mục `onnx/`).
+**Bản quyền:** đã báo chủ kênh rủi ro claim; không lật hình / không làm theo hướng né nhận diện.
+
+### Bổ sung sau góp ý video #4 (áp dụng cho các video sau)
+- **Nhịp:** vào nhạc ở **phách mạnh đầu câu** (không vào giữa câu). Lập bản đồ nhấn theo nốt 1/16 trong đoạn nhạc dùng
+  (onset + bass + cao tần), cắt đúng các nhấn mạnh và nhấn nghịch (vd 2.25, 4.5, 10.25 phách), không cắt trên phách yếu.
+- **Tốc độ cảnh:** mỗi cảnh chạy **đúng tốc độ thật** (độ dài nguồn = độ dài ô, dùng hàm `_rt`); tránh kéo chậm lẻ 1,2–1,5 lần
+  (nhịp khung không đều → giật). Muốn quay chậm thì đúng 2 lần.
+- **Nét viền đậm:** `STYLE_OPTS = {"ink_thick": 9, "ink_th": 26}`.
+- **Máy quay mượt:** `CAM = "smooth"` (đẩy vào + lia ngang êm, không giật zoom lúc cắt), `REUSE_TH = 0.3`.
+- Cảnh gốc tự nhấp nháy sáng → `DEFLICKER = [(giây_đầu, giây_cuối)]`.
+
+### Tô màu đều (từ video #5 trở đi)
+- Dùng `STYLE = "cel"` thay cho `"comic"`: mỗi mảng một màu phẳng theo bảng màu riêng của từng cảnh (k-means Lab, khởi động
+  từ bảng màu khung trước → màu không nhảy giữa các khung), bỏ chấm bi/nhiễu giấy/lệch màu in, nét mực đậm.
+- `STYLE_OPTS = {"k": 18, "shade": 0.2, "ink_thick": 9, "ink_th": 26}` (k càng nhỏ càng phẳng; shade = giữ bao nhiêu sáng tối gốc).
