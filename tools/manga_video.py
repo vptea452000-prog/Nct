@@ -277,6 +277,13 @@ def main():
             uh, uw = u.shape[:2]
             cw, ch = uw / z, uh / z; cx, cy = uw / 2, uh / 2
         crop = cv2.getRectSubPix(u, (int(cw), int(ch)), (cx, cy))
+        # DEFLICKER = [(giây_đầu, giây_cuối), ...] (thời gian video): cảnh gốc tự nhấp nháy độ sáng từng khung (ánh sáng dập dồn)
+        # → kéo độ sáng trung bình về đường trung bình trượt trước khi tô; bộ lọc tô bậc sẽ không khuếch đại thành giật hình
+        if any(a_ <= t < b_ for a_, b_ in getattr(C, "DEFLICKER", [])):
+            mu = float(crop.mean()) + 1e-3
+            state["dfl"] = mu if state.get("dfl_shot") != a else state["dfl"] * 0.85 + mu * 0.15
+            state["dfl_shot"] = a
+            crop = np.clip(crop.astype(np.float32) * np.clip(state["dfl"] / mu, 0.75, 1.33), 0, 255).astype(crop.dtype)
         panel = mg(crop)
         if FULL:
             can = panel
