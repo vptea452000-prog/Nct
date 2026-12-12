@@ -37,7 +37,7 @@ def _sat(img, s):
     return cv2.cvtColor(hsv.astype(np.uint8), cv2.COLOR_HSV2BGR)
 
 
-def comic(up, size, levels=5, dot=7, offset=3):
+def comic(up, size, levels=5, dot=7, offset=3, ink_thick=5, ink_th=30):
     w, h = size
     img = cv2.resize(up, (w, h), interpolation=cv2.INTER_AREA)
     sm = cv2.bilateralFilter(cv2.bilateralFilter(img, 9, 60, 9), 9, 60, 9)
@@ -56,7 +56,7 @@ def comic(up, size, levels=5, dot=7, offset=3):
         b, g, r = cv2.split(col)
         r = np.roll(r, offset, axis=1); b = np.roll(b, -offset, axis=1)
         col = cv2.merge([b, g, r])
-    ink = ink_lines(up, w, h)[..., None]
+    ink = ink_lines(up, w, h, th=ink_th, thick=ink_thick)[..., None]     # nét viền: ink_thick (px ở ảnh x2) càng lớn càng đậm
     col = col * (1 - ink) + 12 * ink
     paper = cv2.GaussianBlur(np.random.default_rng(5).normal(0, 1, (h, w)).astype(np.float32), (0, 0), 0.7)[..., None] * 3
     return np.clip(col + paper, 0, 255).astype(np.uint8)

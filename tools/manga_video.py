@@ -156,7 +156,7 @@ def main():
         if n in cache: return cache[n]
         f = src_frame(n)
         small = cv2.resize(f, (64, 55), interpolation=cv2.INTER_AREA).astype(np.float32)
-        if last is not None and last[0].shape == small.shape and np.abs(small - last[0]).mean() < 0.8:   # khung giữ (anime vẽ 2–3 khung/ảnh) → dùng lại
+        if last is not None and last[0].shape == small.shape and np.abs(small - last[0]).mean() < getattr(C, "REUSE_TH", 0.8):   # khung giữ (anime vẽ 2–3 khung/ảnh) → dùng lại
             cache[n] = last[1]; return last[1]
         fh, fw = f.shape[:2]
         half = f if FULL else cv2.resize(f, (fw // 2, fh // 2), interpolation=cv2.INTER_AREA)   # tràn khung dọc: làm nét x4 cả khung gốc
@@ -266,6 +266,12 @@ def main():
         if state.get("shot") != a: mg.ema = None; state["shot"] = a        # cảnh mới → đặt lại độ sáng trung bình
         # đẩy chậm trong cảnh + nhịp phóng lúc cắt
         z = 1.0 + 0.04 * ease((t - a) / max(0.5, b - a)) + 0.035 * (1 - ease((t - a) / 0.25))
+        panx = 0.0
+        if getattr(C, "CAM", None) == "smooth":                # máy quay mượt: không giật zoom lúc cắt; đẩy vào + lia ngang nhẹ, êm đầu êm cuối
+            u_ = ease((t - a) / max(0.3, b - a))
+            si = state.setdefault("shot_i", {}); si.setdefault(a, len(si))
+            z = 1.03 + 0.05 * u_
+            panx = (1 if si[a] % 2 else -1) * (u_ - 0.5) * 0.7      # tỉ lệ phần dư hai bên do phóng, đổi hướng mỗi cảnh
         if FULL:                                               # cửa sổ dọc 9:16 đặt theo trọng tâm nhân vật
             fw = x1 - x0; cxs = float(np.clip(focus_at(t, a) * fw, CW / 2, fw - CW / 2))
             u, L = up_win(int(round(ts * SFPS)), cxs)
@@ -275,7 +281,7 @@ def main():
         else:
             u = up_of(int(round(ts * SFPS)))
             uh, uw = u.shape[:2]
-            cw, ch = uw / z, uh / z; cx, cy = uw / 2, uh / 2
+            cw, ch = uw / z, uh / z; cx, cy = uw / 2 + panx * (uw - uw / z), uh / 2
         crop = cv2.getRectSubPix(u, (int(cw), int(ch)), (cx, cy))
         # DEFLICKER = [(giây_đầu, giây_cuối), ...] (thời gian video): cảnh gốc tự nhấp nháy độ sáng từng khung (ánh sáng dập dồn)
         # → kéo độ sáng trung bình về đường trung bình trượt trước khi tô; bộ lọc tô bậc sẽ không khuếch đại thành giật hình
