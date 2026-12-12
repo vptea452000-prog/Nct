@@ -130,11 +130,12 @@ def neon(up, size):
 class Cel:
     """tô màu đều: làm mịn giữ biên → gom màu Lab về bảng k màu của cảnh (k-means, khởi động từ bảng khung trước nên
     màu không nhảy giữa các khung) → mảng màu phẳng; giữ một chút sáng tối gốc (shade) cho khỏi bẹt; nét mực đậm."""
-    def __init__(self, size, k=18, shade=0.2, sat=1.35, ink_thick=9, ink_th=26, smooth=3,
-                 outline=True, edge_de=36, edge_w=5, edge_min=30, simplify=1):
+    def __init__(self, size, k=18, shade=0.2, sat=1.35, ink_thick=9, ink_th=24, smooth=3,
+                 outline=True, edge_de=48, edge_w=5, edge_min=80, simplify=1, flat="clean"):
         self.size, self.k, self.shade, self.sat = size, k, shade, sat
         self.ink_thick, self.ink_th, self.smooth = ink_thick, ink_th, smooth
         self.outline, self.edge_de, self.edge_w, self.edge_min, self.simplify = outline, edge_de, edge_w, edge_min, simplify
+        self.flat = flat          # "palette": gom về bảng k màu (phẳng tuyệt đối) | "clean": giữ màu gốc, chỉ khử nhiễu (dễ nhìn)
         self.ema = None; self.pal = None; self.rng = np.random.default_rng(7)
 
     def _fit(self, X):
@@ -167,8 +168,14 @@ class Cel:
         for _ in range(self.simplify): q = cv2.medianBlur(q, 7)       # gộp mảng vụn → mảng lớn, liền
         qe = q.copy(); q = q.astype(np.float32)
         q[..., 0] = ((1 - self.shade) * q[..., 0] + self.shade * lab[..., 0]) * 1.04 + 6     # sáng tươi như kiểu comic
-        col = cv2.cvtColor(np.clip(q, 0, 255).astype(np.uint8), cv2.COLOR_LAB2BGR)
-        col = cv2.resize(col, (w, h), interpolation=cv2.INTER_LINEAR)
+        if self.flat == "clean":                             # màu gốc của phim (vốn đã tô phẳng), khử nhiễu nén giữ biên
+            full = cv2.bilateralFilter(cv2.bilateralFilter(img, 7, 28, 5), 7, 28, 5)
+            fl = cv2.cvtColor(full, cv2.COLOR_BGR2LAB).astype(np.float32)
+            fl[..., 0] = fl[..., 0] * 1.04 + 4
+            col = cv2.cvtColor(np.clip(fl, 0, 255).astype(np.uint8), cv2.COLOR_LAB2BGR)
+        else:
+            col = cv2.cvtColor(np.clip(q, 0, 255).astype(np.uint8), cv2.COLOR_LAB2BGR)
+            col = cv2.resize(col, (w, h), interpolation=cv2.INTER_LINEAR)
         col = _sat(col, self.sat).astype(np.float32)
         ink = ink_lines(up, w, h, th=self.ink_th, thick=self.ink_thick)
         if self.outline: ink = np.maximum(ink, self._edges(qe, w, h))

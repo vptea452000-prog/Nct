@@ -17,7 +17,7 @@ MARGIN = 0
 PANEL_CY = 960
 BG = "blur"
 ESRGAN = True
-STYLE = "comic"
+STYLE = "cel"                       # màu sạch của phim + nét đen rõ (bản 4)
 FULL = False
 CHANNEL = "@RayquazaMG"
 WHITE, RED, YEL, CYAN, GRN = (250, 250, 250), (235, 40, 40), (255, 214, 60), (110, 225, 255), (90, 235, 130)
@@ -37,4 +37,4 @@ PREVIEW = [round(k * P, 3) for k in [0.5, 1.5, 2.6, 3.5, 4.6, 5.8, 6.6, 7.5, 8.5
 DEFLICKER = [(beat(30), beat(32)), (beat(33), beat(36) + TAIL)]   # Rayquaza nạp đòn: ánh cực quang gốc nhấp nháy từng khung
 CAM = "smooth"                      # không giật zoom lúc cắt; đẩy vào + lia ngang êm
 REUSE_TH = 0.3                      # chỉ dùng lại ảnh làm nét khi khung gốc thật sự lặp → cảnh lia chậm không bị khựng
-STYLE_OPTS = {"ink_thick": 9, "ink_th": 26}   # nét viền đậm hơn (~4–5 px)
+STYLE_OPTS = {}                     # mặc định của Cel: flat="clean", viền dáng nhân vật

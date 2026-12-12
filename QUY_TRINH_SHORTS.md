@@ -120,10 +120,9 @@ LaMa `/root/models/lama_fp32.onnx` (huggingface Carve/LaMa-ONNX), ESRGAN `/root/
 - **Máy quay mượt:** `CAM = "smooth"` (đẩy vào + lia ngang êm, không giật zoom lúc cắt), `REUSE_TH = 0.3`.
 - Cảnh gốc tự nhấp nháy sáng → `DEFLICKER = [(giây_đầu, giây_cuối)]`.
 
-### Tô màu đều + nét viền đen rõ (từ video #5 trở đi)
-- Dùng `STYLE = "cel"` thay cho `"comic"`: mỗi mảng một màu phẳng theo bảng màu riêng của từng cảnh (k-means Lab, khởi động
-  từ bảng màu khung trước → màu không nhảy giữa các khung), gộp mảng vụn, bỏ chấm bi/nhiễu giấy/lệch màu in.
-- Nét viền đen đặc, dày đều ~5 px: nét có sẵn của anime + viền ở ranh giới giữa các mảng màu khác hẳn nhau (ΔE > 36);
-  dải chuyển màu nhẹ (trời, cực quang) không bị viền, mẩu nét vụn bị bỏ.
-- Mặc định đã chỉnh sẵn (để `STYLE_OPTS = {}`); muốn chỉnh: `k` (số màu, nhỏ → phẳng hơn), `edge_de` (lớn → ít viền hơn),
-  `edge_w` (độ dày viền), `simplify` (gộp mảng vụn), `shade` (giữ bao nhiêu sáng tối gốc).
+### Màu sạch + nét viền đen rõ (từ video #4 bản 4 trở đi)
+- Dùng `STYLE = "cel"` (để `STYLE_OPTS = {}`): giữ màu phẳng sẵn có của phim, chỉ khử nhiễu nén (lọc giữ biên) và tăng độ tươi;
+  bỏ chấm bi/nhiễu giấy/lệch màu in. KHÔNG gom màu về bảng k màu (flat="palette") — người xem thấy loang lổ, khó nhìn.
+- Nét đen đặc: nét có sẵn của anime làm đậm (~4–5 px) + viền quanh các mảng lớn khác màu hẳn (dáng nhân vật, ΔE > 48,
+  mẩu < 80 px bị bỏ) → nhân vật nổi rõ, nền không rối.
+- Chỉnh: `edge_de` (lớn → ít viền), `edge_w` (độ dày viền), `ink_thick` (độ đậm nét gốc).
