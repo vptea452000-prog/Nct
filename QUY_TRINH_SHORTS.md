@@ -110,3 +110,12 @@ KHÔNG tràn khung dọc (chủ kênh chê mất chi tiết 2 bên). Chữ font 
 **Môi trường mới (container bị làm mới):** `pip install opencv-python-headless librosa soundfile "rembg[cpu]"`;
 LaMa `/root/models/lama_fp32.onnx` (huggingface Carve/LaMa-ONNX), ESRGAN `/root/models/esrgan/model.onnx` + `model.data` (huggingface TheGuy444/Real-ESRGAN-ONNX, thư mục `onnx/`).
 **Bản quyền:** đã báo chủ kênh rủi ro claim; không lật hình / không làm theo hướng né nhận diện.
+
+### Bổ sung sau góp ý video #4 (áp dụng cho các video sau)
+- **Nhịp:** vào nhạc ở **phách mạnh đầu câu** (không vào giữa câu). Lập bản đồ nhấn theo nốt 1/16 trong đoạn nhạc dùng
+  (onset + bass + cao tần), cắt đúng các nhấn mạnh và nhấn nghịch (vd 2.25, 4.5, 10.25 phách), không cắt trên phách yếu.
+- **Tốc độ cảnh:** mỗi cảnh chạy **đúng tốc độ thật** (độ dài nguồn = độ dài ô, dùng hàm `_rt`); tránh kéo chậm lẻ 1,2–1,5 lần
+  (nhịp khung không đều → giật). Muốn quay chậm thì đúng 2 lần.
+- **Nét viền đậm:** `STYLE_OPTS = {"ink_thick": 9, "ink_th": 26}`.
+- **Máy quay mượt:** `CAM = "smooth"` (đẩy vào + lia ngang êm, không giật zoom lúc cắt), `REUSE_TH = 0.3`.
+- Cảnh gốc tự nhấp nháy sáng → `DEFLICKER = [(giây_đầu, giây_cuối)]`.
