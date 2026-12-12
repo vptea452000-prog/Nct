@@ -3,6 +3,8 @@
   retro  : anime 90s — màu ấm, quầng sáng mềm, hạt phim, lệch màu nhẹ, vạch quét mờ.
   duotone: áp phích 2 màu (xanh đêm → cam → kem) + chấm bi + nét mực.
   neon   : nền tối, nét vẽ phát sáng theo màu gốc.
+  cel    : tô màu đều kiểu cel — mỗi mảng một màu phẳng theo bảng màu riêng của từng cảnh (giữ ổn định giữa các khung),
+           không chấm bi/nhiễu giấy, nét mực đậm. Có trạng thái → dùng lớp Cel (đặt .ema = None để đổi cảnh).
 Mỗi hàm nhận ảnh BGR uint8 (đã phóng to/nét) và kích thước ra (w, h)."""
 import numpy as np, cv2
 
@@ -123,6 +125,49 @@ def neon(up, size):
     glow = cv2.GaussianBlur(e * lc, (0, 0), 6) * 1.6 + cv2.GaussianBlur(e * lc, (0, 0), 2) * 0.8
     out = base + glow + e * lc * 0.9
     return np.clip(out, 0, 255).astype(np.uint8)
+
+
+class Cel:
+    """tô màu đều: làm mịn giữ biên → gom màu Lab về bảng k màu của cảnh (k-means, khởi động từ bảng khung trước nên
+    màu không nhảy giữa các khung) → mảng màu phẳng; giữ một chút sáng tối gốc (shade) cho khỏi bẹt; nét mực đậm."""
+    def __init__(self, size, k=18, shade=0.2, sat=1.35, ink_thick=9, ink_th=26, smooth=3):
+        self.size, self.k, self.shade, self.sat = size, k, shade, sat
+        self.ink_thick, self.ink_th, self.smooth = ink_thick, ink_th, smooth
+        self.ema = None; self.pal = None; self.rng = np.random.default_rng(7)
+
+    def _fit(self, X):
+        sub = X[self.rng.choice(len(X), min(len(X), 24000), replace=False)]
+        if self.pal is None:
+            _, _, c = cv2.kmeans(sub, self.k, None, (cv2.TERM_CRITERIA_EPS + cv2.TERM_CRITERIA_MAX_ITER, 30, 0.5), 3, cv2.KMEANS_PP_CENTERS)
+            self.pal = c
+        for _ in range(3):                                   # vài bước Lloyd từ bảng cũ → bảng trôi chậm theo cảnh
+            lab_ = self._assign(sub)
+            for j in range(self.k):
+                m = lab_ == j
+                if m.any(): self.pal[j] = 0.6 * self.pal[j] + 0.4 * sub[m].mean(0)
+
+    def _assign(self, X):
+        d = (X[:, None, :] - self.pal[None, :, :]) ** 2
+        return (d[..., 0] * 0.6 + d[..., 1] + d[..., 2]).argmin(1)     # độ sáng nhẹ ký hơn sắc màu → ít vệt sọc ở dải chuyển
+
+    def __call__(self, up):
+        w, h = self.size
+        if self.ema is None: self.pal = None; self.ema = 0.0           # cảnh mới → bảng màu mới
+        img = cv2.resize(up, (w, h), interpolation=cv2.INTER_AREA)
+        hw, hh = w // 2, h // 2
+        sm = cv2.resize(img, (hw, hh), interpolation=cv2.INTER_AREA)
+        for _ in range(self.smooth): sm = cv2.bilateralFilter(sm, 9, 40, 7)
+        lab = cv2.cvtColor(sm, cv2.COLOR_BGR2LAB).astype(np.float32)
+        X = lab.reshape(-1, 3)
+        self._fit(X)
+        q = self.pal[self._assign(X)].reshape(hh, hw, 3)
+        q = cv2.medianBlur(q.astype(np.uint8), 5).astype(np.float32)   # bỏ đốm lẻ → mảng liền
+        q[..., 0] = ((1 - self.shade) * q[..., 0] + self.shade * lab[..., 0]) * 1.04 + 6     # sáng tươi như kiểu comic
+        col = cv2.cvtColor(np.clip(q, 0, 255).astype(np.uint8), cv2.COLOR_LAB2BGR)
+        col = cv2.resize(col, (w, h), interpolation=cv2.INTER_LINEAR)
+        col = _sat(col, self.sat).astype(np.float32)
+        ink = ink_lines(up, w, h, th=self.ink_th, thick=self.ink_thick)[..., None]
+        return np.clip(col * (1 - ink) + 12 * ink, 0, 255).astype(np.uint8)
 
 
 STYLES = dict(comic=comic, retro=retro, duotone=duotone, neon=neon)

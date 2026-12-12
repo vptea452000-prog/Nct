@@ -119,3 +119,8 @@ LaMa `/root/models/lama_fp32.onnx` (huggingface Carve/LaMa-ONNX), ESRGAN `/root/
 - **Nét viền đậm:** `STYLE_OPTS = {"ink_thick": 9, "ink_th": 26}`.
 - **Máy quay mượt:** `CAM = "smooth"` (đẩy vào + lia ngang êm, không giật zoom lúc cắt), `REUSE_TH = 0.3`.
 - Cảnh gốc tự nhấp nháy sáng → `DEFLICKER = [(giây_đầu, giây_cuối)]`.
+
+### Tô màu đều (từ video #5 trở đi)
+- Dùng `STYLE = "cel"` thay cho `"comic"`: mỗi mảng một màu phẳng theo bảng màu riêng của từng cảnh (k-means Lab, khởi động
+  từ bảng màu khung trước → màu không nhảy giữa các khung), bỏ chấm bi/nhiễu giấy/lệch màu in, nét mực đậm.
+- `STYLE_OPTS = {"k": 18, "shade": 0.2, "ink_thick": 9, "ink_th": 26}` (k càng nhỏ càng phẳng; shade = giữ bao nhiêu sáng tối gốc).

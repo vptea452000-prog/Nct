@@ -136,6 +136,9 @@ def main():
     style = getattr(C, "STYLE", "manga")
     if style == "manga":
         mg = Manga((PW, PH), **getattr(C, "MANGA_OPTS", {}))
+    elif style == "cel":                                        # tô màu đều (có trạng thái: bảng màu theo cảnh)
+        from style_fx import Cel
+        mg = Cel((PW, PH), **getattr(C, "STYLE_OPTS", {}))
     else:                                                       # kiểu khác trong style_fx (comic, retro, duotone, neon)
         from style_fx import STYLES
 
