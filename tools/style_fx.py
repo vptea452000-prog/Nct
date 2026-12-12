@@ -130,9 +130,11 @@ def neon(up, size):
 class Cel:
     """tô màu đều: làm mịn giữ biên → gom màu Lab về bảng k màu của cảnh (k-means, khởi động từ bảng khung trước nên
     màu không nhảy giữa các khung) → mảng màu phẳng; giữ một chút sáng tối gốc (shade) cho khỏi bẹt; nét mực đậm."""
-    def __init__(self, size, k=18, shade=0.2, sat=1.35, ink_thick=9, ink_th=26, smooth=3):
+    def __init__(self, size, k=18, shade=0.2, sat=1.35, ink_thick=9, ink_th=26, smooth=3,
+                 outline=True, edge_de=36, edge_w=5, edge_min=30, simplify=1):
         self.size, self.k, self.shade, self.sat = size, k, shade, sat
         self.ink_thick, self.ink_th, self.smooth = ink_thick, ink_th, smooth
+        self.outline, self.edge_de, self.edge_w, self.edge_min, self.simplify = outline, edge_de, edge_w, edge_min, simplify
         self.ema = None; self.pal = None; self.rng = np.random.default_rng(7)
 
     def _fit(self, X):
@@ -161,13 +163,34 @@ class Cel:
         X = lab.reshape(-1, 3)
         self._fit(X)
         q = self.pal[self._assign(X)].reshape(hh, hw, 3)
-        q = cv2.medianBlur(q.astype(np.uint8), 5).astype(np.float32)   # bỏ đốm lẻ → mảng liền
+        q = np.clip(q, 0, 255).astype(np.uint8)
+        for _ in range(self.simplify): q = cv2.medianBlur(q, 7)       # gộp mảng vụn → mảng lớn, liền
+        qe = q.copy(); q = q.astype(np.float32)
         q[..., 0] = ((1 - self.shade) * q[..., 0] + self.shade * lab[..., 0]) * 1.04 + 6     # sáng tươi như kiểu comic
         col = cv2.cvtColor(np.clip(q, 0, 255).astype(np.uint8), cv2.COLOR_LAB2BGR)
         col = cv2.resize(col, (w, h), interpolation=cv2.INTER_LINEAR)
         col = _sat(col, self.sat).astype(np.float32)
-        ink = ink_lines(up, w, h, th=self.ink_th, thick=self.ink_thick)[..., None]
-        return np.clip(col * (1 - ink) + 12 * ink, 0, 255).astype(np.uint8)
+        ink = ink_lines(up, w, h, th=self.ink_th, thick=self.ink_thick)
+        if self.outline: ink = np.maximum(ink, self._edges(qe, w, h))
+        ink = ink[..., None]
+        return np.clip(col * (1 - ink) + 8 * ink, 0, 255).astype(np.uint8)
+
+    def _edges(self, q, w, h):
+        """nét viền đen ở ranh giới giữa các MẢNG MÀU PHẲNG có màu khác hẳn nhau (ΔE > edge_de): dải chuyển màu nhẹ (trời,
+        cực quang) không bị viền; mảng vụn đã được gộp trước nên vùng nhiều chi tiết không rối; bỏ mẩu nét ngắn;
+        nét dày đều edge_w px, đen đặc, mép khử răng cưa."""
+        qf = q.astype(np.float32)
+        d = np.zeros(q.shape[:2], np.float32)
+        dx = np.sqrt(((qf[:, 1:] - qf[:, :-1]) ** 2).sum(-1)); dy = np.sqrt(((qf[1:] - qf[:-1]) ** 2).sum(-1))
+        d[:, 1:] = np.maximum(d[:, 1:], dx); d[1:] = np.maximum(d[1:], dy)
+        e = (d > self.edge_de).astype(np.uint8) * 255
+        n, lab_, st, _ = cv2.connectedComponentsWithStats(e, connectivity=8)
+        keep = np.zeros(n, np.uint8); keep[1:] = (st[1:, cv2.CC_STAT_AREA] >= self.edge_min) * 255
+        e = keep[lab_]
+        e = cv2.resize(e, (w, h), interpolation=cv2.INTER_LINEAR)
+        e = cv2.dilate((e > 60).astype(np.uint8) * 255, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (self.edge_w, self.edge_w)))
+        e = cv2.GaussianBlur(e, (0, 0), 0.8).astype(np.float32) / 255
+        return np.clip((e - 0.15) / 0.45, 0, 1)
 
 
 STYLES = dict(comic=comic, retro=retro, duotone=duotone, neon=neon)
