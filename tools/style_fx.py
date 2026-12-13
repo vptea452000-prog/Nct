@@ -40,9 +40,11 @@ def _sat(img, s):
 
 
 def comic(up, size, levels=5, dot=7, offset=3, ink_thick=5, ink_th=30, ink=True, dot_k=0.55, gamma=1.0,
-          poster=0.55, smooth=2, sigma=60, sat=1.35, paper=3.0):
+          poster=0.55, smooth=2, sigma=60, sat=1.35, paper=3.0, dot_lo=0.0, dot_hi=0.55, dot_keep=False, dot_soft=0.5):
     """poster: mức gom độ sáng thành bậc (0 = giữ chuyển màu mịn của phim); smooth/sigma: làm mịn giữ biên (ít → giữ chi tiết);
-    sat: độ tươi; paper: nhiễu giấy. Bản "nhẹ tay" dễ nhìn: poster=0, smooth=1, sigma=25, sat=1.12, paper=0."""
+    sat: độ tươi; paper: nhiễu giấy. Bản "nhẹ tay" dễ nhìn: poster=0, smooth=1, sigma=25, sat=1.12, paper=0.
+    Chấm bi: dot = khoảng cách chấm (px ở cỡ ra; ≥10 mới còn thấy sau khi YouTube nén), dot_lo/dot_hi = độ phủ chấm ở vùng
+    sáng/tối, dot_keep = bù sáng phần nền giữa các chấm để chấm rõ mà hình không tối đi, dot_soft = độ nhòe mép chấm."""
     w, h = size
     img = cv2.resize(up, (w, h), interpolation=cv2.INTER_AREA)
     sm = img
@@ -53,10 +55,14 @@ def comic(up, size, levels=5, dot=7, offset=3, ink_thick=5, ink_th=30, ink=True,
     lab[..., 0] = np.clip((poster * q + (1 - poster) * L) * 255 * 1.04 + 6, 0, 255)
     col = _sat(cv2.cvtColor(lab.astype(np.uint8), cv2.COLOR_LAB2BGR), sat).astype(np.float32)
     # chấm bi (Ben-Day) ở vùng tối/trung bình: nhân tối
-    cov = np.clip((0.62 - L) / 0.5, 0, 0.55)
+    cov = np.clip(dot_lo + (0.62 - L) / 0.5, dot_lo, dot_hi) * (L < 0.94) * (L > 0.06)
     dots = (screen(h, w, dot) < cov).astype(np.float32)
-    dots = cv2.GaussianBlur(dots, (0, 0), 0.5)[..., None]
-    col = col * (1 - dots * dot_k)                                       # dot_k: độ đậm chấm bi
+    if dot_soft: dots = cv2.GaussianBlur(dots, (0, 0), dot_soft)
+    if dot_keep:                                                         # nền giữa chấm sáng lên đúng bằng phần chấm làm tối
+        lift = cv2.GaussianBlur(cov * dot_k / np.maximum(1 - cov, 0.3), (0, 0), 2)[..., None]
+        col = col * (1 + lift * (1 - dots[..., None])) * (1 - dots[..., None] * dot_k)
+    else:
+        col = col * (1 - dots[..., None] * dot_k)                        # dot_k: độ đậm chấm bi
     # lệch màu in: kênh đỏ/xanh lệch vài px
     if offset:
         b, g, r = cv2.split(col)

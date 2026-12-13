@@ -39,5 +39,7 @@ CAM = "smooth"                      # không giật zoom lúc cắt; đẩy vào
 REUSE_TH = 0.3                      # chỉ dùng lại ảnh làm nét khi khung gốc thật sự lặp → cảnh lia chậm không bị khựng
 STYLE_OPTS = {"flat": "comic", "ink_thick": 7, "edge_w": 4, "edge_min": 200,
               "auto_exp": 0.40, "exp_max": 2.0, "chroma_up": 0.15,
-              "comic_opts": {"dot_k": 0.2, "gamma": 0.9, "poster": 0.0, "smooth": 1, "sigma": 25,
-                             "sat": 1.12, "paper": 0, "offset": 0}}   # bản 8 "nhẹ tay": rõ như phim gốc + chấm bi nhạt + nét đen
+              "comic_opts": {"gamma": 0.9, "poster": 0.0, "smooth": 1, "sigma": 25,
+                             "sat": 1.12, "paper": 0, "offset": 0,
+                             "dot": 12, "dot_k": 0.5, "dot_lo": 0.12, "dot_hi": 0.42, "dot_keep": True, "dot_soft": 0.6}}
+# bản 9: rõ như phim gốc + chấm bi to, rõ (đặc trưng kênh; nền giữa chấm được bù sáng nên hình không tối) + nét đen
