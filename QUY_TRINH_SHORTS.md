@@ -120,9 +120,11 @@ LaMa `/root/models/lama_fp32.onnx` (huggingface Carve/LaMa-ONNX), ESRGAN `/root/
 - **Máy quay mượt:** `CAM = "smooth"` (đẩy vào + lia ngang êm, không giật zoom lúc cắt), `REUSE_TH = 0.3`.
 - Cảnh gốc tự nhấp nháy sáng → `DEFLICKER = [(giây_đầu, giây_cuối)]`.
 
-### Kiểu chuẩn hiện tại: truyện màu chấm bi + nét viền đen dày (từ video #4 bản 5)
-- `STYLE = "cel"`, `STYLE_OPTS = {"flat": "comic", "ink_thick": 11, "edge_w": 6}`:
-  màu kiểu truyện tranh chấm bi (comic) + nét đen có sẵn của anime làm dày (~5–6 px) + viền đen đặc quanh dáng nhân vật
-  (ranh giới các mảng lớn khác màu hẳn, ΔE > 48, bỏ mẩu < 80 px).
-- Người xem đã thử và KHÔNG thích: gom màu về bảng k màu (flat="palette", loang lổ) và màu sạch không chấm bi (flat="clean").
-- Chỉnh: `edge_de` (lớn → ít viền), `edge_w` (độ dày viền dáng), `ink_thick` (độ dày nét gốc).
+### Kiểu chuẩn hiện tại: truyện màu chấm bi sáng + nét viền đen (từ video #4 bản 6)
+- `STYLE = "cel"`, `STYLE_OPTS = {"flat": "comic", "ink_thick": 7, "edge_w": 4, "edge_min": 200,
+  "comic_opts": {"dot_k": 0.25, "gamma": 0.7, "levels": 7, "offset": 1}}`
+  = màu truyện chấm bi + nét đen có sẵn của anime làm đậm + viền đen quanh dáng nhân vật lớn.
+- Phải SÁNG bằng hoặc hơn phim gốc (đo độ sáng trung bình phần hình): gamma 0.7 nâng vùng tối, chấm bi nhạt (dot_k 0.25),
+  bóng đổ 7 bậc (mặt người không loang), lệch màu in chỉ 1 px (không viền xanh đỏ rối mắt), nét vừa (không phủ đen nhân vật nhỏ).
+- Người xem đã chê: quá tối/khó nhìn (chấm bi đậm 0.55 + nét 11 + viền 6), gom màu loang lổ (flat="palette"),
+  màu sạch không chấm bi (flat="clean").
