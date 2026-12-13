@@ -120,17 +120,19 @@ LaMa `/root/models/lama_fp32.onnx` (huggingface Carve/LaMa-ONNX), ESRGAN `/root/
 - **Máy quay mượt:** `CAM = "smooth"` (đẩy vào + lia ngang êm, không giật zoom lúc cắt), `REUSE_TH = 0.3`.
 - Cảnh gốc tự nhấp nháy sáng → `DEFLICKER = [(giây_đầu, giây_cuối)]`.
 
-### Kiểu chuẩn hiện tại: truyện màu rõ như phim gốc + CHẤM BI RÕ (đặc trưng kênh) + nét viền đen (từ video #4 bản 9)
+### Kiểu chuẩn hiện tại: truyện màu rõ như phim gốc + CHẤM BI RÕ (đặc trưng kênh) + nét viền đen (từ video #4 bản 10)
 - `STYLE = "cel"`, `STYLE_OPTS = {"flat": "comic", "ink_thick": 7, "edge_w": 4, "edge_min": 200, "auto_exp": 0.40,
   "exp_max": 2.0, "chroma_up": 0.15, "comic_opts": {"gamma": 0.9, "poster": 0.0, "smooth": 1, "sigma": 25, "sat": 1.12,
-  "paper": 0, "offset": 0, "dot": 12, "dot_k": 0.5, "dot_lo": 0.12, "dot_hi": 0.42, "dot_keep": True, "dot_soft": 0.6}}`
+  "paper": 0, "offset": 0, "dot": 12, "dot_k": 0.5, "dot_lo": 0.0, "dot_hi": 0.42, "dot_keep": True, "dot_soft": 0.6,
+  "dot_L": 0.45, "dot_ramp": 0.3}}`
 - **Chấm bi là đặc trưng kênh, phải nhìn thấy rõ trên điện thoại:** khoảng cách chấm 12 px (7 px bị YouTube nén mất),
-  có chấm nhỏ cả ở vùng sáng (`dot_lo`), độ phủ tối đa 0.42 (cao hơn → dính thành ô bàn cờ), `dot_keep` bù sáng nền giữa chấm
+  **chấm chỉ ở mảng tối** (độ sáng < `dot_L` 0.45; vùng có ánh sáng để sạch, `dot_lo = 0`), độ phủ tối đa 0.42 (cao hơn → dính thành ô bàn cờ), `dot_keep` bù sáng nền giữa chấm
   nên độ sáng trung bình giữ nguyên. Kiểm tra: thu ảnh về rộng ~360 px vẫn thấy rõ chấm.
 - Nguyên tắc: **giữ chuyển màu và chi tiết của phim gốc** (không gom sáng thành bậc: `poster = 0`; khử nhiễu nhẹ 1 lần),
   chỉ thêm nét đen + viền dáng + chấm bi (rõ nhưng không làm tối); độ tươi tăng nhẹ (1.12), không lệch màu RGB.
 - Cân sáng theo cảnh (`auto_exp` 0.40, g ≤ 2.0): cảnh đêm/vũ trụ được nâng vừa phải, cảnh sáng giữ nguyên.
 - Kiểm tra: đặt cạnh phim gốc cùng thời điểm — phải **rõ ít nhất bằng bản gốc** (mặt nhân vật, vầng sáng, bầu trời không loang).
 - Người xem đã chê: tối/khó nhìn (chấm bi đậm 0.55 + nét 11 + viền 6), gom màu loang lổ (flat="palette"), màu sạch không chấm bi
-  (flat="clean"), nâng điểm đen (bạc màu), chấm bi quá nhạt/nhỏ (bản 8: dot 7, dot_k 0.2 → gần như không thấy), và bản 7 (gom sáng 7 bậc + gamma 0.7 + tươi 1.35 + cân sáng mạnh 3.2):
+  (flat="clean"), nâng điểm đen (bạc màu), chấm bi quá nhạt/nhỏ (bản 8: dot 7, dot_k 0.2 → gần như không thấy),
+  chấm cả ở vùng sáng (bản 9: chủ kênh chỉ muốn chấm ở mảng tối), và bản 7 (gom sáng 7 bậc + gamma 0.7 + tươi 1.35 + cân sáng mạnh 3.2):
   sáng nhưng **kém rõ hơn bản gốc** — chuyển màu thành mảng loang, mặt bị bết, màu hồng gắt.

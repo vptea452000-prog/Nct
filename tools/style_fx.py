@@ -40,11 +40,12 @@ def _sat(img, s):
 
 
 def comic(up, size, levels=5, dot=7, offset=3, ink_thick=5, ink_th=30, ink=True, dot_k=0.55, gamma=1.0,
-          poster=0.55, smooth=2, sigma=60, sat=1.35, paper=3.0, dot_lo=0.0, dot_hi=0.55, dot_keep=False, dot_soft=0.5):
+          poster=0.55, smooth=2, sigma=60, sat=1.35, paper=3.0, dot_lo=0.0, dot_hi=0.55, dot_keep=False, dot_soft=0.5, dot_L=0.62, dot_ramp=0.5):
     """poster: mức gom độ sáng thành bậc (0 = giữ chuyển màu mịn của phim); smooth/sigma: làm mịn giữ biên (ít → giữ chi tiết);
     sat: độ tươi; paper: nhiễu giấy. Bản "nhẹ tay" dễ nhìn: poster=0, smooth=1, sigma=25, sat=1.12, paper=0.
     Chấm bi: dot = khoảng cách chấm (px ở cỡ ra; ≥10 mới còn thấy sau khi YouTube nén), dot_lo/dot_hi = độ phủ chấm ở vùng
-    sáng/tối, dot_keep = bù sáng phần nền giữa các chấm để chấm rõ mà hình không tối đi, dot_soft = độ nhòe mép chấm."""
+    sáng/tối, dot_keep = bù sáng phần nền giữa các chấm để chấm rõ mà hình không tối đi, dot_soft = độ nhòe mép chấm,
+    dot_L = độ sáng mà trên đó không có chấm (chấm chỉ ở mảng tối), dot_ramp = độ rộng vùng chuyển từ không chấm → phủ tối đa."""
     w, h = size
     img = cv2.resize(up, (w, h), interpolation=cv2.INTER_AREA)
     sm = img
@@ -55,7 +56,7 @@ def comic(up, size, levels=5, dot=7, offset=3, ink_thick=5, ink_th=30, ink=True,
     lab[..., 0] = np.clip((poster * q + (1 - poster) * L) * 255 * 1.04 + 6, 0, 255)
     col = _sat(cv2.cvtColor(lab.astype(np.uint8), cv2.COLOR_LAB2BGR), sat).astype(np.float32)
     # chấm bi (Ben-Day) ở vùng tối/trung bình: nhân tối
-    cov = np.clip(dot_lo + (0.62 - L) / 0.5, dot_lo, dot_hi) * (L < 0.94) * (L > 0.06)
+    cov = np.clip(dot_lo + (dot_L - L) / dot_ramp, dot_lo, dot_hi) * (L < 0.94) * (L > 0.06)
     dots = (screen(h, w, dot) < cov).astype(np.float32)
     if dot_soft: dots = cv2.GaussianBlur(dots, (0, 0), dot_soft)
     if dot_keep:                                                         # nền giữa chấm sáng lên đúng bằng phần chấm làm tối
