@@ -37,5 +37,5 @@ PREVIEW = [round(k * P, 3) for k in [0.5, 1.5, 2.6, 3.5, 4.6, 5.8, 6.6, 7.5, 8.5
 DEFLICKER = [(beat(30), beat(32)), (beat(33), beat(36) + TAIL)]   # Rayquaza nạp đòn: ánh cực quang gốc nhấp nháy từng khung
 CAM = "smooth"                      # không giật zoom lúc cắt; đẩy vào + lia ngang êm
 REUSE_TH = 0.3                      # chỉ dùng lại ảnh làm nét khi khung gốc thật sự lặp → cảnh lia chậm không bị khựng
-STYLE_OPTS = {"flat": "comic", "ink_thick": 7, "edge_w": 4, "edge_min": 200,
-              "comic_opts": {"dot_k": 0.25, "gamma": 0.7, "levels": 7, "offset": 1}}   # bản 6: sáng, chấm bi nhạt, nét vừa
+STYLE_OPTS = {"flat": "comic", "ink_thick": 7, "edge_w": 4, "edge_min": 200, "auto_exp": 0.48, "exp_max": 3.2,
+              "comic_opts": {"dot_k": 0.25, "gamma": 0.7, "levels": 7, "offset": 1}}   # bản 7: + cân sáng theo cảnh (cảnh đêm sáng rõ)

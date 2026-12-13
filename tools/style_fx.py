@@ -132,11 +132,14 @@ class Cel:
     """tô màu đều: làm mịn giữ biên → gom màu Lab về bảng k màu của cảnh (k-means, khởi động từ bảng khung trước nên
     màu không nhảy giữa các khung) → mảng màu phẳng; giữ một chút sáng tối gốc (shade) cho khỏi bẹt; nét mực đậm."""
     def __init__(self, size, k=18, shade=0.2, sat=1.35, ink_thick=9, ink_th=24, smooth=3,
-                 outline=True, edge_de=48, edge_w=5, edge_min=80, simplify=1, flat="clean", comic_opts=None):
+                 outline=True, edge_de=48, edge_w=5, edge_min=80, simplify=1, flat="clean", comic_opts=None,
+                 auto_exp=None, exp_max=2.4, black_lift=0.0, chroma_up=0.3):
         self.size, self.k, self.shade, self.sat = size, k, shade, sat
         self.ink_thick, self.ink_th, self.smooth = ink_thick, ink_th, smooth
         self.outline, self.edge_de, self.edge_w, self.edge_min, self.simplify = outline, edge_de, edge_w, edge_min, simplify
         self.comic_opts = comic_opts or {}
+        self.auto_exp, self.exp_max, self.expo = auto_exp, exp_max, None   # cân sáng theo cảnh: độ sáng TB mục tiêu (0..1)
+        self.black_lift, self.chroma_up = black_lift, chroma_up   # nâng điểm đen (bóng đen thành xanh đêm đậm), bù độ tươi khi nâng sáng
         self.flat = flat          # "palette": gom về bảng k màu | "clean": giữ màu gốc, khử nhiễu | "comic": màu truyện tranh chấm bi
         self.ema = None; self.pal = None; self.rng = np.random.default_rng(7)
 
@@ -157,7 +160,8 @@ class Cel:
 
     def __call__(self, up):
         w, h = self.size
-        if self.ema is None: self.pal = None; self.ema = 0.0           # cảnh mới → bảng màu mới
+        if self.ema is None: self.pal = None; self.ema = 0.0; self.expo = None   # cảnh mới → bảng màu, mức sáng mới
+        if self.auto_exp: up = self._expose(up)
         img = cv2.resize(up, (w, h), interpolation=cv2.INTER_AREA)
         hw, hh = w // 2, h // 2
         sm = cv2.resize(img, (hw, hh), interpolation=cv2.INTER_AREA)
@@ -185,6 +189,29 @@ class Cel:
         if self.outline: ink = np.maximum(ink, self._edges(qe, w, h))
         ink = ink[..., None]
         return np.clip(col * (1 - ink) + 8 * ink, 0, 255).astype(np.uint8)
+
+    def _expose(self, up):
+        """cảnh tối (đêm, bóng đen) → nâng sáng theo đường cong 1-(1-L)^g: vùng tối/giữa sáng lên nhiều, vùng sáng gần như giữ;
+        g tính từ độ sáng TB của cảnh, trượt chậm (EMA) trong cảnh → không nhấp nháy; khử nhiễu nén ở vùng tối trước khi nâng."""
+        small = cv2.resize(up, (160, 150), interpolation=cv2.INTER_AREA)
+        mu = float(cv2.cvtColor(small, cv2.COLOR_BGR2LAB)[..., 0].mean()) / 255 + 1e-3
+        g = float(np.clip(np.log(1 - self.auto_exp) / np.log(1 - min(mu, 0.95)), 1.0, self.exp_max))
+        self.expo = g if self.expo is None else self.expo * 0.85 + g * 0.15
+        if self.expo <= 1.02: return up
+        lab = cv2.cvtColor(up, cv2.COLOR_BGR2LAB)
+        L = lab[..., 0]
+        dark = L < 70
+        if dark.any():
+            Ls = cv2.bilateralFilter(L, 9, 20, 9); L = np.where(dark, Ls, L)
+        Lf = L.astype(np.float32) / 255
+        k = (self.expo - 1) / max(1e-3, self.exp_max - 1)                    # 0..1: cảnh càng tối càng nâng điểm đen
+        Lo = 1 - (1 - Lf) ** self.expo
+        Lo = self.black_lift * k + (1 - self.black_lift * k) * Lo
+        lab[..., 0] = np.clip(Lo * 255, 0, 255).astype(np.uint8)
+        cu = 1 + self.chroma_up * (self.expo - 1)                           # nâng sáng làm màu nhạt → bù sắc độ
+        for c in (1, 2):
+            lab[..., c] = np.clip((lab[..., c].astype(np.float32) - 128) * cu + 128, 0, 255).astype(np.uint8)
+        return cv2.cvtColor(lab, cv2.COLOR_LAB2BGR)
 
     def _edges(self, q, w, h):
         """nét viền đen ở ranh giới giữa các MẢNG MÀU PHẲNG có màu khác hẳn nhau (ΔE > edge_de): dải chuyển màu nhẹ (trời,
