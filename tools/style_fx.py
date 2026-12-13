@@ -39,15 +39,19 @@ def _sat(img, s):
     return cv2.cvtColor(hsv.astype(np.uint8), cv2.COLOR_HSV2BGR)
 
 
-def comic(up, size, levels=5, dot=7, offset=3, ink_thick=5, ink_th=30, ink=True, dot_k=0.55, gamma=1.0):
+def comic(up, size, levels=5, dot=7, offset=3, ink_thick=5, ink_th=30, ink=True, dot_k=0.55, gamma=1.0,
+          poster=0.55, smooth=2, sigma=60, sat=1.35, paper=3.0):
+    """poster: mức gom độ sáng thành bậc (0 = giữ chuyển màu mịn của phim); smooth/sigma: làm mịn giữ biên (ít → giữ chi tiết);
+    sat: độ tươi; paper: nhiễu giấy. Bản "nhẹ tay" dễ nhìn: poster=0, smooth=1, sigma=25, sat=1.12, paper=0."""
     w, h = size
     img = cv2.resize(up, (w, h), interpolation=cv2.INTER_AREA)
-    sm = cv2.bilateralFilter(cv2.bilateralFilter(img, 9, 60, 9), 9, 60, 9)
+    sm = img
+    for _ in range(smooth): sm = cv2.bilateralFilter(sm, 9, sigma, 9)
     lab = cv2.cvtColor(sm, cv2.COLOR_BGR2LAB).astype(np.float32)
     L = (lab[..., 0] / 255) ** gamma                                     # gamma < 1: nâng sáng vùng tối (cảnh đêm khỏi u ám)
     q = np.round(L * (levels - 1)) / (levels - 1)                       # bóng đổ phẳng từng bậc như tô cel
-    lab[..., 0] = np.clip((0.55 * q + 0.45 * L) * 255 * 1.04 + 6, 0, 255)
-    col = _sat(cv2.cvtColor(lab.astype(np.uint8), cv2.COLOR_LAB2BGR), 1.35).astype(np.float32)
+    lab[..., 0] = np.clip((poster * q + (1 - poster) * L) * 255 * 1.04 + 6, 0, 255)
+    col = _sat(cv2.cvtColor(lab.astype(np.uint8), cv2.COLOR_LAB2BGR), sat).astype(np.float32)
     # chấm bi (Ben-Day) ở vùng tối/trung bình: nhân tối
     cov = np.clip((0.62 - L) / 0.5, 0, 0.55)
     dots = (screen(h, w, dot) < cov).astype(np.float32)
@@ -61,8 +65,9 @@ def comic(up, size, levels=5, dot=7, offset=3, ink_thick=5, ink_th=30, ink=True,
     if ink:
         ink_ = ink_lines(up, w, h, th=ink_th, thick=ink_thick)[..., None]     # nét viền: ink_thick (px ở ảnh x2) càng lớn càng đậm
         col = col * (1 - ink_) + 12 * ink_
-    paper = cv2.GaussianBlur(np.random.default_rng(5).normal(0, 1, (h, w)).astype(np.float32), (0, 0), 0.7)[..., None] * 3
-    return np.clip(col + paper, 0, 255).astype(np.uint8)
+    if paper:
+        col = col + cv2.GaussianBlur(np.random.default_rng(5).normal(0, 1, (h, w)).astype(np.float32), (0, 0), 0.7)[..., None] * paper
+    return np.clip(col, 0, 255).astype(np.uint8)
 
 
 def retro(up, size, t=0.0):

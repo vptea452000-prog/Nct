@@ -120,12 +120,14 @@ LaMa `/root/models/lama_fp32.onnx` (huggingface Carve/LaMa-ONNX), ESRGAN `/root/
 - **Máy quay mượt:** `CAM = "smooth"` (đẩy vào + lia ngang êm, không giật zoom lúc cắt), `REUSE_TH = 0.3`.
 - Cảnh gốc tự nhấp nháy sáng → `DEFLICKER = [(giây_đầu, giây_cuối)]`.
 
-### Kiểu chuẩn hiện tại: truyện màu chấm bi sáng + nét viền đen + cân sáng theo cảnh (từ video #4 bản 7)
-- `STYLE = "cel"`, `STYLE_OPTS = {"flat": "comic", "ink_thick": 7, "edge_w": 4, "edge_min": 200, "auto_exp": 0.48,
-  "exp_max": 3.2, "comic_opts": {"dot_k": 0.25, "gamma": 0.7, "levels": 7, "offset": 1}}`
-  = màu truyện chấm bi + nét đen có sẵn của anime làm đậm + viền đen quanh dáng nhân vật lớn.
-- Cân sáng theo cảnh (`auto_exp`): cảnh càng tối (đêm, vũ trụ) càng được nâng sáng (đường cong 1-(1-L)^g, g ≤ 3.2,
-  trượt chậm trong cảnh → không nhấp nháy), bù độ tươi khi nâng, khử nhiễu vùng tối trước khi nâng. Cảnh vốn sáng giữ nguyên.
-- Phải SÁNG hơn phim gốc ở cảnh tối: kiểm tra độ sáng TB phần hình của vài khung cảnh đêm (vd cảnh 43 → ~70).
-- Người xem đã chê: tối/khó nhìn (chấm bi đậm 0.55 + nét 11 + viền 6; cả bản sáng đều tay gamma 0.7 vẫn tối ở cảnh đêm),
-  gom màu loang lổ (flat="palette"), màu sạch không chấm bi (flat="clean"), nâng điểm đen (bạc màu).
+### Kiểu chuẩn hiện tại: truyện màu "nhẹ tay" — rõ như phim gốc + nét viền đen + chấm bi nhạt (từ video #4 bản 8)
+- `STYLE = "cel"`, `STYLE_OPTS = {"flat": "comic", "ink_thick": 7, "edge_w": 4, "edge_min": 200, "auto_exp": 0.40,
+  "exp_max": 2.0, "chroma_up": 0.15, "comic_opts": {"dot_k": 0.2, "gamma": 0.9, "poster": 0.0, "smooth": 1,
+  "sigma": 25, "sat": 1.12, "paper": 0, "offset": 0}}`
+- Nguyên tắc: **giữ chuyển màu và chi tiết của phim gốc** (không gom sáng thành bậc: `poster = 0`; khử nhiễu nhẹ 1 lần),
+  chỉ thêm nét đen + viền dáng + chấm bi rất nhạt; độ tươi tăng nhẹ (1.12), không lệch màu RGB.
+- Cân sáng theo cảnh (`auto_exp` 0.40, g ≤ 2.0): cảnh đêm/vũ trụ được nâng vừa phải, cảnh sáng giữ nguyên.
+- Kiểm tra: đặt cạnh phim gốc cùng thời điểm — phải **rõ ít nhất bằng bản gốc** (mặt nhân vật, vầng sáng, bầu trời không loang).
+- Người xem đã chê: tối/khó nhìn (chấm bi đậm 0.55 + nét 11 + viền 6), gom màu loang lổ (flat="palette"), màu sạch không chấm bi
+  (flat="clean"), nâng điểm đen (bạc màu), và bản 7 (gom sáng 7 bậc + gamma 0.7 + tươi 1.35 + cân sáng mạnh 3.2):
+  sáng nhưng **kém rõ hơn bản gốc** — chuyển màu thành mảng loang, mặt bị bết, màu hồng gắt.
