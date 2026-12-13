@@ -120,9 +120,9 @@ LaMa `/root/models/lama_fp32.onnx` (huggingface Carve/LaMa-ONNX), ESRGAN `/root/
 - **Máy quay mượt:** `CAM = "smooth"` (đẩy vào + lia ngang êm, không giật zoom lúc cắt), `REUSE_TH = 0.3`.
 - Cảnh gốc tự nhấp nháy sáng → `DEFLICKER = [(giây_đầu, giây_cuối)]`.
 
-### Màu sạch + nét viền đen rõ (từ video #4 bản 4 trở đi)
-- Dùng `STYLE = "cel"` (để `STYLE_OPTS = {}`): giữ màu phẳng sẵn có của phim, chỉ khử nhiễu nén (lọc giữ biên) và tăng độ tươi;
-  bỏ chấm bi/nhiễu giấy/lệch màu in. KHÔNG gom màu về bảng k màu (flat="palette") — người xem thấy loang lổ, khó nhìn.
-- Nét đen đặc: nét có sẵn của anime làm đậm (~4–5 px) + viền quanh các mảng lớn khác màu hẳn (dáng nhân vật, ΔE > 48,
-  mẩu < 80 px bị bỏ) → nhân vật nổi rõ, nền không rối.
-- Chỉnh: `edge_de` (lớn → ít viền), `edge_w` (độ dày viền), `ink_thick` (độ đậm nét gốc).
+### Kiểu chuẩn hiện tại: truyện màu chấm bi + nét viền đen dày (từ video #4 bản 5)
+- `STYLE = "cel"`, `STYLE_OPTS = {"flat": "comic", "ink_thick": 11, "edge_w": 6}`:
+  màu kiểu truyện tranh chấm bi (comic) + nét đen có sẵn của anime làm dày (~5–6 px) + viền đen đặc quanh dáng nhân vật
+  (ranh giới các mảng lớn khác màu hẳn, ΔE > 48, bỏ mẩu < 80 px).
+- Người xem đã thử và KHÔNG thích: gom màu về bảng k màu (flat="palette", loang lổ) và màu sạch không chấm bi (flat="clean").
+- Chỉnh: `edge_de` (lớn → ít viền), `edge_w` (độ dày viền dáng), `ink_thick` (độ dày nét gốc).

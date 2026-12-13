@@ -39,7 +39,7 @@ def _sat(img, s):
     return cv2.cvtColor(hsv.astype(np.uint8), cv2.COLOR_HSV2BGR)
 
 
-def comic(up, size, levels=5, dot=7, offset=3, ink_thick=5, ink_th=30):
+def comic(up, size, levels=5, dot=7, offset=3, ink_thick=5, ink_th=30, ink=True):
     w, h = size
     img = cv2.resize(up, (w, h), interpolation=cv2.INTER_AREA)
     sm = cv2.bilateralFilter(cv2.bilateralFilter(img, 9, 60, 9), 9, 60, 9)
@@ -58,8 +58,9 @@ def comic(up, size, levels=5, dot=7, offset=3, ink_thick=5, ink_th=30):
         b, g, r = cv2.split(col)
         r = np.roll(r, offset, axis=1); b = np.roll(b, -offset, axis=1)
         col = cv2.merge([b, g, r])
-    ink = ink_lines(up, w, h, th=ink_th, thick=ink_thick)[..., None]     # nét viền: ink_thick (px ở ảnh x2) càng lớn càng đậm
-    col = col * (1 - ink) + 12 * ink
+    if ink:
+        ink_ = ink_lines(up, w, h, th=ink_th, thick=ink_thick)[..., None]     # nét viền: ink_thick (px ở ảnh x2) càng lớn càng đậm
+        col = col * (1 - ink_) + 12 * ink_
     paper = cv2.GaussianBlur(np.random.default_rng(5).normal(0, 1, (h, w)).astype(np.float32), (0, 0), 0.7)[..., None] * 3
     return np.clip(col + paper, 0, 255).astype(np.uint8)
 
@@ -135,7 +136,7 @@ class Cel:
         self.size, self.k, self.shade, self.sat = size, k, shade, sat
         self.ink_thick, self.ink_th, self.smooth = ink_thick, ink_th, smooth
         self.outline, self.edge_de, self.edge_w, self.edge_min, self.simplify = outline, edge_de, edge_w, edge_min, simplify
-        self.flat = flat          # "palette": gom về bảng k màu (phẳng tuyệt đối) | "clean": giữ màu gốc, chỉ khử nhiễu (dễ nhìn)
+        self.flat = flat          # "palette": gom về bảng k màu | "clean": giữ màu gốc, khử nhiễu | "comic": màu truyện tranh chấm bi
         self.ema = None; self.pal = None; self.rng = np.random.default_rng(7)
 
     def _fit(self, X):
@@ -168,7 +169,9 @@ class Cel:
         for _ in range(self.simplify): q = cv2.medianBlur(q, 7)       # gộp mảng vụn → mảng lớn, liền
         qe = q.copy(); q = q.astype(np.float32)
         q[..., 0] = ((1 - self.shade) * q[..., 0] + self.shade * lab[..., 0]) * 1.04 + 6     # sáng tươi như kiểu comic
-        if self.flat == "clean":                             # màu gốc của phim (vốn đã tô phẳng), khử nhiễu nén giữ biên
+        if self.flat == "comic":                             # tô màu kiểu truyện chấm bi (comic) + nét/viền đen dày của Cel
+            col = comic(up, (w, h), ink=False).astype(np.float32)
+        elif self.flat == "clean":                             # màu gốc của phim (vốn đã tô phẳng), khử nhiễu nén giữ biên
             full = cv2.bilateralFilter(cv2.bilateralFilter(img, 7, 28, 5), 7, 28, 5)
             fl = cv2.cvtColor(full, cv2.COLOR_BGR2LAB).astype(np.float32)
             fl[..., 0] = fl[..., 0] * 1.04 + 4
@@ -176,7 +179,7 @@ class Cel:
         else:
             col = cv2.cvtColor(np.clip(q, 0, 255).astype(np.uint8), cv2.COLOR_LAB2BGR)
             col = cv2.resize(col, (w, h), interpolation=cv2.INTER_LINEAR)
-        col = _sat(col, self.sat).astype(np.float32)
+        if self.flat != "comic": col = _sat(col, self.sat).astype(np.float32)
         ink = ink_lines(up, w, h, th=self.ink_th, thick=self.ink_thick)
         if self.outline: ink = np.maximum(ink, self._edges(qe, w, h))
         ink = ink[..., None]
