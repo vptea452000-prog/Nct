@@ -1,11 +1,10 @@
-"""RayquazaMG #6 (bản 2: ÍT CẮT + QUAY CHẬM MƯỢT) — 'Hoopa Unbound vs every legendary' (Pokémon the Movie: Hoopa and
-the Clash of Ages, 2015). Video gốc 960x1920, 30 khung/giây: hình thật y 558–1364 → CROP bỏ chữ InShOt / nút Subscribe.
-Bản 1 cắt theo nhịp nhanh của phim gốc (cảnh 0,1–0,3 s) → người xem thấy rối, khó hiểu. Bản 2: MỖI Ô NHỊP (4 phách ≈ 2,6 s)
-MỘT CẢNH, lấy một đoạn phim liền mạch và QUAY CHẬM 2–4 lần; smooth_fps --maxg 12 vẽ thêm khung cho chuyển động chậm mà mượt.
-Đoạn meme đầu lâu đen trắng (29,0–29,9 và 31,1–32,5 s) là chỉnh sửa của kênh đăng gốc → không dùng.
-Nhạc giống video #5: 93,3 BPM (phách 0,643 s, phách 0 ở 0,215 s), nghỉ ngắn phách 12–13, bass vào phách 14, lặng 43–45,
-DROP phách 46, bass dứt phách 80. MUSIC_OFFSET = phách 6 → bass vào ở phách 8 của video (vòng tím của Hoopa), drop ở phách 40
-(25,7 s) = vòng tím đập vào sóng thần, kết ở phách 74 (bass dứt) + 0,8 s mờ dần ≈ 48,4 s."""
+"""RayquazaMG #6 (bản 3: TỐC ĐỘ THẬT + ÍT CẮT) — 'Hoopa Unbound vs every legendary' (Pokémon the Movie: Hoopa and the
+Clash of Ages, 2015). Video gốc 960x1920, 30 khung/giây: hình thật y 558–1364 → CROP bỏ chữ InShOt / nút Subscribe.
+Bản 1: cắt mỗi ½–2 phách → rối. Bản 2: quay chậm + vẽ thêm khung → chủ kênh chê "siêu tệ". Bản 3: mọi cảnh ĐÚNG TỐC ĐỘ THẬT
+(NO_STRETCH), KHÔNG vẽ thêm khung; phim chạy liền từng mạch dài, mình chỉ cắt 6 lần (bỏ đoạn quét/gầm 7,07–8,2 s,
+đoạn chớp tối 15,3–16,3 s, đoạn chớp nhanh 17,6–19,1 s; meme đầu lâu 29,0–29,9 và 31,1–32,5 s của kênh đăng gốc).
+Nhạc giống video #5: 93,3 BPM (phách 0,643 s, phách 0 ở 0,215 s), lặng 43–45, DROP phách 46.
+MUSIC_OFFSET = phách 22 (đầu ô nhịp) → drop ở phách 24 của video (15,43 s) = luồng tím mạnh nhất; kết phách 40 + 0,8 s."""
 CHANNEL = "RayquazaMG"
 CHANNEL_Y = 1800
 ZOOM_CY = 960
@@ -18,33 +17,25 @@ TEXT_BAND = (0, 1)
 SMART_FILL = False
 P = 0.643
 M0 = 0.215
-MUSIC_OFFSET = round(M0 + 6 * P, 3)
+MUSIC_OFFSET = round(M0 + 22 * P, 3)
+NO_STRETCH = True                    # không bao giờ kéo chậm: nguồn ngắn hơn ô thì giữ khung cuối (chỉ dùng ở đoạn mờ kết)
 beat = lambda k: round(k * P, 3) if k else 0.0
 SHOTS = [(0.0, 32.5)]
 
 
-def _sl(k0, k1, s0, s1):             # một cảnh liền mạch nguồn s0–s1 kéo đủ ô k0 → k1 phách (quay chậm 2–4 lần)
-    return (k0, (s0, s1))
+def _go(k0, s0):                     # phim chạy liền đúng tốc độ thật từ giây s0 cho tới điểm cắt kế tiếp
+    return (k0, (s0, s0 + 30))
 
 
-SEQ = [_sl(0, 4, 0.13, 0.77),        # Dragonite trên vách đá há miệng phun lửa (chậm 4 lần)
-       _sl(4, 8, 1.17, 2.23),        # quả cầu lửa đập vào vòng chắn của Hoopa (nghỉ nhạc phách 6–7)
-       _sl(8, 12, 2.53, 3.13),       # BASS VÀO: Hoopa giơ tay tạo vòng tím
-       _sl(12, 16, 3.13, 4.17),      # vòng tím cuộn tới, nổ sáng
-       _sl(16, 20, 4.37, 5.10),      # Dragonite đổ gục giữa bụi cát
-       _sl(20, 24, 5.13, 5.80),      # Hoopa cười lớn → khổng lồ xám hiện sau lưng
-       _sl(24, 28, 6.40, 7.13),      # bàn tay khổng lồ vồ tới, Hoopa né
-       _sl(28, 32, 8.20, 9.03),      # Lugia trúng vòng tím giữa thành phố đêm
-       _sl(32, 36, 10.63, 11.33),    # Hoopa giữa trời chặn cầu lửa → Primal Kyogre toé điện
-       _sl(36, 40, 13.00, 14.27),    # ĐOẠN LẶNG: Primal Kyogre gầm, dựng sóng thần
-       _sl(40, 44, 14.27, 15.33),    # DROP: vòng tím đập vào sóng thần
-       _sl(44, 48, 16.40, 17.63),    # luồng năng lượng tím khổng lồ
-       _sl(48, 52, 19.10, 20.40),    # luồng tím mạnh nhất
-       _sl(52, 56, 21.83, 22.67),    # vòng vàng dưới chân → ánh sáng xanh bừng lên
-       _sl(56, 60, 22.67, 23.95),    # ánh sáng xanh phong ấn
-       _sl(60, 64, 25.75, 27.03),    # Hoopa tí hon bên Meray, tay Meray phát sáng
-       _sl(64, 68, 27.07, 28.35),    # cận mặt Hoopa tí hon mở mắt vênh váo
-       _sl(68, 74, 29.93, 31.10)]    # Hoopa bay quanh Meray, kết (chậm 4 lần, cả đoạn mờ cuối)
+SEQ = [_go(0, 0.00),                 # Dragonite phun lửa → cầu lửa → Hoopa mở vòng chặn → tạo vòng tím → nổ → Dragonite
+                                     #   gục → Hoopa cười → khổng lồ xám vồ, Hoopa né (nguồn 0–7,07)
+       _go(11, 8.20),                # Lugia trúng vòng tím, rơi trong khói → Hoopa giữa trời chặn lửa → Primal Kyogre trúng nổ
+                                     #   → dựng sóng thần → vòng tím đập vào sóng (nguồn 8,20–15,27)
+       _go(22, 16.33),               # ĐOẠN LẶNG: luồng năng lượng tím khổng lồ
+       _go(24, 19.10),               # DROP: luồng tím mạnh nhất → bóng tối, vòng vàng dưới chân → ánh sáng xanh phong ấn
+       _go(32, 24.30),               # Hoopa tí hon bên Meray, tay Meray phát sáng
+       _go(36, 29.95),               # Hoopa bay quanh Meray
+       (37.75, (27.07, 29.00))]      # (nhấn 1.75) cận mặt Hoopa tí hon mở mắt vênh váo, giữ khung cuối trong đoạn mờ kết
 CUTS = [(beat(k), sh) for k, sh in SEQ]
-END = beat(74)
+END = beat(40)
 TAIL = 0.8

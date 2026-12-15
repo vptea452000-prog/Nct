@@ -99,7 +99,7 @@ def src_time(t):
     for i, (a, b, sh) in enumerate(TL):
         if a <= t < b or (i == len(TL) - 1 and t >= a):
             s0, s1 = sh; span = s1 - s0; L = b - a
-            ts = s0 + (t - a) * span / L if L >= span * 0.95 else s0 + (t - a)
+            ts = s0 + (t - a) * span / L if L >= span * 0.95 and not getattr(B, "NO_STRETCH", False) else s0 + (t - a)   # NO_STRETCH: luôn đúng tốc độ thật, hết nguồn thì giữ khung cuối
             return min(max(ts, s0 + 0.6 / SFPS), s1 - 1.6 / SFPS), a, b
     raise ValueError(t)
 

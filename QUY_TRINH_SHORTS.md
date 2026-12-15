@@ -99,16 +99,17 @@ KHÔNG tràn khung dọc (chủ kênh chê mất chi tiết 2 bên). Chữ font 
 2. **Dò video gốc:** dải hình thật + chữ/logo kênh gốc (thường nằm ở viền đen hoặc sát mép → bỏ bằng `CROP`, giữ gần hết bề ngang);
    bảng cảnh có mốc giây (contact sheet), mọi điểm cắt/chuyển cảnh (chênh lệch khung). Tránh các khung chuyển cảnh/chớp 1–2 khung ở mép mỗi cảnh.
 3. **Dò nhạc:** khớp lưới BPM thật với onset (chu kỳ phách + pha), tìm đầu ô nhịp và chỗ nhạc bùng lên (drop). Chọn `MUSIC_OFFSET` = đầu một ô nhịp sao cho drop rơi đúng lúc twist của video.
-4. **Viết cấu hình cắt cảnh** (`shorts/se_<tên>.py`): `CUTS = [(beat(k), (giây_đầu, giây_cuối))]`, mỗi ô nhịp 4 phách một cảnh quay chậm (xem "ÍT CẮT + QUAY CHẬM MƯỢT"), `END`, `TAIL`, `CROP`, `FLIP = False`.
+4. **Viết cấu hình cắt cảnh** (`shorts/se_<tên>.py`): `CUTS = [(beat(k), (giây_đầu, giây_cuối))]`, phim chạy liền đúng tốc độ thật, ít cắt (xem "TỐC ĐỘ THẬT + ÍT CẮT"), `END`, `TAIL`, `CROP`, `FLIP = False`.
    Cảnh vẽ 2 khung/lần chuyển động nhanh khi bị kéo chậm → `NOBLEND` (bản pixel) — bản comic không trộn khung nên không cần.
 5. **Viết cấu hình kiểu hình** (`shorts/comic_<tên>.py`): `BASE` trỏ tới cấu hình bước 4, `TEXT` (giọng thách thức kiểu meme, kết bằng câu hỏi kéo bình luận), `PREVIEW`.
 6. **Xem thử:** `python3 tools/manga_video.py shorts/comic_<tên>.py preview` (~2 phút) → xem `<OUT>_preview.jpg`; cảnh nào gần như đen/trống thì thay.
 7. **Dựng:** `python3 tools/manga_video.py shorts/comic_<tên>.py` (ESRGAN nửa độ phân giải, ~10–15 phút cho 22 s).
 8. **Kiểm tra bằng máy:** điểm cắt so với phách (≤0,05 s), khung lạc / hai lần nhảy hình cách ≤3 khung = 0 (trừ hiệu ứng có sẵn trong phim, ghi rõ khi gửi), nhạc lệch 0 ms (tương quan âm thanh).
-9. **Làm mượt 60 khung/giây** (từ video #5, chủ kênh đã duyệt): `python3 tools/smooth_fps.py <OUT> <OUT_60fps> --maxg 12 --cut-at ... --cut 45 --hcut 0.45` (RIFE 4.9,
+9. ~~Làm mượt 60 khung/giây~~ — **BỎ (sau video #6 chủ kênh dặn không vẽ thêm khung nữa); gửi đúng 30 khung/giây như phim.**
+   (Công cụ cũ để tham khảo: `python3 tools/smooth_fps.py <OUT> <OUT_60fps>` (RIFE 4.9,
    ~45–60 phút): bỏ khung lặp của anime, chèn khung trung gian giữa hai hình vẽ; không chèn qua điểm cắt, chớp sáng, chuyển động
-   quá nhanh. Kiểm tra lại bản 60 khung/giây (nhạc lệch 0, số khung = 2 lần, soi vài khung chèn: chấm bi/nét viền còn sắc).
-10. **Gửi** bản 60 khung/giây + 3 tiêu đề, mô tả (ghi nguồn phim), hashtag.
+   quá nhanh.)
+10. **Gửi** bản dựng (30 khung/giây, tốc độ thật) + 3 tiêu đề, mô tả (ghi nguồn phim), hashtag.
 
 **Môi trường mới (container bị làm mới):** `pip install opencv-python-headless librosa soundfile "rembg[cpu]"`;
 LaMa `/root/models/lama_fp32.onnx` (huggingface Carve/LaMa-ONNX), RIFE `/root/models/rife/rife49.onnx`
@@ -118,14 +119,11 @@ LaMa `/root/models/lama_fp32.onnx` (huggingface Carve/LaMa-ONNX), RIFE `/root/mo
 ### Bổ sung sau góp ý video #4 (áp dụng cho các video sau)
 - **Nhịp:** vào nhạc ở **phách mạnh đầu câu** (không vào giữa câu). Lập bản đồ nhấn theo nốt 1/16 trong đoạn nhạc dùng
   (onset + bass + cao tần), cắt đúng các nhấn mạnh và nhấn nghịch (vd 2.25, 4.5, 10.25 phách), không cắt trên phách yếu.
-- ~~Tốc độ cảnh: mỗi cảnh chạy đúng tốc độ thật (`_rt`), quay chậm đúng 2 lần~~ → thay bằng luật dưới (góp ý video #6).
-- **ÍT CẮT + QUAY CHẬM MƯỢT (từ video #6, chủ kênh yêu cầu: "đừng cắt liên tục, khó hiểu; vài giây hãy cắt một lần; làm chậm
-  rồi thêm khung cho mượt"):** mỗi **ô nhịp (4 phách ≈ 2,6 s) một cảnh**, cắt ở đầu ô; cảnh kết dài hơn (6 phách + đoạn mờ).
-  Mỗi cảnh lấy **một đoạn phim liền mạch** (soi bảng từng khung, tránh các cú cắt nhanh 0,1–0,3 s của phim/kênh đăng gốc;
-  tối đa một chỗ chuyển cảnh bên trong) và **quay chậm 2–4 lần** (`_sl(k0, k1, giây_đầu, giây_cuối)`: nguồn 0,64–1,29 s / ô).
-  Làm mượt bằng `smooth_fps.py --maxg 12 --cut-at <giây các điểm cắt của mình> --cut 45 --hcut 0.45` (vẽ thêm trọn khoảng giữa
-  hai hình vẽ, kể cả chuyển động nhanh/chớp sáng; chỉ không nội suy qua điểm cắt) → chậm mà mượt, không đứng hình rồi giật.
-  Phim gốc cắt nhanh thì dùng nhiều nhạc hơn (bắt đầu sớm, kết khi bass dứt) để vẫn giữ đủ các cảnh hay (~45–50 s).
+- **TỐC ĐỘ THẬT + ÍT CẮT (chốt sau video #6):** mọi cảnh chạy **đúng tốc độ thật**, **KHÔNG quay chậm, KHÔNG vẽ thêm khung**
+  (bản quay chậm 2–4 lần + nội suy RIFE bị chủ kênh chê "siêu tệ"). **Đừng cắt liên tục** ("khó hiểu"): để phim chạy liền
+  từng mạch dài (`_go(k, giây_đầu)` + `NO_STRETCH = True`), mình chỉ cắt khi cần bỏ đoạn thừa/rối (cú chớp nhanh, meme của
+  kênh đăng gốc) hoặc nhảy tới cảnh chính — mỗi lần cắt rơi đúng phách mạnh / nhấn, cách nhau vài giây (video #6: 6 lần cắt / 26 s).
+  Mạch phim dài nhiều cảnh → khung máy `"wide"` (như gốc). Hết nguồn ở cảnh kết thì giữ khung cuối trong đoạn mờ.
 - **Nét viền đậm:** `STYLE_OPTS = {"ink_thick": 9, "ink_th": 26}`.
 - **Máy quay (từ sau video #4): `CAM = "frame"`** — KHÔNG zoom/lia từ từ trong cảnh. Mỗi cảnh một khung đứng yên đặt sẵn từ đầu cảnh:
   cảnh "wide" giữ như bản gốc, cảnh "close" (×1.5–1.9) / "medium" (×1.25–1.4) quay gần hơn vào nhân vật (tách nền dò nhân vật;
