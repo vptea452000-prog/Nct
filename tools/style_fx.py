@@ -21,13 +21,19 @@ def screen(h, w, period, angle=45):
     return _SCR[k]
 
 
-def ink_lines(up, w, h, th=30, thick=5, solid=False):
-    """nét vẽ tối sẵn có của anime → nét mực gọn, dày (0..1 ở cỡ ra)."""
+def ink_lines(up, w, h, th=30, thick=5, solid=False, min_area=0):
+    """nét vẽ tối sẵn có của anime → nét mực gọn, dày (0..1 ở cỡ ra).
+    min_area: bỏ các mẩu mực ngắn hơn (chiều dài lớn nhất, px ở ảnh làm nét) — vân đá, tia năng lượng li ti
+    thành hạt đen lấm tấm; nét vẽ thật (viền nhân vật) dài nên được giữ."""
     g = cv2.cvtColor(up, cv2.COLOR_BGR2GRAY)
     k = max(7, int(round(up.shape[1] / w * 7)) | 1)
     bh = cv2.morphologyEx(g, cv2.MORPH_BLACKHAT, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k)))
     ink = ((bh > th) | ((g < 34) if solid else False)).astype(np.uint8) * 255
     ink = cv2.morphologyEx(ink, cv2.MORPH_OPEN, np.ones((2, 2), np.uint8))
+    if min_area:
+        n, lab, st, _ = cv2.connectedComponentsWithStats(ink, connectivity=8)
+        keep = np.zeros(n, np.uint8); keep[1:] = (np.maximum(st[1:, cv2.CC_STAT_WIDTH], st[1:, cv2.CC_STAT_HEIGHT]) >= min_area) * 255
+        ink = keep[lab]
     if thick > 1: ink = cv2.dilate(ink, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (thick, thick)))
     ink = cv2.resize(ink, (w, h), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
     return np.clip((ink - 0.15) / 0.3, 0, 1)
@@ -145,7 +151,8 @@ class Cel:
     màu không nhảy giữa các khung) → mảng màu phẳng; giữ một chút sáng tối gốc (shade) cho khỏi bẹt; nét mực đậm."""
     def __init__(self, size, k=18, shade=0.2, sat=1.35, ink_thick=9, ink_th=24, smooth=3,
                  outline=True, edge_de=48, edge_w=5, edge_min=80, simplify=1, flat="clean", comic_opts=None,
-                 auto_exp=None, exp_max=2.4, black_lift=0.0, chroma_up=0.3):
+                 auto_exp=None, exp_max=2.4, black_lift=0.0, chroma_up=0.3, ink_min=0):
+        self.ink_min = ink_min    # bỏ mẩu mực ngắn hơn ink_min px (ảnh làm nét)
         self.size, self.k, self.shade, self.sat = size, k, shade, sat
         self.ink_thick, self.ink_th, self.smooth = ink_thick, ink_th, smooth
         self.outline, self.edge_de, self.edge_w, self.edge_min, self.simplify = outline, edge_de, edge_w, edge_min, simplify
@@ -197,7 +204,7 @@ class Cel:
             col = cv2.cvtColor(np.clip(q, 0, 255).astype(np.uint8), cv2.COLOR_LAB2BGR)
             col = cv2.resize(col, (w, h), interpolation=cv2.INTER_LINEAR)
         if self.flat != "comic": col = _sat(col, self.sat).astype(np.float32)
-        ink = ink_lines(up, w, h, th=self.ink_th, thick=self.ink_thick)
+        ink = ink_lines(up, w, h, th=self.ink_th, thick=self.ink_thick, min_area=self.ink_min)
         if self.outline: ink = np.maximum(ink, self._edges(qe, w, h))
         ink = ink[..., None]
         return np.clip(col * (1 - ink) + 8 * ink, 0, 255).astype(np.uint8)

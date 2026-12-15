@@ -44,7 +44,7 @@ PREVIEW = [round(k * P, 3) for k in [0.5, 1.3, 2.3, 3.2, 3.9, 5.0, 6.3, 7.1, 7.7
                                        32.5, 33.2, 34.5, 37.0, 39.0, 41.0, 42.5, 43.5]]
 CAM = "frame"                       # mỗi cảnh một khung máy đứng yên (cảnh như gốc xen cảnh quay gần), không zoom trong cảnh
 REUSE_TH = 0.3
-STYLE_OPTS = {"flat": "comic", "ink_thick": 7, "edge_w": 4, "edge_min": 200,
+STYLE_OPTS = {"flat": "comic", "ink_thick": 7, "edge_w": 4, "edge_min": 200, "ink_min": 70,
               "auto_exp": 0.40, "exp_max": 2.0, "chroma_up": 0.15,
               "comic_opts": {"gamma": 0.9, "poster": 0.0, "smooth": 1, "sigma": 25,
                              "sat": 1.12, "paper": 0, "offset": 0,
