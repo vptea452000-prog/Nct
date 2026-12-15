@@ -3,7 +3,9 @@ Anime vẽ 1 hình giữ 2–3 khung → chuyển động nhảy bậc. Ở đâ
 giữa hai hình vẽ liên tiếp. KHÔNG nội suy qua điểm cắt cảnh hay qua cú chuyển động quá nhanh/chớp sáng (dễ méo hình):
 chỗ đó giữ nguyên khung gốc. Hình đứng yên lâu thì chỉ chuyển ở MAXG khung cuối (không trôi chậm cả đoạn).
 Video QUAY CHẬM 2–4 lần (mỗi hình vẽ giữ 4–12 khung): dùng --maxg 12 để vẽ thêm trọn khoảng giữa hai hình → chậm mà mượt.
-  python3 tools/smooth_fps.py vao.mp4 ra.mp4 [--maxg 12] [--start giây] [--end giây]
+Quay chậm: thêm --cut-at <các giây cắt cảnh của mình> --cut 45 --hcut 0.45 → chỉ cấm nội suy ở điểm cắt thật và chuyển cảnh
+rất mạnh; chuyển động nhanh / chớp sáng vẫn được vẽ thêm (không đứng hình rồi giật).
+  python3 tools/smooth_fps.py vao.mp4 ra.mp4 [--maxg 12] [--cut-at 2.572,5.144] [--cut 45] [--hcut 0.45] [--start giây] [--end giây]
 Mô hình: /root/models/rife/rife49.onnx (huggingface yuvraj108c/rife-onnx, rife49_ensemble_True_scale_1_sim.onnx)."""
 import argparse, subprocess
 import cv2, numpy as np, onnxruntime as ort
@@ -26,7 +28,10 @@ def main():
     ap.add_argument("--start", type=float, default=0); ap.add_argument("--end", type=float, default=1e9)
     ap.add_argument("--model", default="/root/models/rife/rife49.onnx")
     ap.add_argument("--maxg", type=int, default=MAXG, help="số khung tối đa trước hình kế tiếp được nội suy")
+    ap.add_argument("--cut", type=float, default=CUT); ap.add_argument("--hcut", type=float, default=HCUT)
+    ap.add_argument("--cut-at", default="", help="các giây cắt cảnh (cách nhau dấu phẩy): không nội suy qua đó")
     a = ap.parse_args()
+    cut_at = [float(x) for x in a.cut_at.split(",") if x.strip()]
     cap = cv2.VideoCapture(a.src); fps = cap.get(cv2.CAP_PROP_FPS); n = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
     i0, i1 = int(round(a.start * fps)), min(n, int(round(a.end * fps)))
     # lượt 1: tìm hình vẽ mới (khung khác khung trước) và chỗ không được nội suy
@@ -39,7 +44,8 @@ def main():
         if prev is None or np.abs(g - prev[0]).mean() >= DUP:
             if prev is not None:
                 d = np.abs(g - prev[0]).mean(); c = cv2.compareHist(prev[1], h, cv2.HISTCMP_CORREL)
-                cut_after[keys[-1]] = d > CUT or c < HCUT
+                hard = any(keys[-1] < np.ceil(t * fps - 1e-6) <= i for t in cut_at)   # khung đầu cảnh mới nằm trong khoảng này
+                cut_after[keys[-1]] = hard or d > a.cut or c < a.hcut
             keys.append(i); prev = (g, h)
     so = ort.SessionOptions(); so.intra_op_num_threads = 4
     ses = ort.InferenceSession(a.model, so, providers=["CPUExecutionProvider"])
