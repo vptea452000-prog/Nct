@@ -38,6 +38,7 @@ TEXT = [{"from": 0.0, "to": beat(8), "top": H1, "items": [{"text": "DIALGA & PAL
 PREVIEW = [round(k * P, 3) for k in [0.5, 1.7, 3.0, 3.7, 4.5, 5.5, 6.2, 7.2, 9.0, 11.0, 13.0, 14.7, 15.7, 16.5, 17.5, 18.2,
                                        19.0, 19.7, 20.5, 22.7, 24.7, 25.4, 26.1, 27.2, 28.5, 29.5, 30.5, 31.5, 32.7, 33.7,
                                        34.2, 34.7, 35.5, 36.5, 37.5, 38.5, 39.2, 39.7, 40.5, 42.5]]
+DEFLICKER = [(beat(41), beat(44) + TAIL)]   # cảnh bụi cuối: phim gốc chớp sáng/tối từng khung (60↔95) → làm đều
 CAM = "frame"                       # mỗi cảnh một khung máy đứng yên (cảnh như gốc xen cảnh quay gần), không zoom trong cảnh
 REUSE_TH = 0.3
 STYLE_OPTS = {"flat": "comic", "ink_thick": 7, "edge_w": 4, "edge_min": 200,
