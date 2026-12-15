@@ -117,7 +117,11 @@ LaMa `/root/models/lama_fp32.onnx` (huggingface Carve/LaMa-ONNX), ESRGAN `/root/
 - **Tốc độ cảnh:** mỗi cảnh chạy **đúng tốc độ thật** (độ dài nguồn = độ dài ô, dùng hàm `_rt`); tránh kéo chậm lẻ 1,2–1,5 lần
   (nhịp khung không đều → giật). Muốn quay chậm thì đúng 2 lần.
 - **Nét viền đậm:** `STYLE_OPTS = {"ink_thick": 9, "ink_th": 26}`.
-- **Máy quay mượt:** `CAM = "smooth"` (đẩy vào + lia ngang êm, không giật zoom lúc cắt), `REUSE_TH = 0.3`.
+- **Máy quay (từ sau video #4): `CAM = "frame"`** — KHÔNG zoom/lia từ từ trong cảnh. Mỗi cảnh một khung đứng yên đặt sẵn từ đầu cảnh:
+  cảnh "wide" giữ như bản gốc, cảnh "close" (×1.5–1.9) / "medium" (×1.25–1.4) quay gần hơn vào nhân vật (tách nền dò nhân vật;
+  nhân vật cao hơn khung thì giữ phần đầu), xen kẽ theo `FRAME_PATTERN = ["wide", "close", "wide", "medium"]`.
+  Chỉnh tay cảnh nào chưa đẹp: `FRAMING = [(beat(k), "wide"|"close"|"medium"|(z, tâm_x, tâm_y))]`. Xem lại kết quả dò ở `<OUT>_frame.json`
+  (xóa file này nếu đổi cảnh cắt). `REUSE_TH = 0.3`. (`CAM = "smooth"` cũ: chủ kênh không muốn nữa.)
 - Cảnh gốc tự nhấp nháy sáng → `DEFLICKER = [(giây_đầu, giây_cuối)]`.
 
 ### Kiểu chuẩn hiện tại: truyện màu rõ như phim gốc + CHẤM BI RÕ (đặc trưng kênh) + nét viền đen (từ video #4 bản 10)

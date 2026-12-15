@@ -227,6 +227,58 @@ def main():
             json.dump({str(k): v for k, v in track.items()}, open(tf, "w"))
             del ses
 
+    # ── CAM = "frame": mỗi cảnh một khung máy ĐỨNG YÊN đặt sẵn từ đầu cảnh (không zoom/lia trong cảnh) ──
+    # cảnh "wide" giữ như bản gốc, "close"/"medium" quay gần hơn vào nhân vật (dò bằng tách nền), xen kẽ theo FRAME_PATTERN.
+    # Chỉnh tay: FRAMING = [(giây bắt đầu cảnh, "wide"|"close"|"medium"|(z, tâm_x 0..1, tâm_y 0..1))]
+    framing = {}
+    if getattr(C, "CAM", None) == "frame" and not FULL:
+        import json
+        ff = C.OUT.replace(".mp4", "_frame.json")
+        info = {}
+        if os.path.exists(ff):
+            info = {float(k): v for k, v in json.load(open(ff)).items()}
+        else:
+            from rembg import new_session, remove
+            ses = new_session(getattr(C, "TRACK_MODEL", "birefnet-general-lite"))
+            for a, b, _ in TL:
+                if b <= T0 or a >= T1: continue
+                aa, bb = max(a, T0), min(b, T1)
+                boxes, foc = [], []
+                for tt in np.linspace(aa + 0.02, bb - 0.03, 4):
+                    f = src_frame(int(round(src_time(tt)[0] * SFPS)))
+                    sm = cv2.resize(f, (f.shape[1] // 2, f.shape[0] // 2), interpolation=cv2.INTER_AREA)
+                    al = np.array(remove(Image.fromarray(sm[..., ::-1]), session=ses, only_mask=True)).astype(np.float32) / 255
+                    if not (0.01 < al.mean() < 0.6): continue
+                    m = al > 0.5; hh, ww = m.shape
+                    cols = np.where(m.sum(0) > 0.02 * hh)[0]; rows = np.where(m.sum(1) > 0.02 * ww)[0]
+                    if len(cols) < 3 or len(rows) < 3: continue
+                    boxes.append([cols[0] / ww, rows[0] / hh, (cols[-1] + 1) / ww, (rows[-1] + 1) / hh])
+                    g = cv2.cvtColor(sm, cv2.COLOR_BGR2GRAY)          # trọng tâm chi tiết (mặt, đầu: nét dày đặc) trong vùng nhân vật
+                    ink = (cv2.morphologyEx(g, cv2.MORPH_BLACKHAT, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))) > 25).astype(np.float32)
+                    w_ = al ** 2 * (0.3 + cv2.GaussianBlur(ink, (0, 0), 10) / (cv2.GaussianBlur(ink, (0, 0), 10).max() + 1e-6))
+                    foc.append([float((w_.sum(0) * np.arange(ww)).sum() / w_.sum() / ww), float((w_.sum(1) * np.arange(hh)).sum() / w_.sum() / hh)])
+                if len(boxes) >= 2:
+                    bx = np.array(boxes); info[round(a, 3)] = {"box": [bx[:, 0].min(), bx[:, 1].min(), bx[:, 2].max(), bx[:, 3].max()],
+                                                               "foc": np.mean(foc, 0).tolist()}
+            json.dump({str(k): v for k, v in info.items()}, open(ff, "w"))
+            del ses
+        pat = getattr(C, "FRAME_PATTERN", ["wide", "close", "wide", "medium"])
+        manual = {round(k, 3): v for k, v in getattr(C, "FRAMING", [])}
+        shots = [a for a, b, _ in TL if not (b <= T0 or a >= T1)]
+        for i, a in enumerate(shots):
+            kind = manual.get(round(a, 3), pat[i % len(pat)])
+            if isinstance(kind, (list, tuple)): framing[round(a, 3)] = tuple(kind); continue
+            d = info.get(round(a, 3))
+            if kind == "wide" or d is None: framing[round(a, 3)] = (1.0, 0.5, 0.5); continue
+            x0b, y0b, x1b, y1b = d["box"]; fx, fy = d["foc"]
+            fit = 1 / (1.12 * max(x1b - x0b, y1b - y0b, 1e-3))      # phóng tối đa mà nhân vật vẫn nằm trọn trong khung
+            z = float(np.clip(fit, 1.5, getattr(C, "ZOOM_MAX", 1.9))) if kind == "close" else float(np.clip(fit, 1.25, 1.4))
+            hw = 0.5 / z
+            cx = float(np.clip(fx, x1b - hw, x0b + hw)) if x1b - x0b <= 2 * hw else fx   # trọn nhân vật thì canh giữa nhân vật, không thì canh vào chi tiết
+            cy = float(np.clip(fy, y1b - hw, y0b + hw)) if y1b - y0b <= 2 * hw else y0b + hw - 0.02   # nhân vật cao hơn khung → giữ phần đầu
+            framing[round(a, 3)] = (z, float(np.clip(cx, hw, 1 - hw)), float(np.clip(cy, hw, 1 - hw)))
+        for a in shots: print("khung máy cảnh", round(a, 2), np.round(framing[round(a, 3)], 2).tolist(), flush=True)
+
     def focus_at(t, a):
         for fb, fv in getattr(C, "FOCUS", []):                 # chỉnh tay (nếu có) ghi đè tự động
             if abs(a - fb) < 1e-3:
@@ -285,6 +337,9 @@ def main():
             u = up_of(int(round(ts * SFPS)))
             uh, uw = u.shape[:2]
             cw, ch = uw / z, uh / z; cx, cy = uw / 2 + panx * (uw - uw / z), uh / 2
+            if getattr(C, "CAM", None) == "frame":             # khung đứng yên cả cảnh
+                z, fx, fy = framing.get(round(a, 3), (1.0, 0.5, 0.5))
+                cw, ch = uw / z, uh / z; cx, cy = fx * uw, fy * uh
         crop = cv2.getRectSubPix(u, (int(cw), int(ch)), (cx, cy))
         # DEFLICKER = [(giây_đầu, giây_cuối), ...] (thời gian video): cảnh gốc tự nhấp nháy độ sáng từng khung (ánh sáng dập dồn)
         # → kéo độ sáng trung bình về đường trung bình trượt trước khi tô; bộ lọc tô bậc sẽ không khuếch đại thành giật hình
