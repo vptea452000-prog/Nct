@@ -2,7 +2,8 @@
 Anime vẽ 1 hình giữ 2–3 khung → chuyển động nhảy bậc. Ở đây bỏ các khung lặp, rồi vẽ khung trung gian rải đều thời gian
 giữa hai hình vẽ liên tiếp. KHÔNG nội suy qua điểm cắt cảnh hay qua cú chuyển động quá nhanh/chớp sáng (dễ méo hình):
 chỗ đó giữ nguyên khung gốc. Hình đứng yên lâu thì chỉ chuyển ở MAXG khung cuối (không trôi chậm cả đoạn).
-  python3 tools/smooth_fps.py vao.mp4 ra.mp4 [--start giây] [--end giây]
+Video QUAY CHẬM 2–4 lần (mỗi hình vẽ giữ 4–12 khung): dùng --maxg 12 để vẽ thêm trọn khoảng giữa hai hình → chậm mà mượt.
+  python3 tools/smooth_fps.py vao.mp4 ra.mp4 [--maxg 12] [--start giây] [--end giây]
 Mô hình: /root/models/rife/rife49.onnx (huggingface yuvraj108c/rife-onnx, rife49_ensemble_True_scale_1_sim.onnx)."""
 import argparse, subprocess
 import cv2, numpy as np, onnxruntime as ort
@@ -24,6 +25,7 @@ def main():
     ap = argparse.ArgumentParser(); ap.add_argument("src"); ap.add_argument("out")
     ap.add_argument("--start", type=float, default=0); ap.add_argument("--end", type=float, default=1e9)
     ap.add_argument("--model", default="/root/models/rife/rife49.onnx")
+    ap.add_argument("--maxg", type=int, default=MAXG, help="số khung tối đa trước hình kế tiếp được nội suy")
     a = ap.parse_args()
     cap = cv2.VideoCapture(a.src); fps = cap.get(cv2.CAP_PROP_FPS); n = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
     i0, i1 = int(round(a.start * fps)), min(n, int(round(a.end * fps)))
@@ -62,7 +64,7 @@ def main():
 
     def emit(ka, fa, kb, fb, upto):              # khung ra cho vị trí x ∈ [ka, upto) bước 0,5
         nonlocal made
-        st = max(ka, kb - MAXG) if fb is not None else None
+        st = max(ka, kb - a.maxg) if fb is not None else None
         for x2 in range(2 * ka, 2 * upto):
             x = x2 / 2
             if fb is None or cut_after.get(ka) or x <= st:
