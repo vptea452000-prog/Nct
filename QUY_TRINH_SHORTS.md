@@ -105,10 +105,14 @@ KHÔNG tràn khung dọc (chủ kênh chê mất chi tiết 2 bên). Chữ font 
 6. **Xem thử:** `python3 tools/manga_video.py shorts/comic_<tên>.py preview` (~2 phút) → xem `<OUT>_preview.jpg`; cảnh nào gần như đen/trống thì thay.
 7. **Dựng:** `python3 tools/manga_video.py shorts/comic_<tên>.py` (ESRGAN nửa độ phân giải, ~10–15 phút cho 22 s).
 8. **Kiểm tra bằng máy:** điểm cắt so với phách (≤0,05 s), khung lạc / hai lần nhảy hình cách ≤3 khung = 0 (trừ hiệu ứng có sẵn trong phim, ghi rõ khi gửi), nhạc lệch 0 ms (tương quan âm thanh).
-9. **Gửi** video + 3 tiêu đề, mô tả (ghi nguồn phim), hashtag.
+9. **Làm mượt 60 khung/giây** (từ video #5, chủ kênh đã duyệt): `python3 tools/smooth_fps.py <OUT> <OUT_60fps>` (RIFE 4.9,
+   ~45–60 phút): bỏ khung lặp của anime, chèn khung trung gian giữa hai hình vẽ; không chèn qua điểm cắt, chớp sáng, chuyển động
+   quá nhanh. Kiểm tra lại bản 60 khung/giây (nhạc lệch 0, số khung = 2 lần, soi vài khung chèn: chấm bi/nét viền còn sắc).
+10. **Gửi** bản 60 khung/giây + 3 tiêu đề, mô tả (ghi nguồn phim), hashtag.
 
 **Môi trường mới (container bị làm mới):** `pip install opencv-python-headless librosa soundfile "rembg[cpu]"`;
-LaMa `/root/models/lama_fp32.onnx` (huggingface Carve/LaMa-ONNX), ESRGAN `/root/models/esrgan/model.onnx` + `model.data` (huggingface TheGuy444/Real-ESRGAN-ONNX, thư mục `onnx/`).
+LaMa `/root/models/lama_fp32.onnx` (huggingface Carve/LaMa-ONNX), RIFE `/root/models/rife/rife49.onnx`
+(huggingface yuvraj108c/rife-onnx, `rife49_ensemble_True_scale_1_sim.onnx`), ESRGAN `/root/models/esrgan/model.onnx` + `model.data` (huggingface TheGuy444/Real-ESRGAN-ONNX, thư mục `onnx/`).
 **Bản quyền:** đã báo chủ kênh rủi ro claim; không lật hình / không làm theo hướng né nhận diện.
 
 ### Bổ sung sau góp ý video #4 (áp dụng cho các video sau)
