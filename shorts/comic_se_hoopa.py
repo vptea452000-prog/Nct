@@ -48,6 +48,7 @@ FRAMING = [(beat(0), "wide"), (beat(11), "wide"), (beat(22), "wide"), (beat(24),
            (beat(32), "medium"), (beat(36), "wide"), (beat(37.75), "wide")]
 REUSE_TH = 0.3
 STYLE_OPTS = {"flat": "comic", "ink_thick": 7, "edge_w": 4, "edge_min": 200, "ink_min": 70,
+              "dot_subject": ("isnet-anime", "u2netp"), "ink_min_subj": 45,   # nhân vật: không chấm bi, giữ đủ viền
               "auto_exp": 0.40, "exp_max": 2.0, "chroma_up": 0.15,
               "comic_opts": {"gamma": 0.9, "poster": 0.0, "smooth": 1, "sigma": 25,
                              "sat": 1.12, "paper": 0, "offset": 0,

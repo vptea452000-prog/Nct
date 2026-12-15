@@ -21,6 +21,30 @@ def screen(h, w, period, angle=45):
     return _SCR[k]
 
 
+_SEG, _SEG_CACHE = {}, {}
+
+
+def subject_mask(img, models=("isnet-anime", "u2netp")):
+    """vùng nhân vật (0..1, cỡ img): lấy max mặt nạ tách nền của vài mô hình (isnet-anime bắt người/nhân vật anime rõ,
+    u2netp bắt cả Pokémon nhỏ ở xa); nhớ đệm theo ảnh thu nhỏ → khung giữ (anime vẽ 2–3 khung/ảnh) không tính lại."""
+    from rembg import new_session, remove
+    from PIL import Image
+    h, w = img.shape[:2]
+    key = cv2.resize(img, (40, 30), interpolation=cv2.INTER_AREA).tobytes()
+    if key in _SEG_CACHE: return _SEG_CACHE[key]
+    sm = cv2.resize(img, (640, max(2, int(round(640 * h / w)))), interpolation=cv2.INTER_AREA)
+    m = np.zeros(sm.shape[:2], np.float32)
+    for name in models:
+        if name not in _SEG: _SEG[name] = new_session(name)
+        al = np.array(remove(Image.fromarray(sm[..., ::-1]), session=_SEG[name], only_mask=True)).astype(np.float32) / 255
+        m = np.maximum(m, np.clip((al - 0.25) / 0.35, 0, 1))
+    m = cv2.dilate(m, np.ones((7, 7), np.uint8))                       # phủ cả viền nhân vật
+    m = cv2.resize(cv2.GaussianBlur(m, (0, 0), 3), (w, h), interpolation=cv2.INTER_LINEAR)
+    if len(_SEG_CACHE) > 64: _SEG_CACHE.pop(next(iter(_SEG_CACHE)))
+    _SEG_CACHE[key] = m
+    return m
+
+
 def ink_lines(up, w, h, th=30, thick=5, solid=False, min_area=0):
     """nét vẽ tối sẵn có của anime → nét mực gọn, dày (0..1 ở cỡ ra).
     min_area: bỏ các mẩu mực ngắn hơn (chiều dài lớn nhất, px ở ảnh làm nét) — vân đá, tia năng lượng li ti
@@ -46,7 +70,7 @@ def _sat(img, s):
 
 
 def comic(up, size, levels=5, dot=7, offset=3, ink_thick=5, ink_th=30, ink=True, dot_k=0.55, gamma=1.0,
-          poster=0.55, smooth=2, sigma=60, sat=1.35, paper=3.0, dot_lo=0.0, dot_hi=0.55, dot_keep=False, dot_soft=0.5, dot_L=0.62, dot_ramp=0.5):
+          poster=0.55, smooth=2, sigma=60, sat=1.35, paper=3.0, dot_lo=0.0, dot_hi=0.55, dot_keep=False, dot_soft=0.5, dot_L=0.62, dot_ramp=0.5, nodot=None):
     """poster: mức gom độ sáng thành bậc (0 = giữ chuyển màu mịn của phim); smooth/sigma: làm mịn giữ biên (ít → giữ chi tiết);
     sat: độ tươi; paper: nhiễu giấy. Bản "nhẹ tay" dễ nhìn: poster=0, smooth=1, sigma=25, sat=1.12, paper=0.
     Chấm bi: dot = khoảng cách chấm (px ở cỡ ra; ≥10 mới còn thấy sau khi YouTube nén), dot_lo/dot_hi = độ phủ chấm ở vùng
@@ -63,6 +87,7 @@ def comic(up, size, levels=5, dot=7, offset=3, ink_thick=5, ink_th=30, ink=True,
     col = _sat(cv2.cvtColor(lab.astype(np.uint8), cv2.COLOR_LAB2BGR), sat).astype(np.float32)
     # chấm bi (Ben-Day) ở vùng tối/trung bình: nhân tối
     cov = np.clip(dot_lo + (dot_L - L) / dot_ramp, dot_lo, dot_hi) * (L < 0.94) * (L > 0.06)
+    if nodot is not None: cov = cov * (1 - nodot)                       # nodot: vùng nhân vật / nhiều nét → không chấm bi
     dots = (screen(h, w, dot) < cov).astype(np.float32)
     if dot_soft: dots = cv2.GaussianBlur(dots, (0, 0), dot_soft)
     if dot_keep:                                                         # nền giữa chấm sáng lên đúng bằng phần chấm làm tối
@@ -151,8 +176,11 @@ class Cel:
     màu không nhảy giữa các khung) → mảng màu phẳng; giữ một chút sáng tối gốc (shade) cho khỏi bẹt; nét mực đậm."""
     def __init__(self, size, k=18, shade=0.2, sat=1.35, ink_thick=9, ink_th=24, smooth=3,
                  outline=True, edge_de=48, edge_w=5, edge_min=80, simplify=1, flat="clean", comic_opts=None,
-                 auto_exp=None, exp_max=2.4, black_lift=0.0, chroma_up=0.3, ink_min=0):
-        self.ink_min = ink_min    # bỏ mẩu mực ngắn hơn ink_min px (ảnh làm nét)
+                 auto_exp=None, exp_max=2.4, black_lift=0.0, chroma_up=0.3, ink_min=0, dot_subject=None, dot_detail=0.0, ink_min_subj=30):
+        self.ink_min = ink_min    # bỏ mẩu mực ngắn hơn ink_min px (ảnh làm nét) — trừ trong vùng nhân vật (giữ đủ viền)
+        self.dot_subject = dot_subject   # mô hình tách nhân vật → nhân vật không bị chấm bi, giữ mọi nét viền
+        self.dot_detail = dot_detail     # >0: vùng dày nét vẽ (nhân vật nhỏ ở xa, mặt) cũng không chấm bi
+        self.ink_min_subj = ink_min_subj # trong vùng nhân vật vẫn bỏ hạt mực rất nhỏ (tia năng lượng bị nhận nhầm là nhân vật)
         self.size, self.k, self.shade, self.sat = size, k, shade, sat
         self.ink_thick, self.ink_th, self.smooth = ink_thick, ink_th, smooth
         self.outline, self.edge_de, self.edge_w, self.edge_min, self.simplify = outline, edge_de, edge_w, edge_min, simplify
@@ -193,8 +221,15 @@ class Cel:
         for _ in range(self.simplify): q = cv2.medianBlur(q, 7)       # gộp mảng vụn → mảng lớn, liền
         qe = q.copy(); q = q.astype(np.float32)
         q[..., 0] = ((1 - self.shade) * q[..., 0] + self.shade * lab[..., 0]) * 1.04 + 6     # sáng tươi như kiểu comic
+        subj = subject_mask(img, self.dot_subject) if self.dot_subject else None
+        ink_all = ink_lines(up, w, h, th=self.ink_th, thick=self.ink_thick)
         if self.flat == "comic":                             # tô màu kiểu truyện chấm bi (comic) + nét/viền đen dày của Cel
-            col = comic(up, (w, h), ink=False, **self.comic_opts).astype(np.float32)
+            nodot = subj
+            if self.dot_detail:                              # mật độ nét vẽ: nhân vật nhiều nét, mảng tối của nền phẳng
+                dens = cv2.GaussianBlur(ink_all, (0, 0), 9)
+                det = np.clip((dens - 0.05) / 0.10, 0, 1) * self.dot_detail
+                nodot = det if nodot is None else np.maximum(nodot, det)
+            col = comic(up, (w, h), ink=False, nodot=nodot, **self.comic_opts).astype(np.float32)
         elif self.flat == "clean":                             # màu gốc của phim (vốn đã tô phẳng), khử nhiễu nén giữ biên
             full = cv2.bilateralFilter(cv2.bilateralFilter(img, 7, 28, 5), 7, 28, 5)
             fl = cv2.cvtColor(full, cv2.COLOR_BGR2LAB).astype(np.float32)
@@ -204,8 +239,14 @@ class Cel:
             col = cv2.cvtColor(np.clip(q, 0, 255).astype(np.uint8), cv2.COLOR_LAB2BGR)
             col = cv2.resize(col, (w, h), interpolation=cv2.INTER_LINEAR)
         if self.flat != "comic": col = _sat(col, self.sat).astype(np.float32)
-        ink = ink_lines(up, w, h, th=self.ink_th, thick=self.ink_thick, min_area=self.ink_min)
-        if self.outline: ink = np.maximum(ink, self._edges(qe, w, h))
+        ink = ink_lines(up, w, h, th=self.ink_th, thick=self.ink_thick, min_area=self.ink_min) if self.ink_min else ink_all
+        if subj is not None and self.ink_min:                # nhân vật: giữ cả nét ngắn (viền nhân vật nhỏ ở xa)
+            ink_s = ink_lines(up, w, h, th=self.ink_th, thick=self.ink_thick, min_area=self.ink_min_subj) if self.ink_min_subj else ink_all
+            ink = ink * (1 - subj) + ink_s * subj
+        if self.outline:
+            e = self._edges(qe, w, h)
+            if subj is not None: e = e * (1 - subj) + self._edges(qe, w, h, min_area=25) * subj   # nhân vật nhỏ: giữ viền ngắn
+            ink = np.maximum(ink, e)
         ink = ink[..., None]
         return np.clip(col * (1 - ink) + 8 * ink, 0, 255).astype(np.uint8)
 
@@ -232,7 +273,7 @@ class Cel:
             lab[..., c] = np.clip((lab[..., c].astype(np.float32) - 128) * cu + 128, 0, 255).astype(np.uint8)
         return cv2.cvtColor(lab, cv2.COLOR_LAB2BGR)
 
-    def _edges(self, q, w, h):
+    def _edges(self, q, w, h, min_area=None):
         """nét viền đen ở ranh giới giữa các MẢNG MÀU PHẲNG có màu khác hẳn nhau (ΔE > edge_de): dải chuyển màu nhẹ (trời,
         cực quang) không bị viền; mảng vụn đã được gộp trước nên vùng nhiều chi tiết không rối; bỏ mẩu nét ngắn;
         nét dày đều edge_w px, đen đặc, mép khử răng cưa."""
@@ -242,7 +283,7 @@ class Cel:
         d[:, 1:] = np.maximum(d[:, 1:], dx); d[1:] = np.maximum(d[1:], dy)
         e = (d > self.edge_de).astype(np.uint8) * 255
         n, lab_, st, _ = cv2.connectedComponentsWithStats(e, connectivity=8)
-        keep = np.zeros(n, np.uint8); keep[1:] = (st[1:, cv2.CC_STAT_AREA] >= self.edge_min) * 255
+        keep = np.zeros(n, np.uint8); keep[1:] = (st[1:, cv2.CC_STAT_AREA] >= (self.edge_min if min_area is None else min_area)) * 255
         e = keep[lab_]
         e = cv2.resize(e, (w, h), interpolation=cv2.INTER_LINEAR)
         e = cv2.dilate((e > 60).astype(np.uint8) * 255, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (self.edge_w, self.edge_w)))

@@ -133,10 +133,13 @@ LaMa `/root/models/lama_fp32.onnx` (huggingface Carve/LaMa-ONNX), RIFE `/root/mo
 - Cảnh gốc tự nhấp nháy sáng → `DEFLICKER = [(giây_đầu, giây_cuối)]`.
 
 ### Kiểu chuẩn hiện tại: truyện màu rõ như phim gốc + CHẤM BI RÕ (đặc trưng kênh) + nét viền đen (từ video #4 bản 10)
-- `STYLE = "cel"`, `STYLE_OPTS = {"flat": "comic", "ink_thick": 7, "edge_w": 4, "edge_min": 200, "ink_min": 70, "auto_exp": 0.40,
+- `STYLE = "cel"`, `STYLE_OPTS = {"flat": "comic", "ink_thick": 7, "edge_w": 4, "edge_min": 200, "ink_min": 70, "dot_subject": ("isnet-anime", "u2netp"), "ink_min_subj": 45, "auto_exp": 0.40,
   "exp_max": 2.0, "chroma_up": 0.15, "comic_opts": {"gamma": 0.9, "poster": 0.0, "smooth": 1, "sigma": 25, "sat": 1.12,
   "paper": 0, "offset": 0, "dot": 12, "dot_k": 0.5, "dot_lo": 0.0, "dot_hi": 0.42, "dot_keep": True, "dot_soft": 0.6,
   "dot_L": 0.45, "dot_ramp": 0.3}}`
+- **Nhân vật KHÔNG chấm bi** (góp ý video #6: "nhân vật ở xa không đường viền mà còn chấm bi thì hết nhìn"): `dot_subject`
+  tách nhân vật từng khung (isnet-anime bắt người/nhân vật anime, u2netp bắt Pokémon nhỏ ở xa; ~1 s/khung, nhớ đệm khung giữ) →
+  trong vùng nhân vật không chấm bi và giữ cả nét viền ngắn (chỉ bỏ hạt < `ink_min_subj` 45 px); chấm bi chỉ ở mảng tối của NỀN.
 - `ink_min` 70 (từ video #6): bỏ mẩu mực ngắn < 70 px → vân đá, tia năng lượng không còn lấm tấm hạt đen; viền nhân vật giữ nguyên.
 - **Chấm bi là đặc trưng kênh, phải nhìn thấy rõ trên điện thoại:** khoảng cách chấm 12 px (7 px bị YouTube nén mất),
   **chấm chỉ ở mảng tối** (độ sáng < `dot_L` 0.45; vùng có ánh sáng để sạch, `dot_lo = 0`), độ phủ tối đa 0.42 (cao hơn → dính thành ô bàn cờ), `dot_keep` bù sáng nền giữa chấm
