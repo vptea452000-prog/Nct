@@ -109,6 +109,17 @@ rồi gửi **video câm** để chủ kênh tự ghép nhạc. Bỏ hết bư�
 - Kiểm tra: số khung, khung lạc = 0, điểm cắt rơi đúng ranh giới cảnh, không có rãnh âm thanh.
 - Gửi: video câm + **danh sách mốc giây các điểm cắt và cao trào** (để chủ kênh đặt nhịp/drop của nhạc vào đúng chỗ) + 3 tiêu đề,
   mô tả (ghi nguồn phim), hashtag.
+
+### 🔔 Video gốc ĐÃ có nhạc + lyrics + thoại (từ video #7): xóa nhạc, giữ thoại, viết lại lyrics kiểu kênh
+- **Tách giọng:** `pip install audio-separator audioread` → `audio-separator src.wav -m UVR-MDX-NET-Voc_FT.onnx --output_dir sep
+  --model_file_dir /root/models/uvr` (~40 s cho 46 s; tải model từ GitHub) → dùng file `(Vocals)` làm `MUSIC` (`MUSIC_OFFSET = 0`).
+  Kiểm tra lời bằng `faster-whisper` (model small, tiếng Anh, word_timestamps) → mốc giây từng câu thoại.
+- **Xóa chữ cũ:** `pip install rapidocr-onnxruntime` → `tools/remove_lyrics.py ocr` rồi `clean` (đọc chữ từng khung, lấy hình thật
+  từ khung lân cận, còn sót mới vá LaMa) → `SRC = clean.mp4`, `SRC_FPS = 30`. Thử vài khung trước (`clean 0.5,20.3`) xem quầng sáng
+  của chữ đã hết chưa (PAD 60). Chữ đè mặt nhân vật suốt cả cảnh → chỉ vá gần đúng, báo chủ kênh.
+- **Giữ nguyên mạch phim gốc** khi thoại chạy liền (cắt lại sẽ đứt câu). Lyrics viết lại = lời thoại bằng Bangers ở dải trên
+  (hàm `L()` trong `shorts/comic_se_ash_legends.py`: dòng 1 hiện khi bắt đầu nói, dòng 2 hiện theo lời), lời dẫn màu vàng,
+  câu kết là câu hỏi kéo bình luận. Mẫu: `shorts/se_ash_legends.py` + `shorts/comic_se_ash_legends.py`.
 Nhận diện kênh: `assets/brand/supereffective/` (`tools/brand_pixel.py`). Ảnh tĩnh kiểu pixel: `tools/pixel_still.py`.
 
 **Kiểu hình:** truyện tranh màu (comic, `STYLE = "comic"`), **hình đủ bề ngang nằm giữa khung dọc**, trên dưới là **cảnh mờ**
