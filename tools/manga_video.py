@@ -391,6 +391,8 @@ def main():
         p.stdin.write(frame(T0 + f / FPS).tobytes())
         if f % 30 == 0: print("khung", f, "/", n, flush=True)
     p.stdin.close(); p.wait()
+    if not getattr(C, "MUSIC", None):    # chủ kênh tự ghép nhạc → xuất video câm (không có rãnh âm thanh)
+        os.replace(silent, C.OUT); print("ra:", C.OUT); return
     mo = getattr(B, "MUSIC_OFFSET", 0.0)
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", silent, "-ss", f"{T0 + mo:.3f}", "-t", f"{T1 - T0:.3f}", "-i", C.MUSIC,
                     "-filter_complex", f"[1:a]afade=t=in:d=0.04,afade=t=out:st={T1 - T0 - C.TAIL:.3f}:d={C.TAIL:.3f}[a]",

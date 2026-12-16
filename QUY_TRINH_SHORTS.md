@@ -95,6 +95,20 @@ Mẫu cấu hình: `shorts/pb_legendary_team.py` · bộ nhận diện: `brand/p
 Tóm tắt bắt buộc: 30 khung/giây, tốc độ thật (không quay chậm, không RIFE); ít cắt, cắt trên phách mạnh; không bỏ cảnh hay;
 khung máy đứng yên đặt sẵn (không zoom từ từ); chấm bi nhỏ chỉ ở mảng tối của NỀN; nhân vật sạch, giữ viền; nét như gốc.
 Công cụ: `tools/manga_video.py` · chữ ký "@RayquazaMG" mờ ở đáy.
+
+### 🔔 TỪ VIDEO #7: CHỈ CÓ VIDEO GỐC, KHÔNG CÓ NHẠC (chủ kênh tự ghép nhạc)
+Chủ kênh chỉ gửi video gốc. Mình edit theo phong cách kênh (kiểu hình như mẫu Hoopa), **diễn biến dễ hiểu, không chuyển cảnh liên tục**,
+rồi gửi **video câm** để chủ kênh tự ghép nhạc. Bỏ hết bước dò nhạc / lưới phách / MUSIC_OFFSET / kiểm tra lệch nhạc.
+- Cấu hình cắt: `MUSIC = None` trong file kiểu hình (→ `tools/manga_video.py` xuất video không có rãnh âm thanh); thời gian tính bằng
+  **giây**, không theo phách: `CUTS = [(giây_video, (giây_gốc_đầu, giây_gốc_cuối))]`, `NO_STRETCH = True`, `END`, `TAIL` (mờ dần cuối).
+- **Kể chuyện:** giữ đúng thứ tự diễn biến của phim gốc (nguyên nhân → hành động → kết quả), mỗi đoạn giữ đủ dài để người xem hiểu
+  chuyện gì xảy ra (thường ≥ 3–4 s, để phim chạy liền cả mạch). Chỉ cắt để bỏ đoạn thừa/rối (chớp nhanh, khung chuyển 1–2 khung,
+  meme/logo/chữ của kênh đăng gốc, đoạn lặp) và cắt đúng **ranh giới cảnh tự nhiên** (chênh lệch khung), không cắt giữa động tác.
+  Không bỏ cảnh hay. Không quay chậm, không vẽ thêm khung, 30 khung/giây.
+- Chữ (TEXT) đặt theo giây, khớp từng mạch truyện: tiêu đề mở đầu → bình luận theo diễn biến → câu hỏi kéo bình luận ở cuối.
+- Kiểm tra: số khung, khung lạc = 0, điểm cắt rơi đúng ranh giới cảnh, không có rãnh âm thanh.
+- Gửi: video câm + **danh sách mốc giây các điểm cắt và cao trào** (để chủ kênh đặt nhịp/drop của nhạc vào đúng chỗ) + 3 tiêu đề,
+  mô tả (ghi nguồn phim), hashtag.
 Nhận diện kênh: `assets/brand/supereffective/` (`tools/brand_pixel.py`). Ảnh tĩnh kiểu pixel: `tools/pixel_still.py`.
 
 **Kiểu hình:** truyện tranh màu (comic, `STYLE = "comic"`), **hình đủ bề ngang nằm giữa khung dọc**, trên dưới là **cảnh mờ**
