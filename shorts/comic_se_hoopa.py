@@ -18,6 +18,8 @@ MARGIN = 0
 PANEL_CY = 960
 BG = "blur"
 ESRGAN = True
+ESRGAN_FULL = True                  # làm nét từ ảnh gốc đủ độ phân giải (nét hơn)
+SHARPEN = 0.6                       # làm sắc nhẹ sau khi tô
 STYLE = "cel"
 FULL = False
 CHANNEL = "@RayquazaMG"
@@ -52,5 +54,5 @@ STYLE_OPTS = {"flat": "comic", "ink_thick": 7, "edge_w": 4, "edge_min": 200, "in
               "auto_exp": 0.40, "exp_max": 2.0, "chroma_up": 0.15,
               "comic_opts": {"gamma": 0.9, "poster": 0.0, "smooth": 1, "sigma": 25,
                              "sat": 1.12, "paper": 0, "offset": 0,
-                             "dot": 12, "dot_k": 0.5, "dot_lo": 0.0, "dot_hi": 0.42, "dot_keep": True, "dot_soft": 0.6,
+                             "dot": 8, "dot_k": 0.5, "dot_lo": 0.0, "dot_hi": 0.42, "dot_keep": True, "dot_soft": 0.6,
                              "dot_L": 0.45, "dot_ramp": 0.3}}

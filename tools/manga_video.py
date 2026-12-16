@@ -163,7 +163,10 @@ def main():
             cache[n] = last[1]; return last[1]
         fh, fw = f.shape[:2]
         half = f if FULL else cv2.resize(f, (fw // 2, fh // 2), interpolation=cv2.INTER_AREA)   # tràn khung dọc: làm nét x4 cả khung gốc
-        u = sh.up4(half) if sh else cv2.resize(f, (fw * 2, fh * 2), interpolation=cv2.INTER_CUBIC)
+        if sh and getattr(C, "ESRGAN_FULL", False) and not FULL:   # làm nét từ ảnh gốc đủ độ phân giải rồi thu về x2 → nét, nhiều chi tiết hơn (chậm ~4 lần)
+            u = cv2.resize(sh.up4(f), (fw * 2, fh * 2), interpolation=cv2.INTER_AREA)
+        else:
+            u = sh.up4(half) if sh else cv2.resize(f, (fw * 2, fh * 2), interpolation=cv2.INTER_CUBIC)
         cache[n] = u; last = (small, u)
         if len(cache) > 48: cache.pop(next(iter(cache)))                # ảnh x4 cả khung ~17 MB → giữ ít cho đỡ RAM
         return u
@@ -349,6 +352,8 @@ def main():
             state["dfl_shot"] = a
             crop = np.clip(crop.astype(np.float32) * np.clip(state["dfl"] / mu, 0.75, 1.33), 0, 255).astype(crop.dtype)
         panel = mg(crop)
+        if getattr(C, "SHARPEN", 0):                       # làm sắc nhẹ sau khi tô (unsharp mask)
+            panel = cv2.addWeighted(panel, 1 + C.SHARPEN, cv2.GaussianBlur(panel, (0, 0), 1.2), -C.SHARPEN, 0)
         if FULL:
             can = panel
         elif getattr(C, "BG", None):                       # hình đủ bề ngang ở giữa, trên dưới là nền: "black" hoặc "blur" (chính cảnh đó phóng to, mờ, tối)
