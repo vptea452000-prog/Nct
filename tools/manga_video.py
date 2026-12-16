@@ -384,13 +384,21 @@ def main():
         big = frame(T0 + C.PREVIEW[len(C.PREVIEW) // 2]); cv2.imwrite(C.OUT.replace(".mp4", "_full.jpg"), big)
         print("preview xong"); return
     n = int(round((T1 - T0) * FPS)); silent = C.OUT.replace(".mp4", "_im.mp4")
-    p = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{OW}x{OH}", "-r", str(FPS),
-                          "-i", "-", "-c:v", "libx264", "-preset", "medium", "-crf", "17", "-tune", "animation", "-pix_fmt", "yuv420p", silent],
-                         stdin=subprocess.PIPE)
-    for f in range(n):
-        p.stdin.write(frame(T0 + f / FPS).tobytes())
-        if f % 30 == 0: print("khung", f, "/", n, flush=True)
-    p.stdin.close(); p.wait()
+    # dựng theo từng đoạn PART khung, mỗi đoạn một file riêng → máy khởi động lại thì chạy lại lệnh, đoạn đã xong được bỏ qua
+    PART = 150; pdir = C.OUT.replace(".mp4", "_parts"); os.makedirs(pdir, exist_ok=True); parts = []
+    for s0 in range(0, n, PART):
+        pf = os.path.join(pdir, f"part_{s0:05d}.mp4"); parts.append(pf)
+        if os.path.exists(pf): print("đã có đoạn", s0, flush=True); continue
+        tmp = pf.replace(".mp4", "_tmp.mp4")
+        p = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{OW}x{OH}", "-r", str(FPS),
+                              "-i", "-", "-c:v", "libx264", "-preset", "medium", "-crf", "17", "-tune", "animation", "-pix_fmt", "yuv420p", tmp],
+                             stdin=subprocess.PIPE)
+        for f in range(s0, min(n, s0 + PART)):
+            p.stdin.write(frame(T0 + f / FPS).tobytes())
+            if f % 30 == 0: print("khung", f, "/", n, flush=True)
+        p.stdin.close(); p.wait(); os.replace(tmp, pf)
+    lst = os.path.join(pdir, "list.txt"); open(lst, "w").write("".join(f"file '{x}'\n" for x in parts))
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", lst, "-c", "copy", silent], check=True)
     if not getattr(C, "MUSIC", None):    # chủ kênh tự ghép nhạc → xuất video câm (không có rãnh âm thanh)
         os.replace(silent, C.OUT); print("ra:", C.OUT); return
     mo = getattr(B, "MUSIC_OFFSET", 0.0)
