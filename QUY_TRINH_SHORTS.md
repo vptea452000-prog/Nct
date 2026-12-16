@@ -87,8 +87,14 @@ Mẫu cấu hình: `shorts/pb_legendary_team.py` · bộ nhận diện: `brand/p
 - Rủi ro bản quyền đã báo chủ kênh (Content ID, claim, gậy) — không làm theo hướng cố tình né nhận diện.
 
 ---
-## ⭐ Kênh Super Effective! (đổi từ PixelBeat) — QUY TRÌNH CHUẨN (chủ kênh chốt 12/2026)
-Mẫu: `shorts/se_rayquaza_now_then.py` (cắt cảnh + nhạc) + `shorts/comic_se_rayquaza.py` (kiểu hình) · công cụ: `tools/manga_video.py` · bản chốt: `se1_comic_mid.mp4`.
+## ⭐ Kênh RayquazaMG (trước: Super Effective!, PixelBeat) — QUY TRÌNH CHUẨN (chủ kênh chốt 12/2026)
+**MẪU HIỆN HÀNH = video #6 Hoopa bản 3 (chủ kênh dặn "video sau làm theo workflow này"):**
+`shorts/se_hoopa.py` (cắt cảnh: `_go(k, giây_đầu)` + `NO_STRETCH = True`, 6 lần cắt / 26 s) +
+`shorts/comic_se_hoopa.py` (kiểu hình: `CAM = "frame"`, `ESRGAN_FULL = True`, `SHARPEN = 0.6`, `dot` 8,
+`dot_subject` nhân vật không chấm bi, `ink_min` 70 / `ink_min_subj` 45) — video mới: **chép 2 file này rồi sửa**.
+Tóm tắt bắt buộc: 30 khung/giây, tốc độ thật (không quay chậm, không RIFE); ít cắt, cắt trên phách mạnh; không bỏ cảnh hay;
+khung máy đứng yên đặt sẵn (không zoom từ từ); chấm bi nhỏ chỉ ở mảng tối của NỀN; nhân vật sạch, giữ viền; nét như gốc.
+Công cụ: `tools/manga_video.py` · chữ ký "@RayquazaMG" mờ ở đáy.
 Nhận diện kênh: `assets/brand/supereffective/` (`tools/brand_pixel.py`). Ảnh tĩnh kiểu pixel: `tools/pixel_still.py`.
 
 **Kiểu hình:** truyện tranh màu (comic, `STYLE = "comic"`), **hình đủ bề ngang nằm giữa khung dọc**, trên dưới là **cảnh mờ**
@@ -103,7 +109,7 @@ KHÔNG tràn khung dọc (chủ kênh chê mất chi tiết 2 bên). Chữ font 
    Cảnh vẽ 2 khung/lần chuyển động nhanh khi bị kéo chậm → `NOBLEND` (bản pixel) — bản comic không trộn khung nên không cần.
 5. **Viết cấu hình kiểu hình** (`shorts/comic_<tên>.py`): `BASE` trỏ tới cấu hình bước 4, `TEXT` (giọng thách thức kiểu meme, kết bằng câu hỏi kéo bình luận), `PREVIEW`.
 6. **Xem thử:** `python3 tools/manga_video.py shorts/comic_<tên>.py preview` (~2 phút) → xem `<OUT>_preview.jpg`; cảnh nào gần như đen/trống thì thay.
-7. **Dựng:** `python3 tools/manga_video.py shorts/comic_<tên>.py` (ESRGAN nửa độ phân giải, ~10–15 phút cho 22 s).
+7. **Dựng:** `python3 tools/manga_video.py shorts/comic_<tên>.py` (ESRGAN_FULL + tách nhân vật: ~1–1,5 giờ cho 26 s — chạy nền `setsid nohup … > render.log &`, chờ bằng vòng `until grep -q "^ra:" render.log`).
 8. **Kiểm tra bằng máy:** điểm cắt so với phách (≤0,05 s), khung lạc / hai lần nhảy hình cách ≤3 khung = 0 (trừ hiệu ứng có sẵn trong phim, ghi rõ khi gửi), nhạc lệch 0 ms (tương quan âm thanh).
 9. ~~Làm mượt 60 khung/giây~~ — **BỎ (sau video #6 chủ kênh dặn không vẽ thêm khung nữa); gửi đúng 30 khung/giây như phim.**
    (Công cụ cũ để tham khảo: `python3 tools/smooth_fps.py <OUT> <OUT_60fps>` (RIFE 4.9,
@@ -143,7 +149,7 @@ LaMa `/root/models/lama_fp32.onnx` (huggingface Carve/LaMa-ONNX), RIFE `/root/mo
   tách nhân vật từng khung (isnet-anime bắt người/nhân vật anime, u2netp bắt Pokémon nhỏ ở xa; ~1 s/khung, nhớ đệm khung giữ) →
   trong vùng nhân vật không chấm bi và giữ cả nét viền ngắn (chỉ bỏ hạt < `ink_min_subj` 45 px); chấm bi chỉ ở mảng tối của NỀN.
 - `ink_min` 70 (từ video #6): bỏ mẩu mực ngắn < 70 px → vân đá, tia năng lượng không còn lấm tấm hạt đen; viền nhân vật giữ nguyên.
-- **Chấm bi là đặc trưng kênh, phải nhìn thấy rõ trên điện thoại:** khoảng cách chấm 12 px (7 px bị YouTube nén mất),
+- **Chấm bi là đặc trưng kênh, phải nhìn thấy rõ trên điện thoại:** khoảng cách chấm **8 px** (từ video #6; 12 px chủ kênh thấy to quá, 7 px bị YouTube nén mất),
   **chấm chỉ ở mảng tối** (độ sáng < `dot_L` 0.45; vùng có ánh sáng để sạch, `dot_lo = 0`), độ phủ tối đa 0.42 (cao hơn → dính thành ô bàn cờ), `dot_keep` bù sáng nền giữa chấm
   nên độ sáng trung bình giữ nguyên. Kiểm tra: thu ảnh về rộng ~360 px vẫn thấy rõ chấm.
 - Nguyên tắc: **giữ chuyển màu và chi tiết của phim gốc** (không gom sáng thành bậc: `poster = 0`; khử nhiễu nhẹ 1 lần),
