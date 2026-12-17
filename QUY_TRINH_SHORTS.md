@@ -161,6 +161,10 @@ LaMa `/root/models/lama_fp32.onnx` (huggingface Carve/LaMa-ONNX), RIFE `/root/mo
   nhân vật cao hơn khung thì giữ phần đầu), xen kẽ theo `FRAME_PATTERN = ["wide", "close", "wide", "medium"]`.
   Chỉnh tay cảnh nào chưa đẹp: `FRAMING = [(beat(k), "wide"|"close"|"medium"|(z, tâm_x, tâm_y))]`. Xem lại kết quả dò ở `<OUT>_frame.json`
   (xóa file này nếu đổi cảnh cắt). `REUSE_TH = 0.3`. (`CAM = "smooth"` cũ: chủ kênh không muốn nữa.)
+- **Từ video #8: mỗi phân cảnh một khung máy khác nhau** (chủ kênh muốn video khác bản gốc hơn): KHÔNG để cả video "wide".
+  Liệt kê mốc giây đầu mỗi phân cảnh (chỗ phim gốc chuyển cảnh) vào `FRAMING`, xen kẽ "wide" / "close" / "medium"
+  (cảnh hành động rộng, nhiều nhân vật → "wide"; cảnh 1–2 nhân vật nói thoại → "close"/"medium"), khung vẫn đứng yên trong cảnh.
+  Không lật ngang hình (né nhận diện bản quyền — kênh không làm).
 - Cảnh gốc tự nhấp nháy sáng → `DEFLICKER = [(giây_đầu, giây_cuối)]`.
 
 ### Kiểu chuẩn hiện tại: truyện màu rõ như phim gốc + CHẤM BI RÕ (đặc trưng kênh) + nét viền đen (từ video #4 bản 10)
