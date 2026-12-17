@@ -165,6 +165,10 @@ LaMa `/root/models/lama_fp32.onnx` (huggingface Carve/LaMa-ONNX), RIFE `/root/mo
   Liệt kê mốc giây đầu mỗi phân cảnh (chỗ phim gốc chuyển cảnh) vào `FRAMING`, xen kẽ "wide" / "close" / "medium"
   (cảnh hành động rộng, nhiều nhân vật → "wide"; cảnh 1–2 nhân vật nói thoại → "close"/"medium"), khung vẫn đứng yên trong cảnh.
   Không lật ngang hình (né nhận diện bản quyền — kênh không làm).
+- **Từ video #8: tốc độ từng cảnh hơi khác nhau** — ghi thêm tốc độ vào cảnh trong `CUTS`: `(giây, (nguồn_đầu, nguồn_cuối), 1.15)`
+  (nhanh hơn) hoặc `0.9` (chậm hơn). Chỉ lệch nhẹ 0.85–1.2: KHÔNG thêm khung/RIFE (chủ kênh chê), chậm hơn 0.85 sẽ thấy giật.
+  Cảnh hành động/lướt nhanh → 1.1–1.2; cảnh đẹp/cao trào cần ngắm → 0.85–0.9; cảnh thoại → 1.0.
+  Video giữ tiếng thoại gốc (MUSIC = voc.flac theo dòng thời gian gốc) thì KHÔNG đổi tốc độ, không cắt — tiếng sẽ lệch hình.
 - Cảnh gốc tự nhấp nháy sáng → `DEFLICKER = [(giây_đầu, giây_cuối)]`.
 
 ### Kiểu chuẩn hiện tại: truyện màu rõ như phim gốc + CHẤM BI RÕ (đặc trưng kênh) + nét viền đen (từ video #4 bản 10)

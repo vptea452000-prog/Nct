@@ -89,9 +89,12 @@ class Manga:
 # ───────────────────────── dựng theo nhịp ─────────────────────────
 TL = []
 cuts = B.CUTS
-for i, (a, sh) in enumerate(cuts):
+SPD = {}                                               # tốc độ từng cảnh: CUTS có thể ghi (giây, (nguồn_đầu, nguồn_cuối), tốc_độ), vd 1.15 nhanh hơn, 0.9 chậm hơn
+for i, cut in enumerate(cuts):
+    a, sh = cut[0], cut[1]
     b = cuts[i + 1][0] if i + 1 < len(cuts) else B.END
     TL.append((a, b, sh))
+    if len(cut) > 2: SPD[a] = float(cut[2])
 T0, T1 = C.T0, C.T1                                    # khoảng thời gian (giây, theo video Shorts gốc) lấy làm bản thử
 
 
@@ -99,7 +102,8 @@ def src_time(t):
     for i, (a, b, sh) in enumerate(TL):
         if a <= t < b or (i == len(TL) - 1 and t >= a):
             s0, s1 = sh; span = s1 - s0; L = b - a
-            ts = s0 + (t - a) * span / L if L >= span * 0.95 and not getattr(B, "NO_STRETCH", False) else s0 + (t - a)   # NO_STRETCH: luôn đúng tốc độ thật, hết nguồn thì giữ khung cuối
+            if a in SPD: ts = s0 + (t - a) * SPD[a]           # tốc độ đặt tay cho cảnh này (không thêm khung, chỉ lặp/bỏ khung gốc)
+            else: ts = s0 + (t - a) * span / L if L >= span * 0.95 and not getattr(B, "NO_STRETCH", False) else s0 + (t - a)   # NO_STRETCH: luôn đúng tốc độ thật, hết nguồn thì giữ khung cuối
             return min(max(ts, s0 + 0.6 / SFPS), s1 - 1.6 / SFPS), a, b
     raise ValueError(t)
 
