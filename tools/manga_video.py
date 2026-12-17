@@ -398,12 +398,17 @@ def main():
             if f % 30 == 0: print("khung", f, "/", n, flush=True)
         p.stdin.close(); p.wait(); os.replace(tmp, pf)
     lst = os.path.join(pdir, "list.txt"); open(lst, "w").write("".join(f"file '{x}'\n" for x in parts))
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", lst, "-c", "copy", silent], check=True)
+    # ghép bằng cách giải mã rồi mã hóa lại (ghép -c copy làm rơi ~1 khung mỗi chỗ nối → lệch tiếng dần về cuối)
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", lst, "-c:v", "libx264", "-preset", "medium",
+                    "-crf", "17", "-tune", "animation", "-pix_fmt", "yuv420p", "-r", str(FPS), silent], check=True)
+    got = int(subprocess.run(["ffprobe", "-v", "error", "-count_packets", "-show_entries", "stream=nb_read_packets", "-of", "csv=p=0", silent],
+                             capture_output=True, text=True).stdout.strip())
+    assert got == n, f"ghép thiếu khung: {got} / {n}"
     if not getattr(C, "MUSIC", None):    # chủ kênh tự ghép nhạc → xuất video câm (không có rãnh âm thanh)
         os.replace(silent, C.OUT); print("ra:", C.OUT); return
     mo = getattr(B, "MUSIC_OFFSET", 0.0)
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", silent, "-ss", f"{T0 + mo:.3f}", "-t", f"{T1 - T0:.3f}", "-i", C.MUSIC,
-                    "-filter_complex", f"[1:a]afade=t=in:d=0.04,afade=t=out:st={T1 - T0 - C.TAIL:.3f}:d={C.TAIL:.3f}[a]",
+                    "-filter_complex", f"[1:a]afade=t=in:d=0.04,afade=t=out:st={T1 - T0 - C.TAIL:.3f}:d={C.TAIL:.3f},apad[a]",
                     "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", C.OUT], check=True)
     print("ra:", C.OUT)
 
