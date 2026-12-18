@@ -14,7 +14,7 @@ T0 = 0.0
 TAIL = 0.6
 T1 = _B["END"] + TAIL
 MARGIN = 0
-PANEL_CY = 960
+PANEL_CY = 1010                     # nguồn 4:5 → hình cao 1350, hạ xuống để dải chữ trên đủ chỗ
 BG = "blur"
 ESRGAN = True
 ESRGAN_FULL = False                 # nửa độ phân giải (chủ kênh chọn từ #7: nhanh gấp ~2)
@@ -23,7 +23,7 @@ STYLE = "cel"
 FULL = False
 CHANNEL = "@RayquazaMG"
 WHITE, RED, YEL, CYAN, GRN, PUR = (250, 250, 250), (235, 40, 40), (255, 214, 60), (110, 225, 255), (90, 235, 130), (200, 120, 255)
-H1, H2 = 150, 280
+H1, H2 = 118, 228
 S = [c[0] for c in _B["CUTS"]] + [_B["END"]]   # giây bắt đầu từng phân cảnh trên video ra
 
 
