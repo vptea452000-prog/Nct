@@ -102,6 +102,11 @@ Công cụ: `tools/manga_video.py` · chữ ký "@RayquazaMG" mờ ở đáy.
 (khối 7, 32 màu, không viền, không dither, sat 1.4, gamma 0.84), `ESRGAN = False`, `SHARPEN = 0`, chữ `FONT_FILE` Press Start 2P
 cỡ 64/56 (bội số 8) ở top 250/340, `CHANNEL_SIZE = 32`. Dựng nhanh (~5 phút / 32 s) vì không làm nét.
 
+### ⚠️ Kiểm tra cờ xoay của video gốc (bài học #10)
+Video quay/tải từ điện thoại có thể lưu ngang 900x720 kèm cờ `rotation=-90` → thực ra là video DỌC 720x900 (4:5). OpenCV tự xoay,
+nên CROP phải theo khung đã xoay. Luôn xem `ffprobe -show_entries stream_side_data` (rotation) và lấy mẫu khung bằng `cv2`
+(không dùng contact sheet ffmpeg có `scale` cố định — sẽ bóp méo, che mất lỗi). `tools/manga_video.py` dừng nếu CROP vượt khung.
+
 ### 🔔 TỪ VIDEO #7: CHỈ CÓ VIDEO GỐC, KHÔNG CÓ NHẠC (chủ kênh tự ghép nhạc)
 Chủ kênh chỉ gửi video gốc. Mình edit theo phong cách kênh (kiểu hình như mẫu Hoopa), **diễn biến dễ hiểu, không chuyển cảnh liên tục**,
 rồi gửi **video câm** để chủ kênh tự ghép nhạc. Bỏ hết bước dò nhạc / lưới phách / MUSIC_OFFSET / kiểm tra lệch nhạc.
