@@ -9,7 +9,8 @@ globals().update({k: v for k, v in _C.items() if k.isupper()})
 OUT = _C["OUT"].replace(".mp4", "_pixel.mp4")
 STYLE = "pixel"
 PIXEL = "16bit"
-PIXEL_OPTS = dict(block=7, colors=32, dither=0.0, outline=0.0, sat=1.4, con=1.02, gamma=0.84)   # kiểu pixel kênh đã chốt
+PIXEL_OPTS = dict(block=7, colors=40, dither=0.0, outline=0.0, sat=1.6, con=1.04, gamma=0.92)   # pixel đậm kênh, màu đậm hơn (chủ kênh dặn ở #10)
+PIXEL_SUBJECT = dict(sat=1.75, val=0.86, models=("isnet-anime", "u2netp"))   # nhân vật đậm màu hơn nền nữa
 ESRGAN = False
 SHARPEN = 0                              # làm sắc sau khi tô sẽ làm nhoè mép khối pixel
 FONT_FILE = f"{ROOT}/fonts/PressStart2P.ttf"

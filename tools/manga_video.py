@@ -147,9 +147,23 @@ def main():
         from pixel_fx import Pixel
 
         class _P:
+            """PIXEL_SUBJECT = dict(sat=…, val=…, models=(…)): tách nhân vật khỏi nền → nhân vật màu đậm hơn nền
+            (tăng bão hoà, hạ nhẹ độ sáng) trước khi hạ lưới khối; bảng màu ưu tiên thêm mẫu màu nhân vật."""
             ema = None
             px = Pixel(getattr(C, "PIXEL", "16bit"), **getattr(C, "PIXEL_OPTS", {}))
-            def __call__(self, crop): return self.px.apply(cv2.resize(crop, (PW, PH), interpolation=cv2.INTER_AREA))
+            so = getattr(C, "PIXEL_SUBJECT", None)
+
+            def boost(self, img):
+                if not self.so: return img, None
+                from style_fx import subject_mask
+                m = subject_mask(img, self.so.get("models", ("isnet-anime", "u2netp")))
+                hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV).astype(np.float32)
+                hsv[..., 1] = np.clip(hsv[..., 1] * (1 + (self.so.get("sat", 1.3) - 1) * m), 0, 255)
+                hsv[..., 2] = np.clip(hsv[..., 2] * (1 + (self.so.get("val", 0.94) - 1) * m), 0, 255)
+                return cv2.cvtColor(hsv.astype(np.uint8), cv2.COLOR_HSV2BGR), m
+
+            def __call__(self, crop):
+                return self.px.apply(self.boost(cv2.resize(crop, (PW, PH), interpolation=cv2.INTER_AREA))[0])
         mg = _P()
     else:                                                       # kiểu khác trong style_fx (comic, retro, duotone, neon)
         from style_fx import STYLES
@@ -333,7 +347,12 @@ def main():
 
     if style == "pixel":                                       # bảng màu pixel lấy mẫu đều trên cả video (cố định → không nhấp nháy màu)
         for tt in np.linspace(T0, min(T1, B.END) - 0.05, 48):
-            mg.px.feed(cv2.resize(src_frame(int(round(src_time(tt)[0] * SFPS))), (PW, PH), interpolation=cv2.INTER_AREA))
+            im, m = mg.boost(cv2.resize(src_frame(int(round(src_time(tt)[0] * SFPS))), (PW, PH), interpolation=cv2.INTER_AREA))
+            mg.px.feed(im)
+            if m is not None:                                  # thêm mẫu màu nhân vật (x3) → bảng màu không bị nền nuốt màu nhân vật
+                sm = mg.px._pre(mg.px._small(im))
+                ms = cv2.resize(m, (sm.shape[1], sm.shape[0]), interpolation=cv2.INTER_AREA) > 0.5
+                if ms.any(): mg.px.samples.append(np.repeat(sm[ms].reshape(-1, 3), 3, 0))
         mg.px.fit()
 
     def frame(t):
