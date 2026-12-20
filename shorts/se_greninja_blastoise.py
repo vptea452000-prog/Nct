@@ -1,5 +1,5 @@
 """RayquazaMG #10 — Greninja vs Blastoise giữa cơn bão (hoạt hình Pokémon, chủ kênh gửi file gốc).
-Video gốc 900x720 (5:4), 60 khung/giây, 31,7 s, câm, không có chữ/logo trong hình → CROP lấy cả khung.
+Video gốc 720x900 dọc (4:5; file lưu 900x720 + cờ xoay -90°, OpenCV tự xoay), 60 khung/giây, 31,7 s, câm, không có chữ/logo trong hình → CROP lấy cả khung.
 Giữ gần như trọn trận (chỉ bỏ 0,3 s cuối đứng yên). Chủ kênh tự ghép nhạc → xuất video câm.
 Mỗi phân cảnh một khung máy (wide/close/medium) + tốc độ lệch nhẹ (0.85–1.2), cắt đúng chỗ phim gốc chuyển cảnh."""
 CHANNEL = "RayquazaMG"
@@ -8,7 +8,7 @@ ZOOM_CY = 960
 FLIP = False
 SRC_FPS = 60
 WM_BOX = None
-CROP = (0, 0, 900, 720)
+CROP = (0, 0, 720, 900)
 TEXT_SEGMENTS = []
 TEXT_BAND = (0, 1)
 SMART_FILL = False

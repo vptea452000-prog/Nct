@@ -173,6 +173,9 @@ def main():
             def __call__(self, crop): return STYLES[style](crop, (PW, PH), **getattr(C, "STYLE_OPTS", {}))
         mg = _S()
     src = Src(C.SRC)
+    _f0 = src.get(0)                                           # OpenCV tự xoay theo cờ xoay của file → kiểm tra CROP theo khung đã xoay
+    if x1 > _f0.shape[1] or y1 > _f0.shape[0]:
+        raise SystemExit(f"CROP {B.CROP} vượt khung gốc {_f0.shape[1]}x{_f0.shape[0]} (file có cờ xoay? xem ffprobe rotation)")
     cache = {}; last = None
     font_cache = {}; state = {}
 

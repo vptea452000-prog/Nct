@@ -15,7 +15,7 @@ ESRGAN = False
 SHARPEN = 0                              # làm sắc sau khi tô sẽ làm nhoè mép khối pixel
 FONT_FILE = f"{ROOT}/fonts/PressStart2P.ttf"
 CHANNEL_SIZE = 32
-TOP1, TOP2 = 250, 340                    # chữ pixel nhỏ hơn Bangers → đặt giữa dải trên
+TOP1, TOP2 = 130, 216                    # dải trên 0–335 (hình 4:5 cao 1350) → chữ pixel ở giữa dải
 TEXT = copy.deepcopy(_C["TEXT"])
 for g in TEXT:
     g["top"] = TOP1 if g["top"] == _C["H1"] else TOP2
