@@ -87,7 +87,9 @@ Mẫu cấu hình: `shorts/pb_legendary_team.py` · bộ nhận diện: `brand/p
 - Rủi ro bản quyền đã báo chủ kênh (Content ID, claim, gậy) — không làm theo hướng cố tình né nhận diện.
 
 ---
-## 🆕 RayquazaMG — KIỂU HIỆN HÀNH TỪ #10 (chủ kênh chốt 20/12/2026, thay mọi kiểu trước)
+## 🆕 RayquazaMG — KIỂU HIỆN HÀNH TỪ #10 (chủ kênh chốt 20/12/2026, thay mọi kiểu trước) — ÁP DỤNG CHO MỌI VIDEO SAU
+Chủ kênh xem bản #10 "vivid" và dặn: "Những video sau làm thêm style này nhé". Video mới: chép `shorts/se_greninja_blastoise.py` (SCENES)
++ `shorts/vivid_se_greninja_blastoise.py` (kiểu hình + chữ bình luận) thành file độc lập rồi sửa; nhớ kiểm tra cờ xoay của video gốc.
 **Không vẽ lại nữa (bỏ truyện tranh / chấm bi / pixel).** Chỉ làm so với video gốc:
 1. **Đậm màu + nét:** `STYLE = "vivid"` trong `tools/manga_video.py` — CLAHE nhẹ (chi tiết/nét), tương phản 1.06, bão hoà 1.3,
    nhân vật đậm thêm (`subject = dict(sat=1.35, val=0.92)`, tách nền isnet-anime + u2netp); ESRGAN nửa độ phân giải + `SHARPEN = 0.6`.
