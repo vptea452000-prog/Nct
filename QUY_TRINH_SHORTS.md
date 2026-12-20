@@ -87,6 +87,16 @@ Mẫu cấu hình: `shorts/pb_legendary_team.py` · bộ nhận diện: `brand/p
 - Rủi ro bản quyền đã báo chủ kênh (Content ID, claim, gậy) — không làm theo hướng cố tình né nhận diện.
 
 ---
+## 🆕 RayquazaMG — KIỂU HIỆN HÀNH TỪ #10 (chủ kênh chốt 20/12/2026, thay mọi kiểu trước)
+**Không vẽ lại nữa (bỏ truyện tranh / chấm bi / pixel).** Chỉ làm so với video gốc:
+1. **Đậm màu + nét:** `STYLE = "vivid"` trong `tools/manga_video.py` — CLAHE nhẹ (chi tiết/nét), tương phản 1.06, bão hoà 1.3,
+   nhân vật đậm thêm (`subject = dict(sat=1.35, val=0.92)`, tách nền isnet-anime + u2netp); ESRGAN nửa độ phân giải + `SHARPEN = 0.6`.
+2. **Nhanh/chậm từng cảnh** (0.85–1.2, không thêm khung) + **cắt đoạn thừa** — `SCENES` như #8–#10.
+3. **Chữ = lời bình luận viên trận đấu** (play-by-play, tiếng Anh, Bangers): mỗi cảnh 1–2 dòng kể đúng diễn biến
+   ("AND WE'RE UNDERWAY!", "WHAT A DODGE!", "UNBELIEVABLE!", "IT CONNECTS!!!", "… WINS IT!"), ≤ ~24 ký tự/dòng.
+Bố cục giữ nguyên (hình đủ ngang ở giữa, nền mờ, @RayquazaMG), video câm, chủ kênh tự ghép nhạc.
+Mẫu: `shorts/vivid_se_greninja_blastoise.py`. Lưu ý: hình càng giống gốc thì càng dễ bị Content ID nhận ra — vẫn ghi nguồn đầy đủ.
+
 ## ⭐ Kênh RayquazaMG (trước: Super Effective!, PixelBeat) — QUY TRÌNH CHUẨN (chủ kênh chốt 12/2026)
 **MẪU HIỆN HÀNH = video #6 Hoopa bản 3 (chủ kênh dặn "video sau làm theo workflow này"):**
 `shorts/se_hoopa.py` (cắt cảnh: `_go(k, giây_đầu)` + `NO_STRETCH = True`, 6 lần cắt / 26 s) +

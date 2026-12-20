@@ -143,6 +143,35 @@ def main():
     elif style == "cel":                                        # tô màu đều (có trạng thái: bảng màu theo cảnh)
         from style_fx import Cel
         mg = Cel((PW, PH), **getattr(C, "STYLE_OPTS", {}))
+    elif style == "vivid":                                      # giữ hình gốc, chỉ làm đậm màu + nét (chủ kênh chốt 12/2026, từ #10)
+        from style_fx import subject_mask
+
+        class _V:
+            """STYLE_OPTS: sat (bão hoà), con (tương phản), gamma (<1 sáng hơn), clahe (tương phản cục bộ cho nét/chi tiết),
+            subject = dict(sat=…, val=…): nhân vật đậm màu hơn nền (tách nền isnet-anime + u2netp)."""
+            ema = None
+            o = dict(sat=1.3, con=1.06, gamma=0.96, clahe=1.6, subject=None)
+            o.update(getattr(C, "STYLE_OPTS", {}))
+            cl = cv2.createCLAHE(clipLimit=o["clahe"], tileGridSize=(8, 8)) if o["clahe"] else None
+
+            def __call__(self, crop):
+                o = self.o
+                img = cv2.resize(crop, (PW, PH), interpolation=cv2.INTER_AREA)
+                if self.cl is not None:
+                    lab = cv2.cvtColor(img, cv2.COLOR_BGR2LAB); lab[..., 0] = self.cl.apply(lab[..., 0])
+                    img = cv2.cvtColor(lab, cv2.COLOR_LAB2BGR)
+                f = img.astype(np.float32)
+                f = np.clip((f - 128) * o["con"] + 128, 0, 255)
+                if o["gamma"] != 1.0: f = 255.0 * (f / 255.0) ** o["gamma"]
+                hsv = cv2.cvtColor(f.astype(np.uint8), cv2.COLOR_BGR2HSV).astype(np.float32)
+                sat = np.full(hsv.shape[:2], o["sat"], np.float32); val = 1.0
+                if o["subject"]:
+                    m = subject_mask(img, o["subject"].get("models", ("isnet-anime", "u2netp")))
+                    sat = sat * (1 + (o["subject"].get("sat", 1.2) - 1) * m)
+                    val = 1 + (o["subject"].get("val", 0.95) - 1) * m
+                hsv[..., 1] = np.clip(hsv[..., 1] * sat, 0, 255); hsv[..., 2] = np.clip(hsv[..., 2] * val, 0, 255)
+                return cv2.cvtColor(hsv.astype(np.uint8), cv2.COLOR_HSV2BGR)
+        mg = _V()
     elif style == "pixel":                                      # pixel art 16-bit (tools/pixel_fx.py): bảng màu cố định cả video, lưới khối đứng yên
         from pixel_fx import Pixel
 
