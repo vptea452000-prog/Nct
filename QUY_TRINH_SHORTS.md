@@ -96,6 +96,12 @@ Tóm tắt bắt buộc: 30 khung/giây, tốc độ thật (không quay chậm,
 khung máy đứng yên đặt sẵn (không zoom từ từ); chấm bi nhỏ chỉ ở mảng tối của NỀN; nhân vật sạch, giữ viền; nét như gốc.
 Công cụ: `tools/manga_video.py` · chữ ký "@RayquazaMG" mờ ở đáy.
 
+### Kiểu Pixel cho kênh RayquazaMG (bản thử #10, 12/2026)
+`tools/manga_video.py` có `STYLE = "pixel"` (dùng `tools/pixel_fx.py`, bảng màu lấy mẫu 48 khung cả video, cố định). Mẫu:
+`shorts/pixel_se_greninja_blastoise.py` — nạp cấu hình truyện tranh rồi chỉ đổi kiểu hình: `PIXEL_OPTS` pixel đậm đã chốt
+(khối 7, 32 màu, không viền, không dither, sat 1.4, gamma 0.84), `ESRGAN = False`, `SHARPEN = 0`, chữ `FONT_FILE` Press Start 2P
+cỡ 64/56 (bội số 8) ở top 250/340, `CHANNEL_SIZE = 32`. Dựng nhanh (~5 phút / 32 s) vì không làm nét.
+
 ### 🔔 TỪ VIDEO #7: CHỈ CÓ VIDEO GỐC, KHÔNG CÓ NHẠC (chủ kênh tự ghép nhạc)
 Chủ kênh chỉ gửi video gốc. Mình edit theo phong cách kênh (kiểu hình như mẫu Hoopa), **diễn biến dễ hiểu, không chuyển cảnh liên tục**,
 rồi gửi **video câm** để chủ kênh tự ghép nhạc. Bỏ hết bước dò nhạc / lưới phách / MUSIC_OFFSET / kiểm tra lệch nhạc.

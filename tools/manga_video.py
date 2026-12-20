@@ -143,6 +143,14 @@ def main():
     elif style == "cel":                                        # tô màu đều (có trạng thái: bảng màu theo cảnh)
         from style_fx import Cel
         mg = Cel((PW, PH), **getattr(C, "STYLE_OPTS", {}))
+    elif style == "pixel":                                      # pixel art 16-bit (tools/pixel_fx.py): bảng màu cố định cả video, lưới khối đứng yên
+        from pixel_fx import Pixel
+
+        class _P:
+            ema = None
+            px = Pixel(getattr(C, "PIXEL", "16bit"), **getattr(C, "PIXEL_OPTS", {}))
+            def __call__(self, crop): return self.px.apply(cv2.resize(crop, (PW, PH), interpolation=cv2.INTER_AREA))
+        mg = _P()
     else:                                                       # kiểu khác trong style_fx (comic, retro, duotone, neon)
         from style_fx import STYLES
 
@@ -305,7 +313,7 @@ def main():
             y = g["top"]
             for it in g["items"]:
                 if it.get("at") is not None and t < it["at"]: continue
-                sz = it["size"]; f = font_cache.setdefault(sz, ImageFont.truetype(FONT, sz))
+                sz = it["size"]; f = font_cache.setdefault(sz, ImageFont.truetype(getattr(C, "FONT_FILE", FONT), sz))
                 tw = dr.textlength(it["text"], font=f); x = (OW - tw) / 2
                 pop = 1.0
                 st = it.get("at", g["from"])
@@ -318,10 +326,15 @@ def main():
     def channel(img):
         """tên kênh mờ ở dải nền dưới (CHANNEL = "@Tên")."""
         if not getattr(C, "CHANNEL", None): return
-        f = font_cache.setdefault("ch", ImageFont.truetype(FONT, getattr(C, "CHANNEL_SIZE", 56)))
+        f = font_cache.setdefault("ch", ImageFont.truetype(getattr(C, "FONT_FILE", FONT), getattr(C, "CHANNEL_SIZE", 56)))
         lay = Image.new("RGBA", img.size, (0, 0, 0, 0)); d = ImageDraw.Draw(lay)
         d.text((OW / 2, getattr(C, "CHANNEL_Y", 1760)), C.CHANNEL, font=f, anchor="mm", fill=(245, 245, 245, 130), stroke_width=3, stroke_fill=(0, 0, 0, 90))
         img.alpha_composite(lay)
+
+    if style == "pixel":                                       # bảng màu pixel lấy mẫu đều trên cả video (cố định → không nhấp nháy màu)
+        for tt in np.linspace(T0, min(T1, B.END) - 0.05, 48):
+            mg.px.feed(cv2.resize(src_frame(int(round(src_time(tt)[0] * SFPS))), (PW, PH), interpolation=cv2.INTER_AREA))
+        mg.px.fit()
 
     def frame(t):
         ts, a, b = src_time(t)
