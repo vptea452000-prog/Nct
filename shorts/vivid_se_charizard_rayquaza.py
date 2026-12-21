@@ -47,7 +47,7 @@ TEXT = (L(0.0, S[1], "WELCOME TO THE SKY ARENA!", WHITE, "CHARIZARD X VS RAYQUAZ
         + L(H + 1.5, H + 4.7, "RAYQUAZA COILS IN", GRN, "NO ESCAPE!", WHITE, d=0.5)
         + L(H + 4.7, S[8], "A TWISTER?!", WHITE, s1=120)
         + L(S[8], S[9], "CHARIZARD BREAKS FREE!", CYAN, s1=96)
-        + L(S[9], S[10], "WHAT A ROAR!!", WHITE, s1=120)
+        + L(S[9], S[10], "NECK AND NECK!", WHITE, "WHAT SPEED!!", YEL, s1=110, s2=110, d=0.5)
         + L(S[10], S[11], "RAYQUAZA FIRES...", GRN, "HYPER BEAM!!", YEL, s2=116, d=0.5)
         + L(S[11], S[12], "FLAME VS BEAM!", CYAN, "WHO BREAKS FIRST?!", WHITE, s1=110, d=0.7)
         + L(S[12], S[13], "CHARIZARD SURVIVES!", CYAN, s1=104)

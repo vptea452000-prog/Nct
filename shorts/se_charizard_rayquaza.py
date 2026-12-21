@@ -24,8 +24,8 @@ SCENES = [(0.00, 2.97, 1.00, "wide"),     # A Charizard X lướt biển, Rayqua
           (10.53, 11.83, 0.90, "wide"),   # F mưa thiên thạch (Draco Meteor) — đẹp → chậm
           (11.83, 13.83, 1.00, "wide"),   # G Charizard né thiên thạch, mắt đỏ, nổ
           (13.83, 20.57, 1.10, "wide"),   # H trúng nổ, Rayquaza quấn quanh, sét, lốc xoáy
-          (20.57, 22.00, 1.00, "wide"),   # I vòng lửa xanh bùng ra
-          (22.00, 23.13, 1.00, "wide"),   # J Charizard gầm cận mặt
+          (20.57, 22.03, 1.00, "wide"),   # I vòng lửa xanh bùng ra, bay khỏi màn mây
+          (22.03, 23.13, 1.00, "wide"),   # J hai con đua sát nhau dọc núi, sóng xung kích
           (23.13, 24.63, 1.00, "wide"),   # K núi đá, chớp vàng, Hyper Beam
           (24.63, 27.63, 1.00, "wide"),   # L tia vàng vs lửa xanh
           (27.63, 28.70, 1.00, "medium"), # M Charizard lao ra từ vách tối
