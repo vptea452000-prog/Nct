@@ -93,11 +93,19 @@ Chủ kênh xem bản #10 "vivid" và dặn: "Những video sau làm thêm style
 **Không vẽ lại nữa (bỏ truyện tranh / chấm bi / pixel).** Chỉ làm so với video gốc:
 1. **Đậm màu + nét:** `STYLE = "vivid"` trong `tools/manga_video.py` — CLAHE nhẹ (chi tiết/nét), tương phản 1.06, bão hoà 1.3,
    nhân vật đậm thêm (`subject = dict(sat=1.35, val=0.92)`, tách nền isnet-anime + u2netp); ESRGAN nửa độ phân giải + `SHARPEN = 0.6`.
-2. **Nhanh/chậm từng cảnh** (0.85–1.2, không thêm khung) + **cắt đoạn thừa** — `SCENES` như #8–#10.
+2. **Nhanh/chậm từng cảnh** (0.85–1.2; từ #11 làm mượt bằng bước 4) + **cắt đoạn thừa** — `SCENES` như #8–#10.
 3. **Chữ = lời bình luận viên trận đấu** (play-by-play, tiếng Anh, Bangers): mỗi cảnh 1–2 dòng kể đúng diễn biến
    ("AND WE'RE UNDERWAY!", "WHAT A DODGE!", "UNBELIEVABLE!", "IT CONNECTS!!!", "… WINS IT!"), ≤ ~24 ký tự/dòng.
 Bố cục giữ nguyên (hình đủ ngang ở giữa, nền mờ, @RayquazaMG), video câm, chủ kênh tự ghép nhạc.
 Mẫu: `shorts/vivid_se_greninja_blastoise.py`. Lưu ý: hình càng giống gốc thì càng dễ bị Content ID nhận ra — vẫn ghi nguồn đầy đủ.
+4. **🆕 TỪ #11: NỘI SUY 60 KHUNG/GIÂY + FILE NHẸ (chủ kênh dặn 21/12/2026: "Dùng nội suy khung, và làm cho video đừng quá nặng").**
+   Lý do: đổi tốc độ 0.9/1.1 ở 30 khung/giây làm lặp/bỏ khung đều đặn (~1/10 khung) → chủ kênh thấy "khá giật".
+   Sau khi dựng xong bản 30 khung/giây, chạy (thay `--cut-at` bằng các giây bắt đầu cảnh của bản dựng + giây đổi chữ giữa cảnh):
+   `python3 tools/smooth_fps.py <OUT> <OUT_60fps> --crf 22 --maxrate 8M --cut 45 --hcut 0.45 --cut-at 2.32,4.25,…`
+   → 60 khung/giây (chèn khung RIFE giữa hai hình vẽ, lấp khung lặp do đổi tốc độ, không nội suy qua điểm cắt), ~1 MB/giây
+   (#11: 119 MB → ~55 MB). ~3 s/khung trên CPU 4 lõi (~1,5 giờ cho 1 phút) — chạy nền `setsid nohup`.
+   Kiểm tra: số khung = 2 × bản 30 fps; tỉ lệ khung lặp (chênh xám < 0,4) ≲ 10%; xem mẫu khung trung gian không méo. Gửi bản `_60fps`.
+   Vẫn KHÔNG quay chậm 2–4 lần (bản chậm + RIFE trước đây bị chê "siêu tệ") — chỉ nội suy để mượt ở tốc độ gần thật.
 
 ## ⭐ Kênh RayquazaMG (trước: Super Effective!, PixelBeat) — QUY TRÌNH CHUẨN (chủ kênh chốt 12/2026)
 **MẪU HIỆN HÀNH = video #6 Hoopa bản 3 (chủ kênh dặn "video sau làm theo workflow này"):**
