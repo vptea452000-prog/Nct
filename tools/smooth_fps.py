@@ -5,7 +5,8 @@ chỗ đó giữ nguyên khung gốc. Hình đứng yên lâu thì chỉ chuyể
 Video QUAY CHẬM 2–4 lần (mỗi hình vẽ giữ 4–12 khung): dùng --maxg 12 để vẽ thêm trọn khoảng giữa hai hình → chậm mà mượt.
 Quay chậm: thêm --cut-at <các giây cắt cảnh của mình> --cut 45 --hcut 0.45 → chỉ cấm nội suy ở điểm cắt thật và chuyển cảnh
 rất mạnh; chuyển động nhanh / chớp sáng vẫn được vẽ thêm (không đứng hình rồi giật).
-  python3 tools/smooth_fps.py vao.mp4 ra.mp4 [--maxg 12] [--cut-at 2.572,5.144] [--cut 45] [--hcut 0.45] [--start giây] [--end giây]
+File nhẹ: --crf 20 --maxrate 10M (~60–70 MB/phút 1080x1920 60 khung/giây).
+  python3 tools/smooth_fps.py vao.mp4 ra.mp4 [--crf 20] [--maxrate 10M] [--maxg 12] [--cut-at 2.572,5.144] [--cut 45] [--hcut 0.45] [--start giây] [--end giây]
 Mô hình: /root/models/rife/rife49.onnx (huggingface yuvraj108c/rife-onnx, rife49_ensemble_True_scale_1_sim.onnx)."""
 import argparse, subprocess
 import cv2, numpy as np, onnxruntime as ort
@@ -30,6 +31,8 @@ def main():
     ap.add_argument("--maxg", type=int, default=MAXG, help="số khung tối đa trước hình kế tiếp được nội suy")
     ap.add_argument("--cut", type=float, default=CUT); ap.add_argument("--hcut", type=float, default=HCUT)
     ap.add_argument("--cut-at", default="", help="các giây cắt cảnh (cách nhau dấu phẩy): không nội suy qua đó")
+    ap.add_argument("--crf", type=float, default=17, help="chất lượng x264 (cao hơn = file nhẹ hơn)")
+    ap.add_argument("--maxrate", default="", help="trần bitrate, vd 9M (giữ file nhẹ)")
     a = ap.parse_args()
     cut_at = [float(x) for x in a.cut_at.split(",") if x.strip()]
     cap = cv2.VideoCapture(a.src); fps = cap.get(cv2.CAP_PROP_FPS); n = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
@@ -62,8 +65,8 @@ def main():
 
     enc = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}",
                             "-r", str(fps * 2), "-i", "-", "-ss", str(i0 / fps), "-t", str((i1 - i0) / fps), "-i", a.src,
-                            "-map", "0:v", "-map", "1:a?", "-c:v", "libx264", "-preset", "medium", "-crf", "17",
-                            "-tune", "animation", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-shortest", a.out],
+                            "-map", "0:v", "-map", "1:a?", "-c:v", "libx264", "-preset", "slow", "-crf", str(a.crf),
+                            "-tune", "animation", *(["-maxrate", a.maxrate, "-bufsize", f"{2 * float(a.maxrate.rstrip('Mm'))}M"] if a.maxrate else []), "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-shortest", a.out],
                            stdin=subprocess.PIPE)
     cap.set(cv2.CAP_PROP_POS_FRAMES, i0)
     ks = set(keys); prev_k, prev_f, made = None, None, 0
