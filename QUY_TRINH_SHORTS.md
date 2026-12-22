@@ -109,6 +109,13 @@ Mẫu: `shorts/vivid_se_greninja_blastoise.py`. Lưu ý: hình càng giống g�
    KHÔNG xuất 90 khung/giây: YouTube chỉ phát tối đa 60, bị hạ xuống sẽ nhảy khung. KHÔNG quay chậm 2–4 lần (từng bị chê "siêu tệ").
    (`tools/smooth_fps.py` chỉ còn để làm mượt một file video có sẵn.)
 
+5. **🆕 TỪ #14: LỜI BÌNH THEO MẠCH CẢM XÚC (chủ kênh dặn 22/12/2026: "bình luận trận chiến kiểu luồng cảm xúc vào, đừng kiểu máy móc").**
+   Không dán nhãn từng cảnh ("SWATTED AWAY!", "GENGAR GOES GIANT!"). Viết như MỘT người đang xem mà không kìm được: háo hức → hét → lo → van xin ("PLEASE, GET UP!!")
+   → vỡ oà ("YESSSS!!!") → thì thầm ("SHHH...") → im lặng (có cảnh KHÔNG chữ) → "FOUND YOU." → "COME OOOOON!!!" → lặng đi ở kết ("THEY STOPPED." / "THAT'S RESPECT.").
+   Câu sau trả lời/nối câu trước, qua cả ranh giới cảnh ("...IS IT OVER?" → "NO. LUCARIO KNOWS."). Cỡ chữ = âm lượng giọng: thì thầm 84–92, thường 96–108, hét 116–150.
+   Tìm cốt truyện của trận trước khi viết (ai bị dồn, lúc nào đảo chiều, kết có gì cảm động). Đặt chữ theo giây phim gốc bằng `at_src` / hàm `V(...)`.
+   Mẫu: `shorts/se_greninja_lucario.py` + `shorts/vivid_se_greninja_lucario.py`.
+
 ## ⭐ Kênh RayquazaMG (trước: Super Effective!, PixelBeat) — QUY TRÌNH CHUẨN (chủ kênh chốt 12/2026)
 **MẪU HIỆN HÀNH = video #6 Hoopa bản 3 (chủ kênh dặn "video sau làm theo workflow này"):**
 `shorts/se_hoopa.py` (cắt cảnh: `_go(k, giây_đầu)` + `NO_STRETCH = True`, 6 lần cắt / 26 s) +
