@@ -73,14 +73,11 @@ for a, b in zip(seg, seg[1:]):
         jobs.append((["bash", "-c", f'"{sys.executable}" "{T}/smooth_fps.py" "{OUT}" "{pf}" --start {a / fps:.5f} --end {b / fps:.5f} --crf 22 --maxrate 8M '
                       f'--cut 45 --hcut 0.45 --band {max(0, PY - 2)}:{min(1920, PY + PH + 2)} --cut-at {at} && touch "{pf}.ok"'], {}, pf + ".log"))
 pool(jobs)
-# ghép luồng H.264 thô rồi đóng gói lại → không nén lại, không rơi khung
-raw = f"{base}_s/all.h264"
-with open(raw, "wb") as w:
-    for pf, _ in parts:
-        w.write(subprocess.run(["ffmpeg", "-v", "error", "-i", pf, "-c", "copy", "-bsf:v", "h264_mp4toannexb", "-f", "h264", "-"], capture_output=True, check=True).stdout)
+# ghép nối tiếp (concat), không nén lại; mỗi đoạn khai đúng thời lượng để mốc thời gian đều 1/60 s
+lst = f"{base}_s/list.txt"
+open(lst, "w").write("".join(f"file '{os.path.abspath(pf)}'\nduration {k / fps:.6f}\n" for pf, k in parts))
 OUT60 = f"{base}_60fps.mp4"
-subprocess.run(["ffmpeg", "-y", "-v", "error", "-r", "60", "-i", raw, "-c", "copy", "-movflags", "+faststart", OUT60], check=True)
-os.remove(raw)
+subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", lst, "-map", "0:v", "-c", "copy", "-video_track_timescale", "15360", "-movflags", "+faststart", OUT60], check=True)
 H, dh, dg = scan(OUT60)
 st = [i for i in range(1, len(H) - 1) if dh[i - 1] > 0.6 and dh[i] > 0.6 and 0.5 * np.abs(H[i - 1] - H[i + 1]).sum() < 0.3]
 assert len(H) == 2 * n, f"thiếu khung: {len(H)} / {2 * n}"
