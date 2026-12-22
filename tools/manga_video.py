@@ -296,7 +296,10 @@ def main():
         import json
         ff = C.OUT.replace(".mp4", "_frame.json")
         info = {}
-        if os.path.exists(ff):
+        kinds = [k for _, k in getattr(C, "FRAMING", [])]
+        if len(kinds) >= len(TL) and all(k == "wide" or isinstance(k, (list, tuple)) for k in kinds):
+            pass                                               # mọi cảnh đặt tay (rộng hoặc toạ độ) → khỏi dò nhân vật
+        elif os.path.exists(ff):
             info = {float(k): v for k, v in json.load(open(ff)).items()}
         else:
             from rembg import new_session, remove
@@ -445,6 +448,10 @@ def main():
         out *= min(1.0, lt / 0.25) * (1 - ease((lt - (T1 - T0 - C.TAIL)) / C.TAIL))
         return out.astype(np.uint8)
 
+    if MODE == "preview" and os.environ.get("SHARD"):          # xem thử chia nhiều tiến trình: mỗi tiến trình lưu các ô của mình
+        i_, k_ = [int(x) for x in os.environ["SHARD"].split("/")]
+        for j, x in list(enumerate(C.PREVIEW))[i_::k_]: cv2.imwrite(C.OUT.replace(".mp4", f"_pv{j:03d}.png"), cv2.resize(frame(T0 + x), (360, 640), interpolation=cv2.INTER_AREA))
+        return
     if MODE == "preview":
         tiles = [cv2.resize(frame(T0 + x), (360, 640)) for x in C.PREVIEW]
         while len(tiles) % 6: tiles.append(np.zeros_like(tiles[0]))
@@ -454,8 +461,11 @@ def main():
     n = int(round((T1 - T0) * FPS)); silent = C.OUT.replace(".mp4", "_im.mp4")
     # dựng theo từng đoạn PART khung, mỗi đoạn một file riêng → máy khởi động lại thì chạy lại lệnh, đoạn đã xong được bỏ qua
     PART = 150; pdir = C.OUT.replace(".mp4", "_parts"); os.makedirs(pdir, exist_ok=True); parts = []
+    # SHARD=i/k: tiến trình này chỉ dựng các đoạn thứ i, i+k, i+2k… rồi dừng (chạy k tiến trình song song, xem tools/render_parallel.sh)
+    shard = [int(x) for x in os.environ["SHARD"].split("/")] if os.environ.get("SHARD") else None
     for s0 in range(0, n, PART):
         pf = os.path.join(pdir, f"part_{s0:05d}.mp4"); parts.append(pf)
+        if shard and (s0 // PART) % shard[1] != shard[0]: continue
         if os.path.exists(pf): print("đã có đoạn", s0, flush=True); continue
         tmp = pf.replace(".mp4", "_tmp.mp4")
         p = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{OW}x{OH}", "-r", str(FPS),
@@ -465,6 +475,7 @@ def main():
             p.stdin.write(frame(T0 + f / FPS).tobytes())
             if f % 30 == 0: print("khung", f, "/", n, flush=True)
         p.stdin.close(); p.wait(); os.replace(tmp, pf)
+    if shard: print("xong phần", os.environ["SHARD"], flush=True); return
     lst = os.path.join(pdir, "list.txt"); open(lst, "w").write("".join(f"file '{x}'\n" for x in parts))
     # ghép bằng cách giải mã rồi mã hóa lại (ghép -c copy làm rơi ~1 khung mỗi chỗ nối → lệch tiếng dần về cuối)
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", lst, "-c:v", "libx264", "-preset", "medium",

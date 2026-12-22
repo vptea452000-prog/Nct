@@ -8,7 +8,7 @@ rất mạnh; chuyển động nhanh / chớp sáng vẫn được vẽ thêm (k
 File nhẹ: --crf 20 --maxrate 10M (~60–70 MB/phút 1080x1920 60 khung/giây).
   python3 tools/smooth_fps.py vao.mp4 ra.mp4 [--crf 20] [--maxrate 10M] [--maxg 12] [--cut-at 2.572,5.144] [--cut 45] [--hcut 0.45] [--start giây] [--end giây]
 Mô hình: /root/models/rife/rife49.onnx (huggingface yuvraj108c/rife-onnx, rife49_ensemble_True_scale_1_sim.onnx)."""
-import argparse, subprocess
+import argparse, os, subprocess
 import cv2, numpy as np, onnxruntime as ort
 
 DUP = 1.0          # chênh lệch TB (ảnh xám thu nhỏ, 0..255) dưới mức này = khung lặp
@@ -33,6 +33,7 @@ def main():
     ap.add_argument("--cut-at", default="", help="các giây cắt cảnh (cách nhau dấu phẩy): không nội suy qua đó")
     ap.add_argument("--crf", type=float, default=17, help="chất lượng x264 (cao hơn = file nhẹ hơn)")
     ap.add_argument("--maxrate", default="", help="trần bitrate, vd 9M (giữ file nhẹ)")
+    ap.add_argument("--band", default="", help="y0:y1 vùng hình; RIFE chỉ chạy trong vùng này, ngoài vùng (nền mờ + chữ) trộn thẳng → nhanh hơn, chữ không méo")
     a = ap.parse_args()
     cut_at = [float(x) for x in a.cut_at.split(",") if x.strip()]
     cap = cv2.VideoCapture(a.src); fps = cap.get(cv2.CAP_PROP_FPS); n = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
@@ -50,18 +51,22 @@ def main():
                 hard = any(keys[-1] < np.ceil(t * fps - 1e-6) <= i for t in cut_at)   # khung đầu cảnh mới nằm trong khoảng này
                 cut_after[keys[-1]] = hard or d > a.cut or c < a.hcut
             keys.append(i); prev = (g, h)
-    so = ort.SessionOptions(); so.intra_op_num_threads = 4
+    so = ort.SessionOptions(); so.intra_op_num_threads = int(os.environ.get("OMP_NUM_THREADS", 4))
     ses = ort.InferenceSession(a.model, so, providers=["CPUExecutionProvider"])
     W, H = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)), int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
-    pw, ph = (-W) % 32, (-H) % 32
+    y0, y1 = [int(v) for v in a.band.split(":")] if a.band else (0, H)
+    pw, ph = (-W) % 32, (-(y1 - y0)) % 32
 
     def prep(f):
         f = cv2.copyMakeBorder(f, 0, ph, 0, pw, cv2.BORDER_REPLICATE)
         return np.ascontiguousarray((f[..., ::-1].astype(np.float32) / 255).transpose(2, 0, 1)[None])
 
     def interp(fa, fb, t):
-        o = ses.run(None, {"img0": prep(fa), "img1": prep(fb), "timestep": np.array([t], np.float32)})[0][0]
-        return np.clip(o.transpose(1, 2, 0)[:H, :W, ::-1] * 255 + 0.5, 0, 255).astype(np.uint8)
+        o = ses.run(None, {"img0": prep(fa[y0:y1]), "img1": prep(fb[y0:y1]), "timestep": np.array([t], np.float32)})[0][0]
+        mid = np.clip(o.transpose(1, 2, 0)[:y1 - y0, :W, ::-1] * 255 + 0.5, 0, 255).astype(np.uint8)
+        if not a.band: return mid
+        out = cv2.addWeighted(fa, 1 - t, fb, t, 0); out[y0:y1] = mid
+        return out
 
     enc = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}",
                             "-r", str(fps * 2), "-i", "-", "-ss", str(i0 / fps), "-t", str((i1 - i0) / fps), "-i", a.src,

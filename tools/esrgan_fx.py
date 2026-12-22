@@ -1,6 +1,7 @@
 """Làm nét cảnh mờ bằng Real-ESRGAN (ONNX, đầu vào cố định 128x128 → x4), chạy theo ô chồng mép.
 Cách dùng cho khung 1080x1440 mờ: thu nhỏ còn 1/k → ESRGAN x4 → đưa về cỡ cũ. Ảnh mờ thu nhỏ gần như không mất gì,
 ESRGAN dựng lại nét/cạnh sắc → cảnh rõ hơn hẳn (hợp tranh minh hoạ; ảnh thật có thể hơi 'vẽ')."""
+import os
 import numpy as np, cv2, onnxruntime as ort
 
 MODEL = "/root/models/esrgan/model.onnx"
@@ -9,7 +10,7 @@ T, PAD = 128, 12                                     # ô 128, chồng mép 12 p
 
 class Sharpen:
     def __init__(self, threads=4):
-        so = ort.SessionOptions(); so.intra_op_num_threads = threads
+        so = ort.SessionOptions(); so.intra_op_num_threads = int(os.environ.get("OMP_NUM_THREADS", threads))
         self.s = ort.InferenceSession(MODEL, so, providers=["CPUExecutionProvider"])
         self.inp = self.s.get_inputs()[0].name
 

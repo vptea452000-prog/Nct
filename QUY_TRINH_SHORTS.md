@@ -105,6 +105,10 @@ Mẫu: `shorts/vivid_se_greninja_blastoise.py`. Lưu ý: hình càng giống g�
    → 60 khung/giây (chèn khung RIFE giữa hai hình vẽ, lấp khung lặp do đổi tốc độ, không nội suy qua điểm cắt), ~1 MB/giây
    (#11: 119 MB → ~55 MB). ~3 s/khung trên CPU 4 lõi (~1,5 giờ cho 1 phút) — chạy nền `setsid nohup`.
    Kiểm tra: số khung = 2 × bản 30 fps; tỉ lệ khung lặp (chênh xám < 0,4) ≲ 10%; xem mẫu khung trung gian không méo. Gửi bản `_60fps`.
+   **🆕 TỪ #13: chạy gọn bằng một lệnh** `python3 tools/render_fast.py shorts/vivid_<tên>.py [preview]` — 4 tiến trình song song dựng
+   30 khung/giây → nội suy 60 khung/giây (RIFE chỉ trong vùng hình, chữ giữ nguyên không méo; tự dò điểm cắt) → ghép → tự kiểm tra số khung, khung lặp,
+   khung lạc. Bị ngắt thì chạy lại đúng lệnh đó, phần đã xong được bỏ qua. Mẫu cấu hình có tên cảnh: `shorts/se_gardevoir_gengar.py` +
+   `shorts/vivid_se_gardevoir_gengar.py`. Video dài hơn 1 phút: rút còn dưới 1 phút (yêu cầu từ #11).
    Vẫn KHÔNG quay chậm 2–4 lần (bản chậm + RIFE trước đây bị chê "siêu tệ") — chỉ nội suy để mượt ở tốc độ gần thật.
 
 ## ⭐ Kênh RayquazaMG (trước: Super Effective!, PixelBeat) — QUY TRÌNH CHUẨN (chủ kênh chốt 12/2026)
