@@ -5,7 +5,7 @@ import os
 import numpy as np, cv2, onnxruntime as ort
 
 MODEL = "/root/models/esrgan/model.onnx"
-T, PAD = 128, 12                                     # ô 128, chồng mép 12 px mỗi bên
+T, PAD = 128, 9                                      # ô 128, chồng mép 9 px mỗi bên (đo: sai khác ở vết nối < 0,5/255 so với 32 px; khung 720x900 bớt 20% số ô)
 
 
 class Sharpen:

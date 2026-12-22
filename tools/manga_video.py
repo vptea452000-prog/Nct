@@ -226,7 +226,7 @@ def main():
         else:
             u = sh.up4(half) if sh else cv2.resize(f, (fw * 2, fh * 2), interpolation=cv2.INTER_CUBIC)
         cache[n] = u; last = (small, u)
-        if len(cache) > 48: cache.pop(next(iter(cache)))                # ảnh x4 cả khung ~17 MB → giữ ít cho đỡ RAM
+        if len(cache) > (4 if os.environ.get("SHARD") else 48): cache.pop(next(iter(cache)))                # ảnh x4 cả khung ~17 MB → giữ ít cho đỡ RAM
         return u
 
     wlast = [None]
@@ -245,7 +245,7 @@ def main():
             cache[key] = wl[2]; return wl[2]
         u = (sh.up4(win) if sh else cv2.resize(win, (win.shape[1] * 4, fh * 4), interpolation=cv2.INTER_CUBIC), L)
         cache[key] = u; wlast[0] = (L, small, u)
-        if len(cache) > 48: cache.pop(next(iter(cache)))
+        if len(cache) > (4 if os.environ.get("SHARD") else 48): cache.pop(next(iter(cache)))
         return u
 
     # ── máy quay bám trọng tâm nhân vật (chỉ khi tràn khung dọc) ──

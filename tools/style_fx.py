@@ -40,7 +40,7 @@ def subject_mask(img, models=("isnet-anime", "u2netp")):
         m = np.maximum(m, np.clip((al - 0.25) / 0.35, 0, 1))
     m = cv2.dilate(m, np.ones((7, 7), np.uint8))                       # phủ cả viền nhân vật
     m = cv2.resize(cv2.GaussianBlur(m, (0, 0), 3), (w, h), interpolation=cv2.INTER_LINEAR)
-    if len(_SEG_CACHE) > 64: _SEG_CACHE.pop(next(iter(_SEG_CACHE)))
+    if len(_SEG_CACHE) > 6: _SEG_CACHE.pop(next(iter(_SEG_CACHE)))
     _SEG_CACHE[key] = m
     return m
 
