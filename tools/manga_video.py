@@ -127,9 +127,70 @@ class Src:
         return self.f
 
 
+def direct60(frame, compose, PW, PH):
+    """Dựng thẳng 60 khung/giây từ nhịp vẽ thật (tools/cadence.py) — chuẩn từ #14, thay cho dựng 30 rồi nội suy:
+      panels: làm nét + tô màu mỗi HÌNH VẼ đúng một lần (bỏ khung lặp của file gốc) → <OUT>_panels/<khung gốc>.jpg
+      smooth: mỗi khung ra tính đúng thời điểm trên phim gốc (đã nhân tốc độ cảnh) → RIFE giữa hai hình vẽ liền nhau → ghép nền + chữ (chữ luôn nét) → mã hoá một lần
+    Chạy lại sau khi ngắt: hình/đoạn đã xong được bỏ qua."""
+    from cadence import plan
+    base = C.OUT[:-4]; pdir = f"{base}_panels"; os.makedirs(pdir, exist_ok=True)
+    i_, k_ = [int(x) for x in os.environ.get("SHARD", "0/1").split("/")]
+    tl = [(a, b, s) for a, b, s in TL if a < T1 and b > T0]
+    P = plan(C.SRC, B.CROP, [s for _, _, s in tl], SFPS, cache=f"{base}_cad.npz")
+    if MODE == "panels":
+        for (a, b, _), ks in zip(tl, P):
+            j0 = round(len(ks) * i_ / k_); j1 = round(len(ks) * (i_ + 1) / k_)      # mỗi tiến trình một khúc liền nhau của cảnh → đọc video tuần tự
+            for n, _, _ in ks[j0:j1]:
+                pf = f"{pdir}/{n:06d}.jpg"
+                if os.path.exists(pf): continue
+                cv2.imwrite(pf + ".tmp.jpg", frame(a + 1e-3, n), [cv2.IMWRITE_JPEG_QUALITY, 98, cv2.IMWRITE_JPEG_SAMPLING_FACTOR, cv2.IMWRITE_JPEG_SAMPLING_FACTOR_444])
+                os.replace(pf + ".tmp.jpg", pf)
+            print("panels", round(a, 2), flush=True)
+        return
+    import onnxruntime as ort
+    so = ort.SessionOptions(); so.intra_op_num_threads = int(os.environ.get("OMP_NUM_THREADS", 4))
+    ses = ort.InferenceSession("/root/models/rife/rife49.onnx", so, providers=["CPUExecutionProvider"])
+    pw, ph = (-PW) % 32, (-PH) % 32; mem = {}
+
+    def load(n):
+        if n not in mem:
+            while len(mem) >= 3: mem.pop(next(iter(mem)))
+            im = cv2.imread(f"{pdir}/{n:06d}.jpg")
+            q = cv2.copyMakeBorder(im, 0, ph, 0, pw, cv2.BORDER_REPLICATE)
+            mem[n] = im, np.ascontiguousarray((q[..., ::-1].astype(np.float32) / 255).transpose(2, 0, 1)[None])
+        return mem[n]
+
+    def panel_at(t):
+        j = max(i for i, (a, _, _) in enumerate(tl) if a <= t + 1e-9 or i == 0)
+        a, b, _ = tl[j]; ks = P[j]; ts = [x for _, x, _ in ks]
+        # trải các hình của cảnh vừa khít thời lượng cảnh (hình cuối giữ đúng một nhịp) → không khựng ở cuối cảnh
+        step = float(np.median(np.diff(ts))) if len(ts) > 1 else 1.0
+        x = ts[0] + (ts[-1] + step - ts[0]) * min(max((t - a) / (b - a), 0), 1)
+        k = max(0, int(np.searchsorted(ts, x + 1e-6, side="right")) - 1)
+        if k + 1 >= len(ks) or ks[k + 1][2]: return load(ks[k][0])[0]         # hình cuối cảnh, hoặc ngay sau là chuyển cảnh/chớp → giữ nguyên hình
+        st = max(ts[k], ts[k + 1] - 4); w = (x - st) / (ts[k + 1] - st)         # hình đứng yên lâu: chỉ chuyển ở 4 khung cuối
+        if w < 0.06: return load(ks[k][0])[0]
+        if w > 0.94: return load(ks[k + 1][0])[0]
+        o = ses.run(None, {"img0": load(ks[k][0])[1], "img1": load(ks[k + 1][0])[1], "timestep": np.array([w], np.float32)})[0][0]
+        return np.clip(o.transpose(1, 2, 0)[:PH, :PW, ::-1] * 255 + 0.5, 0, 255).astype(np.uint8)
+
+    F = 60; n = int(round((T1 - T0) * F)); PART = 150; sdir = f"{base}_d60"; os.makedirs(sdir, exist_ok=True)
+    for s0 in range(0, n, PART):
+        if (s0 // PART) % k_ != i_: continue
+        pf = f"{sdir}/{s0:05d}_{min(n, s0 + PART):05d}.mp4"
+        if os.path.exists(pf): continue
+        p = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{OW}x{OH}", "-r", str(F), "-i", "-",
+                              "-c:v", "libx264", "-preset", "slow", "-crf", "22", "-maxrate", "8M", "-bufsize", "16M", "-tune", "animation",
+                              "-pix_fmt", "yuv420p", pf + ".tmp.mp4"], stdin=subprocess.PIPE)
+        for f in range(s0, min(n, s0 + PART)):
+            t = T0 + f / F; p.stdin.write(compose(panel_at(t), t).tobytes())
+        p.stdin.close()
+        assert p.wait() == 0; os.replace(pf + ".tmp.mp4", pf); print("đoạn 60", s0, "/", n, flush=True)
+
+
 def main():
     from esrgan_fx import Sharpen
-    sh = Sharpen() if getattr(C, "ESRGAN", True) else None
+    sh = Sharpen() if getattr(C, "ESRGAN", True) and MODE != "smooth" else None
     x0, y0, x1, y1 = B.CROP
     PW = OW - 2 * C.MARGIN; PH = int(round(PW * (y1 - y0) / (x1 - x0)))
     PX, PY = C.MARGIN, C.PANEL_CY - PH // 2
@@ -390,8 +451,10 @@ def main():
                 if ms.any(): mg.px.samples.append(np.repeat(sm[ms].reshape(-1, 3), 3, 0))
         mg.px.fit()
 
-    def frame(t):
+    def frame(t, n=None):
+        """n: vẽ đúng khung gốc này (chế độ panels) và chỉ trả phần hình, chưa ghép nền/chữ."""
         ts, a, b = src_time(t)
+        if n is not None: ts = n / SFPS
         if state.get("shot") != a: mg.ema = None; state["shot"] = a        # cảnh mới → đặt lại độ sáng trung bình
         # đẩy chậm trong cảnh + nhịp phóng lúc cắt
         z = 1.0 + 0.04 * ease((t - a) / max(0.5, b - a)) + 0.035 * (1 - ease((t - a) / 0.25))
@@ -425,6 +488,9 @@ def main():
         panel = mg(crop)
         if getattr(C, "SHARPEN", 0):                       # làm sắc nhẹ sau khi tô (unsharp mask)
             panel = cv2.addWeighted(panel, 1 + C.SHARPEN, cv2.GaussianBlur(panel, (0, 0), 1.2), -C.SHARPEN, 0)
+        return panel if n is not None else compose(panel, t)
+
+    def compose(panel, t):
         if FULL:
             can = panel
         elif getattr(C, "BG", None):                       # hình đủ bề ngang ở giữa, trên dưới là nền: "black" hoặc "blur" (chính cảnh đó phóng to, mờ, tối)
@@ -448,6 +514,8 @@ def main():
         out *= min(1.0, lt / 0.25) * (1 - ease((lt - (T1 - T0 - C.TAIL)) / C.TAIL))
         return out.astype(np.uint8)
 
+    if MODE in ("panels", "smooth"):
+        return direct60(frame, compose, PW, PH)
     if MODE == "preview" and os.environ.get("SHARD"):          # xem thử chia nhiều tiến trình: mỗi tiến trình lưu các ô của mình
         i_, k_ = [int(x) for x in os.environ["SHARD"].split("/")]
         for j, x in list(enumerate(C.PREVIEW))[i_::k_]: cv2.imwrite(C.OUT.replace(".mp4", f"_pv{j:03d}.png"), cv2.resize(frame(T0 + x), (360, 640), interpolation=cv2.INTER_AREA))
