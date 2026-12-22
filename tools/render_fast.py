@@ -1,13 +1,13 @@
 """Dựng trọn gói một Short RayquazaMG bằng nhiều tiến trình song song (máy 4 lõi: nhanh hơn ~1,5 lần so với 1 tiến trình 4 luồng):
   python3 tools/render_fast.py shorts/vivid_<tên>.py preview   → <OUT>_preview.jpg
-  python3 tools/render_fast.py shorts/vivid_<tên>.py           → <OUT> (30 fps) → <OUT>_60fps.mp4 (RIFE, nhẹ) → in kết quả kiểm tra
-Chạy lại cùng lệnh nếu bị ngắt: đoạn nào xong rồi thì bỏ qua."""
+  python3 tools/render_fast.py shorts/vivid_<tên>.py           → <OUT>_60fps.mp4 (dựng thẳng 60 khung/giây từ nhịp vẽ thật, nhẹ) → in kết quả kiểm tra
+Chạy lại cùng lệnh nếu bị ngắt: hình/đoạn nào xong rồi thì bỏ qua (sửa màu → xoá <OUT>_panels và _d60; chỉ sửa chữ → chỉ xoá _d60)."""
 import glob, os, runpy, subprocess, sys
 import cv2, numpy as np
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); T = f"{ROOT}/tools"
 K = int(os.environ.get("JOBS", os.cpu_count() or 4))
-CFG = sys.argv[1]; C = runpy.run_path(CFG); B = runpy.run_path(C["BASE"]); OUT = C["OUT"]
+CFG = sys.argv[1]; C = runpy.run_path(CFG); OUT = C["OUT"]
 ENV = dict(os.environ, OMP_NUM_THREADS=str(max(1, (os.cpu_count() or 4) // K)))
 
 
@@ -47,38 +47,18 @@ if "preview" in sys.argv:
     cv2.imwrite(f"{base}_preview.jpg", np.vstack([np.hstack(tiles[k:k + 10]) for k in range(0, len(tiles), 10)]))
     [os.remove(f) for f in fs]; print("preview:", f"{base}_preview.jpg"); sys.exit()
 
-if not os.path.exists(OUT):
-    pool([(mv, {"SHARD": f"{i}/{K}"}, f"{base}_r{i}.log") for i in range(K)])
-    subprocess.run(mv, check=True, stdout=subprocess.DEVNULL)      # mọi đoạn đã có → chỉ ghép
-print("ra 30 fps:", OUT, flush=True)
-
-# điểm cắt: ranh giới cảnh của mình + chuyển cảnh có sẵn trong phim (đo trên bản dựng) → không nội suy qua đó
-H, dh, dg = scan(OUT); n = len(H); fps = 30
-mine = [int(np.ceil(c[0] * fps - 1e-6)) for c in B["CUTS"][1:]]
-cuts = sorted(set(mine) | {i + 1 for i in range(n - 1) if dh[i] > 0.6})
-txt = [int(np.ceil(g["from"] * fps - 1e-6)) for g in C["TEXT"] if g["from"] > 0]     # chữ hiện/đổi: hiện dứt khoát, không mờ chồng
-at = ",".join(f"{c / fps:.4f}" for c in sorted(set(cuts) | set(txt)))
-# chia đoạn nội suy tại điểm cắt, ~4 s mỗi đoạn
-seg, last = [0], 0
-for c in cuts:
-    if c - last >= 4 * fps and n - c > 2 * fps: seg.append(c); last = c
-seg.append(n)
-PH = int(round(1080 * (B["CROP"][3] - B["CROP"][1]) / (B["CROP"][2] - B["CROP"][0]))); PY = int(C["PANEL_CY"] - PH / 2)
-jobs, parts = [], []
-os.makedirs(f"{base}_s", exist_ok=True)
-for a, b in zip(seg, seg[1:]):
-    pf = f"{base}_s/{a:05d}_{b:05d}.mp4"; parts.append((pf, b - a))
-    ok = os.path.exists(pf + ".ok")
-    if not ok:
-        jobs.append((["bash", "-c", f'"{sys.executable}" "{T}/smooth_fps.py" "{OUT}" "{pf}" --start {a / fps:.5f} --end {b / fps:.5f} --crf 22 --maxrate 8M '
-                      f'--cut 45 --hcut 0.45 --band {max(0, PY - 2)}:{min(1920, PY + PH + 2)} --cut-at {at} && touch "{pf}.ok"'], {}, pf + ".log"))
-pool(jobs)
+# 1) làm nét + tô màu từng hình vẽ thật (bỏ khung lặp của file gốc)  2) vẽ thẳng 60 khung/giây đúng thời điểm (xem direct60 trong manga_video.py)
+for mode in ("panels", "smooth"):
+    pool([(mv + [mode], {"SHARD": f"{i}/{K}"}, f"{base}_{mode}{i}.log") for i in range(K)]); print("xong", mode, flush=True)
+n = int(round((C["T1"] - C["T0"]) * 60)); parts = sorted(glob.glob(f"{base}_d60/?????_?????.mp4"))
+span = [tuple(int(x) for x in os.path.basename(f)[:-4].split("_")) for f in parts]
+assert span[0][0] == 0 and span[-1][1] == n and all(x[1] == y[0] for x, y in zip(span, span[1:])), f"đoạn không khớp (đổi thời lượng thì xoá {base}_d60): {span}"
 # ghép nối tiếp (concat), không nén lại; mỗi đoạn khai đúng thời lượng để mốc thời gian đều 1/60 s
-lst = f"{base}_s/list.txt"
-open(lst, "w").write("".join(f"file '{os.path.abspath(pf)}'\nduration {k / fps:.6f}\n" for pf, k in parts))
+lst = f"{base}_d60/list.txt"
+open(lst, "w").write("".join(f"file '{os.path.abspath(f)}'\nduration {(b - a) / 60:.6f}\n" for f, (a, b) in zip(parts, span)))
 OUT60 = f"{base}_60fps.mp4"
 subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", lst, "-map", "0:v", "-c", "copy", "-video_track_timescale", "15360", "-movflags", "+faststart", OUT60], check=True)
 H, dh, dg = scan(OUT60)
 st = [i for i in range(1, len(H) - 1) if dh[i - 1] > 0.6 and dh[i] > 0.6 and 0.5 * np.abs(H[i - 1] - H[i + 1]).sum() < 0.3]
-assert len(H) == 2 * n, f"thiếu khung: {len(H)} / {2 * n}"
+assert len(H) == n, f"thiếu khung: {len(H)} / {n}"
 print(f"XONG {OUT60}: {len(H)} khung, {len(H) / 60:.2f} s, {os.path.getsize(OUT60) / 1e6:.0f} MB, khung lặp {(dg < 0.4).mean():.1%}, khung lạc {[(i, round(i / 60, 2)) for i in st]}")

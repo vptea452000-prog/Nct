@@ -98,18 +98,16 @@ Chủ kênh xem bản #10 "vivid" và dặn: "Những video sau làm thêm style
    ("AND WE'RE UNDERWAY!", "WHAT A DODGE!", "UNBELIEVABLE!", "IT CONNECTS!!!", "… WINS IT!"), ≤ ~24 ký tự/dòng.
 Bố cục giữ nguyên (hình đủ ngang ở giữa, nền mờ, @RayquazaMG), video câm, chủ kênh tự ghép nhạc.
 Mẫu: `shorts/vivid_se_greninja_blastoise.py`. Lưu ý: hình càng giống gốc thì càng dễ bị Content ID nhận ra — vẫn ghi nguồn đầy đủ.
-4. **🆕 TỪ #11: NỘI SUY 60 KHUNG/GIÂY + FILE NHẸ (chủ kênh dặn 21/12/2026: "Dùng nội suy khung, và làm cho video đừng quá nặng").**
-   Lý do: đổi tốc độ 0.9/1.1 ở 30 khung/giây làm lặp/bỏ khung đều đặn (~1/10 khung) → chủ kênh thấy "khá giật".
-   Sau khi dựng xong bản 30 khung/giây, chạy (thay `--cut-at` bằng các giây bắt đầu cảnh của bản dựng + giây đổi chữ giữa cảnh):
-   `python3 tools/smooth_fps.py <OUT> <OUT_60fps> --crf 22 --maxrate 8M --cut 45 --hcut 0.45 --cut-at 2.32,4.25,…`
-   → 60 khung/giây (chèn khung RIFE giữa hai hình vẽ, lấp khung lặp do đổi tốc độ, không nội suy qua điểm cắt), ~1 MB/giây
-   (#11: 119 MB → ~55 MB). ~3 s/khung trên CPU 4 lõi (~1,5 giờ cho 1 phút) — chạy nền `setsid nohup`.
-   Kiểm tra: số khung = 2 × bản 30 fps; tỉ lệ khung lặp (chênh xám < 0,4) ≲ 10%; xem mẫu khung trung gian không méo. Gửi bản `_60fps`.
-   **🆕 TỪ #13: chạy gọn bằng một lệnh** `python3 tools/render_fast.py shorts/vivid_<tên>.py [preview]` — 4 tiến trình song song dựng
-   30 khung/giây → nội suy 60 khung/giây (RIFE chỉ trong vùng hình, chữ giữ nguyên không méo; tự dò điểm cắt) → ghép → tự kiểm tra số khung, khung lặp,
-   khung lạc. Bị ngắt thì chạy lại đúng lệnh đó, phần đã xong được bỏ qua. Mẫu cấu hình có tên cảnh: `shorts/se_gardevoir_gengar.py` +
-   `shorts/vivid_se_gardevoir_gengar.py`. Video dài hơn 1 phút: rút còn dưới 1 phút (yêu cầu từ #11).
-   Vẫn KHÔNG quay chậm 2–4 lần (bản chậm + RIFE trước đây bị chê "siêu tệ") — chỉ nội suy để mượt ở tốc độ gần thật.
+4. **🆕 TỪ #14: DỰNG THẲNG 60 KHUNG/GIÂY TỪ NHỊP VẼ THẬT, FILE NHẸ (chủ kênh duyệt 22/12/2026 sau đoạn thử 10 giây: "Áp dụng từ #14").**
+   Lý do: phim anime vẽ 24 hình/giây nhưng file gửi tới là 30 khung/giây (cứ 4 khung lặp 1 khung, dấu XXXX.) → khựng ~6 lần/giây; nội suy đè lên nhịp đó
+   (cách của #11–#13) vẫn còn khựng. Cách mới bỏ khung lặp, trải đều thời điểm hình vẽ (`tools/cadence.py`), rồi RIFE tính từng khung đúng thời điểm
+   trên phim gốc, đã nhân tốc độ cảnh. Đo trên cùng 10 giây của #13: khung lặp 13,4 % → 5,7 %, chỗ nhảy bước 15,4 % → 5,9 %; giữ đủ mọi hình vẽ khi tua nhanh.
+   **Một lệnh:** `setsid nohup python3 tools/render_fast.py shorts/vivid_<tên>.py [preview]` → panels (làm nét + tô màu từng hình vẽ) → smooth (60 khung/giây +
+   nền + chữ, CRF 22, trần 8M, nén một lần) → ghép → tự kiểm tra số khung, khung lặp, khung lạc → gửi `<OUT>_60fps.mp4` (~1 MB/giây).
+   Bị ngắt thì chạy lại đúng lệnh. Sửa màu/cảnh → xoá `<OUT>_panels` và `<OUT>_d60`; chỉ sửa chữ → chỉ xoá `_d60`. Thời gian: ~3 giờ cho video 1 phút (CPU 4 lõi).
+   Mẫu cấu hình: `shorts/se_gardevoir_gengar.py` + `shorts/vivid_se_gardevoir_gengar.py` (cảnh có tên). Video dài hơn 1 phút: rút còn dưới 1 phút.
+   KHÔNG xuất 90 khung/giây: YouTube chỉ phát tối đa 60, bị hạ xuống sẽ nhảy khung. KHÔNG quay chậm 2–4 lần (từng bị chê "siêu tệ").
+   (`tools/smooth_fps.py` chỉ còn để làm mượt một file video có sẵn.)
 
 ## ⭐ Kênh RayquazaMG (trước: Super Effective!, PixelBeat) — QUY TRÌNH CHUẨN (chủ kênh chốt 12/2026)
 **MẪU HIỆN HÀNH = video #6 Hoopa bản 3 (chủ kênh dặn "video sau làm theo workflow này"):**
@@ -171,7 +169,7 @@ KHÔNG tràn khung dọc (chủ kênh chê mất chi tiết 2 bên). Chữ font 
 6. **Xem thử:** `python3 tools/manga_video.py shorts/comic_<tên>.py preview` (~2 phút) → xem `<OUT>_preview.jpg`; cảnh nào gần như đen/trống thì thay.
 7. **Dựng:** `python3 tools/manga_video.py shorts/comic_<tên>.py` (ESRGAN_FULL + tách nhân vật: ~1–1,5 giờ cho 26 s — chạy nền `setsid nohup … > render.log &`, chờ bằng vòng `until grep -q "^ra:" render.log`).
 8. **Kiểm tra bằng máy:** điểm cắt so với phách (≤0,05 s), khung lạc / hai lần nhảy hình cách ≤3 khung = 0 (trừ hiệu ứng có sẵn trong phim, ghi rõ khi gửi), nhạc lệch 0 ms (tương quan âm thanh).
-9. ~~Làm mượt 60 khung/giây~~ — **BỎ (sau video #6 chủ kênh dặn không vẽ thêm khung nữa); gửi đúng 30 khung/giây như phim.**
+9. ~~Làm mượt 60 khung/giây~~ — ghi chú cũ của #6; **từ #14 dùng cách dựng thẳng 60 khung/giây ở mục kiểu hiện hành phía trên.**
    (Công cụ cũ để tham khảo: `python3 tools/smooth_fps.py <OUT> <OUT_60fps>` (RIFE 4.9,
    ~45–60 phút): bỏ khung lặp của anime, chèn khung trung gian giữa hai hình vẽ; không chèn qua điểm cắt, chớp sáng, chuyển động
    quá nhanh.)

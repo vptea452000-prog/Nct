@@ -168,7 +168,7 @@ def direct60(frame, compose, PW, PH):
         x = ts[0] + (ts[-1] + step - ts[0]) * min(max((t - a) / (b - a), 0), 1)
         k = max(0, int(np.searchsorted(ts, x + 1e-6, side="right")) - 1)
         if k + 1 >= len(ks) or ks[k + 1][2]: return load(ks[k][0])[0]         # hình cuối cảnh, hoặc ngay sau là chuyển cảnh/chớp → giữ nguyên hình
-        st = max(ts[k], ts[k + 1] - 4); w = (x - st) / (ts[k + 1] - st)         # hình đứng yên lâu: chỉ chuyển ở 4 khung cuối
+        st = max(ts[k], ts[k + 1] - 4 * SFPS / 30); w = (x - st) / (ts[k + 1] - st)         # hình đứng yên lâu: chỉ chuyển ở ~0,13 s cuối
         if w < 0.06: return load(ks[k][0])[0]
         if w > 0.94: return load(ks[k + 1][0])[0]
         o = ses.run(None, {"img0": load(ks[k][0])[1], "img1": load(ks[k + 1][0])[1], "timestep": np.array([w], np.float32)})[0][0]
