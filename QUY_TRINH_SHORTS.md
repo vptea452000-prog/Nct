@@ -98,6 +98,7 @@ Chủ kênh xem bản #10 "vivid" và dặn: "Những video sau làm thêm style
    ("AND WE'RE UNDERWAY!", "WHAT A DODGE!", "UNBELIEVABLE!", "IT CONNECTS!!!", "… WINS IT!"), ≤ ~24 ký tự/dòng.
 Bố cục giữ nguyên (hình đủ ngang ở giữa, nền mờ, @RayquazaMG), video câm, chủ kênh tự ghép nhạc.
 Mẫu: `shorts/vivid_se_greninja_blastoise.py`. Lưu ý: hình càng giống gốc thì càng dễ bị Content ID nhận ra — vẫn ghi nguồn đầy đủ.
+- **Nguồn (chủ kênh dặn 22/12/2026):** mọi video trận chiến đều là **fan animation** → mô tả luôn ghi "Original animation: fan-made", không hỏi lại nguồn; thấy tên tác giả trên hình thì ghi thêm tên.
 4. **🆕 TỪ #14: DỰNG THẲNG 60 KHUNG/GIÂY TỪ NHỊP VẼ THẬT, FILE NHẸ (chủ kênh duyệt 22/12/2026 sau đoạn thử 10 giây: "Áp dụng từ #14").**
    Lý do: phim anime vẽ 24 hình/giây nhưng file gửi tới là 30 khung/giây (cứ 4 khung lặp 1 khung, dấu XXXX.) → khựng ~6 lần/giây; nội suy đè lên nhịp đó
    (cách của #11–#13) vẫn còn khựng. Cách mới bỏ khung lặp, trải đều thời điểm hình vẽ (`tools/cadence.py`), rồi RIFE tính từng khung đúng thời điểm
