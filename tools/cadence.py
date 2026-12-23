@@ -1,5 +1,6 @@
 """Trả video gốc về nhịp vẽ thật. Phim anime vẽ 24 hình/giây nhưng file 30 khung/giây → cứ 4 khung lại lặp 1 khung (giật nhẹ, nội suy đè lên vẫn khựng).
 Ở đây: tìm khung lặp, chỉ giữ các hình vẽ thật, đặt lại thời điểm cho đều (lệch tối đa 1 khung gốc), đánh dấu chỗ không được nội suy.
+Từ #17: bỏ cả khung GẦN giống + chia nhịp theo quãng đường di chuyển (tốc độ chảy đều, hết đứng–vọt).
   plan(src, crop, scenes, fps) → mỗi cảnh: danh sách (khung gốc n, thời điểm đều t tính theo khung gốc, cắt_trước?)"""
 import os
 import cv2, numpy as np
@@ -39,13 +40,63 @@ def even(r):
     return lsq_linear(A, b, bounds=(r - 1, r + 1e-9)).x
 
 
-def plan(path, crop, scenes, fps, cut=45.0, hcut=0.45, cache=None):
-    d, c = measure(path, crop, cache); out = []
+def near_dup(d, ks, hard, rel=0.3, maxgap=4):
+    """bỏ thêm khung GẦN giống (file gốc nén/lặp: chỉ đổi nhẹ so với các hình quanh nó) — để lại thì hình đứng một nhịp rồi vọt gấp đôi."""
+    keep = [0]
+    for j in range(1, len(ks)):
+        if not hard[j] and j + 1 < len(ks) and not hard[j + 1] and ks[j + 1] - ks[keep[-1]] <= maxgap:
+            nb = [d[ks[q]] for q in range(max(0, j - 3), min(len(ks), j + 4)) if q != j and not hard[q]]
+            if nb and d[ks[j]] < rel * np.percentile(nb, 75): continue
+        keep.append(j)
+    return keep
+
+
+def travel(path, crop, pairs, cache=None):
+    """quãng đường di chuyển TB (px, thang rộng 1080) giữa hai hình vẽ liền nhau."""
+    got = {}
+    if cache and os.path.exists(cache): z = np.load(cache); got = {(int(a), int(b)): float(m) for a, b, m in z["m"]}
+    need = [p for p in pairs if p not in got]
+    if need:
+        want = {n for p in need for n in p}; x0, y0, x1, y1 = crop; w = 270; h = round(w * (y1 - y0) / (x1 - x0))
+        dis = cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM); cap = cv2.VideoCapture(path); G = {}; n = 0
+        while cap.grab():
+            if n in want: G[n] = cv2.cvtColor(cv2.resize(cap.retrieve()[1][y0:y1, x0:x1], (w, h), interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2GRAY)
+            n += 1
+        for a, b in need: got[a, b] = float(np.hypot(*np.moveaxis(dis.calc(G[a], G[b], None), 2, 0)).mean()) * 1080 / w
+        if cache:
+            tmp = f"{cache}.{os.getpid()}.npz"; np.savez(tmp, m=np.array([(a, b, m) for (a, b), m in got.items()])); os.replace(tmp, cache)
+    return [got[p] for p in pairs]
+
+
+def flow_even(r, m, early=1.7, late=0.9):
+    """chia thời gian theo quãng đường: tốc độ (quãng đường / thời gian) đổi từ từ, không đứng rồi vọt; mỗi hình lệch gốc < 2 khung."""
+    r = np.asarray(r, float); k = len(r); t0 = even(r)
+    if k < 4: return t0
+    m = np.asarray(m, float) + 1.5; g = np.diff(t0); i = np.arange(k - 1)
+    W = np.exp(-0.5 * ((i[:, None] - i[None]) / 1.8) ** 2); v = (W @ m) / (W @ g)
+    want = np.clip(m / v, 0.55 * g, 1.8 * g)
+    D = np.zeros((k - 1, k)); D[i, i], D[i, i + 1] = -1, 1
+    q = 0.12; A = np.vstack([D, q * np.eye(k)]); b = np.concatenate([want, q * t0])
+    t = lsq_linear(A, b, bounds=(r - early, r + late)).x
+    return t if np.diff(t).min() > 0.35 else t0
+
+
+def plan(path, crop, scenes, fps, cut=45.0, hcut=0.45, cache=None, legacy=False):
+    d, c = measure(path, crop, cache); segs = []
     for s0, s1 in scenes:
         i0, i1 = int(round(s0 * fps + 0.6)), int(round(s1 * fps - 1.6))       # lùi vào 1 khung hai đầu: không dính khung của cảnh kề
         ks = [i for i in range(i0, i1 + 1) if i == i0 or not is_dup(d, i)]
         hard = [k == i0 or d[k] > cut or c[k] < hcut for k in ks]
-        t, a = [], 0
-        for b in [j for j in range(1, len(ks)) if hard[j]] + [len(ks)]: t += list(even(ks[a:b])); a = b
+        if not legacy: kp = near_dup(d, ks, hard); ks, hard = [ks[j] for j in kp], [hard[j] for j in kp]
+        cutp = [0] + [j for j in range(1, len(ks)) if hard[j]] + [len(ks)]
+        segs.append((ks, hard, list(zip(cutp[:-1], cutp[1:]))))
+    if not legacy:
+        pairs = [(ks[j], ks[j + 1]) for ks, _, sg in segs for a, b in sg for j in range(a, b - 1)]
+        M = dict(zip(pairs, travel(path, crop, pairs, cache and cache.replace("_cad", "_mv"))))
+    out = []
+    for ks, hard, sg in segs:
+        t = []
+        for a, b in sg:
+            t += list(even(ks[a:b]) if legacy else flow_even(ks[a:b], [M[ks[j], ks[j + 1]] for j in range(a, b - 1)]))
         out.append([(n, float(x), bool(h)) for n, x, h in zip(ks, t, hard)])
     return out

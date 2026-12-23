@@ -147,32 +147,29 @@ def direct60(frame, compose, PW, PH):
                 os.replace(pf + ".tmp.jpg", pf)
             print("panels", round(a, 2), flush=True)
         return
-    import onnxruntime as ort
-    so = ort.SessionOptions(); so.intra_op_num_threads = int(os.environ.get("OMP_NUM_THREADS", 4))
-    ses = ort.InferenceSession("/root/models/rife/rife49.onnx", so, providers=["CPUExecutionProvider"])
-    pw, ph = (-PW) % 32, (-PH) % 32; mem = {}
+    from rife_half import Half
+    rife = Half(int(os.environ.get("OMP_NUM_THREADS", 4))); mem = {}
 
     def load(n):
         if n not in mem:
             while len(mem) >= 3: mem.pop(next(iter(mem)))
             im = cv2.imread(f"{pdir}/{n:06d}.jpg")
-            q = cv2.copyMakeBorder(im, 0, ph, 0, pw, cv2.BORDER_REPLICATE)
-            mem[n] = im, np.ascontiguousarray((q[..., ::-1].astype(np.float32) / 255).transpose(2, 0, 1)[None])
+            mem[n] = im, rife.small(im)
         return mem[n]
 
     def panel_at(t):
         j = max(i for i, (a, _, _) in enumerate(tl) if a <= t + 1e-9 or i == 0)
         a, b, _ = tl[j]; ks = P[j]; ts = [x for _, x, _ in ks]
-        # trải các hình của cảnh vừa khít thời lượng cảnh (hình cuối giữ đúng một nhịp) → không khựng ở cuối cảnh
+        # trải các hình của cảnh vừa khít thời lượng cảnh (hình cuối chỉ giữ nửa nhịp) → không khựng ở cuối cảnh
         step = float(np.median(np.diff(ts))) if len(ts) > 1 else 1.0
-        x = ts[0] + (ts[-1] + step - ts[0]) * min(max((t - a) / (b - a), 0), 1)
+        x = ts[0] + (ts[-1] + 0.5 * step - ts[0]) * min(max((t - a) / (b - a), 0), 1)
         k = max(0, int(np.searchsorted(ts, x + 1e-6, side="right")) - 1)
         if k + 1 >= len(ks) or ks[k + 1][2]: return load(ks[k][0])[0]         # hình cuối cảnh, hoặc ngay sau là chuyển cảnh/chớp → giữ nguyên hình
         st = max(ts[k], ts[k + 1] - 4 * SFPS / 30); w = (x - st) / (ts[k + 1] - st)         # hình đứng yên lâu: chỉ chuyển ở ~0,13 s cuối
         if w < 0.06: return load(ks[k][0])[0]
         if w > 0.94: return load(ks[k + 1][0])[0]
-        o = ses.run(None, {"img0": load(ks[k][0])[1], "img1": load(ks[k + 1][0])[1], "timestep": np.array([w], np.float32)})[0][0]
-        return np.clip(o.transpose(1, 2, 0)[:PH, :PW, ::-1] * 255 + 0.5, 0, 255).astype(np.uint8)
+        (A, a), (B, b) = load(ks[k][0]), load(ks[k + 1][0])
+        return rife(A, B, a, b, w)
 
     F = 60; n = int(round((T1 - T0) * F)); PART = 150; sdir = f"{base}_d60"; os.makedirs(sdir, exist_ok=True)
     for s0 in range(0, n, PART):
@@ -180,7 +177,7 @@ def direct60(frame, compose, PW, PH):
         pf = f"{sdir}/{s0:05d}_{min(n, s0 + PART):05d}.mp4"
         if os.path.exists(pf): continue
         p = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{OW}x{OH}", "-r", str(F), "-i", "-",
-                              "-c:v", "libx264", "-preset", "slow", "-crf", "22", "-maxrate", "8M", "-bufsize", "16M", "-tune", "animation",
+                              "-c:v", "libx264", "-preset", "slow", "-crf", "22", "-maxrate", "8M", "-bufsize", "8M", "-tune", "animation",
                               "-pix_fmt", "yuv420p", pf + ".tmp.mp4"], stdin=subprocess.PIPE)
         for f in range(s0, min(n, s0 + PART)):
             t = T0 + f / F; p.stdin.write(compose(panel_at(t), t).tobytes())
