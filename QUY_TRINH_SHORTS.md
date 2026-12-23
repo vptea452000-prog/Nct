@@ -107,6 +107,7 @@ Mẫu: `shorts/vivid_se_greninja_blastoise.py`. Lưu ý: hình càng giống g�
    nền + chữ, CRF 22, trần 8M, nén một lần) → ghép → tự kiểm tra số khung, khung lặp, khung lạc → gửi `<OUT>_60fps.mp4` (~1 MB/giây).
    Bị ngắt thì chạy lại đúng lệnh. Sửa màu/cảnh → xoá `<OUT>_panels` và `<OUT>_d60`; chỉ sửa chữ → chỉ xoá `_d60`. Thời gian: ~3 giờ cho video 1 phút (CPU 4 lõi).
    **Chống giật (từ #16 bản sửa, tự động):** bỏ cả khung *gần giống* của file gốc, chia nhịp theo quãng đường di chuyển thật (`cadence.py`: `near_dup`, `flow_even`),
+   máy quay lướt nhanh không còn bị nhầm là cắt cảnh (`soften`),
    nội suy ở nửa cỡ rồi áp lên hình đủ nét (`tools/rife_half.py`, nhanh hơn ~3 lần). Dựng xong luôn chạy `python3 tools/do_giat.py <OUT>_60fps.mp4` (~25 giây) → khung khựng/vọt phải chỉ còn vài %
    (bản cũ của #16: 10,7% / 5,5%); xem lại những giây nó báo xấu nhất.
    Mẫu cấu hình: `shorts/se_gardevoir_gengar.py` + `shorts/vivid_se_gardevoir_gengar.py` (cảnh có tên). Video dài hơn 1 phút: rút còn dưới 1 phút.

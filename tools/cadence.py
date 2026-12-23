@@ -51,6 +51,17 @@ def near_dup(d, ks, hard, rel=0.3, maxgap=4):
     return keep
 
 
+def soften(d, c, ks, hard, top=70.0, hmin=0.4, near=0.55):
+    """máy quay lướt / lửa ập vào rất nhanh cũng đổi hình mạnh như cắt cảnh, nhưng các hình quanh nó cũng đổi mạnh; cắt cảnh thật thì đứng lẻ.
+    → chỗ nào là chuyển động liền thì cho nội suy lại (không đứng khựng từng hình)."""
+    out = list(hard)
+    for j in range(1, len(ks)):
+        if not hard[j] or d[ks[j]] > top or c[ks[j]] < hmin: continue
+        side = [np.max([d[ks[q]] for q in r]) if len(r) else 0.0 for r in (range(max(1, j - 2), j), range(j + 1, min(len(ks), j + 3)))]
+        if min(min(side), 45.0) >= near * min(d[ks[j]], 50.0): out[j] = False
+    return out
+
+
 def travel(path, crop, pairs, cache=None):
     """quãng đường di chuyển TB (px, thang rộng 1080) giữa hai hình vẽ liền nhau."""
     got = {}
@@ -88,6 +99,7 @@ def plan(path, crop, scenes, fps, cut=45.0, hcut=0.45, cache=None, legacy=False)
         ks = [i for i in range(i0, i1 + 1) if i == i0 or not is_dup(d, i)]
         hard = [k == i0 or d[k] > cut or c[k] < hcut for k in ks]
         if not legacy: kp = near_dup(d, ks, hard); ks, hard = [ks[j] for j in kp], [hard[j] for j in kp]
+        if not legacy: hard = soften(d, c, ks, hard)
         cutp = [0] + [j for j in range(1, len(ks)) if hard[j]] + [len(ks)]
         segs.append((ks, hard, list(zip(cutp[:-1], cutp[1:]))))
     if not legacy:
