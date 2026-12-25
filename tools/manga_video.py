@@ -148,12 +148,15 @@ def direct60(frame, compose, PW, PH):
             print("panels", round(a, 2), flush=True)
         return
     from rife_half import Half
+    from style_fx import crisp
+    CR = getattr(C, "CRISP", dict(line=0.8, usm=0.8, clarity=0.25))      # đậm nét viền trên từng hình vẽ; None = tắt
     rife = Half(int(os.environ.get("OMP_NUM_THREADS", 4))); mem = {}
 
     def load(n):
         if n not in mem:
             while len(mem) >= 3: mem.pop(next(iter(mem)))
             im = cv2.imread(f"{pdir}/{n:06d}.jpg")
+            if CR: im = crisp(im, **CR)
             mem[n] = im, rife.small(im)
         return mem[n]
 
@@ -174,10 +177,11 @@ def direct60(frame, compose, PW, PH):
     F = 60; n = int(round((T1 - T0) * F)); PART = 150; sdir = f"{base}_d60"; os.makedirs(sdir, exist_ok=True)
     for s0 in range(0, n, PART):
         if (s0 // PART) % k_ != i_: continue
+        if os.environ.get("ONLY") and str(s0 // PART) not in os.environ["ONLY"].split(","): continue      # thử vài đoạn 2,5 s
         pf = f"{sdir}/{s0:05d}_{min(n, s0 + PART):05d}.mp4"
         if os.path.exists(pf): continue
         p = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{OW}x{OH}", "-r", str(F), "-i", "-",
-                              "-c:v", "libx264", "-preset", "slow", "-crf", "22", "-maxrate", "8M", "-bufsize", "8M", "-tune", "animation",
+                              "-c:v", "libx264", "-preset", "slow", "-crf", str(getattr(C, "CRF", 18)), "-maxrate", getattr(C, "MAXRATE", "18M"), "-bufsize", "18M", "-tune", "animation",   # trần 8M cũ làm mất nửa độ nét ở cảnh nhiều chuyển động
                               "-pix_fmt", "yuv420p", pf + ".tmp.mp4"], stdin=subprocess.PIPE)
         for f in range(s0, min(n, s0 + PART)):
             t = T0 + f / F; p.stdin.write(compose(panel_at(t), t).tobytes())

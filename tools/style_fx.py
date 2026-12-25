@@ -292,3 +292,16 @@ class Cel:
 
 
 STYLES = dict(comic=comic, retro=retro, duotone=duotone, neon=neon)
+
+
+def crisp(p, line=0.8, usm=0.8, clarity=0.25):
+    """Đậm nét viền + rõ khối (từ #20): line = làm tối nét mảnh, usm = sắc cạnh (bỏ nhiễu li ti), clarity = tương phản vùng rộng.
+    Có chặn sáng quanh cạnh → không viền trắng. Chỉ đụng độ sáng, giữ nguyên màu."""
+    import cv2, numpy as np
+    K = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7))
+    y = cv2.cvtColor(p, cv2.COLOR_BGR2YCrCb).astype(np.float32); L = y[..., 0].copy(); b = cv2.GaussianBlur(L, (0, 0), 0.8)
+    ink = np.clip(cv2.morphologyEx(b, cv2.MORPH_CLOSE, K) - b - 6, 0, 60)
+    d = L - cv2.GaussianBlur(L, (0, 0), 1.3); d = np.sign(d) * np.maximum(np.abs(d) - 1.0, 0)
+    N = L + usm * np.clip(d, -28, 22) - line * ink + clarity * np.clip(L - cv2.GaussianBlur(L, (0, 0), 14), -40, 40)
+    y[..., 0] = np.clip(np.minimum(N, cv2.dilate(L, K) + 10), 0, 255)
+    return cv2.cvtColor(np.clip(y + 0.5, 0, 255).astype(np.uint8), cv2.COLOR_YCrCb2BGR)
