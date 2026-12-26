@@ -1,0 +1,64 @@
+"""Dựng trọn gói một Short RayquazaMG bằng nhiều tiến trình song song (máy 4 lõi: nhanh hơn ~1,5 lần so với 1 tiến trình 4 luồng):
+  python3 tools/render_fast.py shorts/vivid_<tên>.py preview   → <OUT>_preview.jpg
+  python3 tools/render_fast.py shorts/vivid_<tên>.py           → <OUT>_60fps.mp4 (dựng thẳng 60 khung/giây từ nhịp vẽ thật, nhẹ) → in kết quả kiểm tra
+Chạy lại cùng lệnh nếu bị ngắt: hình/đoạn nào xong rồi thì bỏ qua (sửa màu → xoá <OUT>_panels và _d60; chỉ sửa chữ → chỉ xoá _d60)."""
+import glob, os, runpy, subprocess, sys
+import cv2, numpy as np
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); T = f"{ROOT}/tools"
+K = int(os.environ.get("JOBS", os.cpu_count() or 4))
+CFG = sys.argv[1]; C = runpy.run_path(CFG); OUT = C["OUT"]
+ENV = dict(os.environ, OMP_NUM_THREADS=str(max(1, (os.cpu_count() or 4) // K)))
+
+
+def pool(jobs, k=K):
+    """jobs = [(lệnh, env thêm, file log)]; chạy tối đa k tiến trình cùng lúc, lỗi thì dừng."""
+    run, todo = [], list(jobs)
+    while todo or run:
+        while todo and len(run) < k:
+            cmd, ev, log = todo.pop(0); run.append((subprocess.Popen(cmd, env={**ENV, **ev}, stdout=open(log, "w"), stderr=subprocess.STDOUT), log))
+        run[0][0].poll() if run else None
+        for p, log in list(run):
+            try: p.wait(timeout=1)
+            except subprocess.TimeoutExpired: continue
+            run.remove((p, log))
+            if p.returncode:
+                for q, _ in run: q.terminate()
+                raise SystemExit(f"LỖI {log}:\n" + open(log).read()[-1500:])
+
+
+def scan(path, size=(90, 160)):
+    cap = cv2.VideoCapture(path); H, G = [], []
+    while True:
+        ok, f = cap.read()
+        if not ok: break
+        s = cv2.resize(f, size); h = cv2.calcHist([s], [0, 1, 2], None, [8, 8, 8], [0, 256] * 3).flatten(); H.append(h / h.sum())
+        G.append(cv2.cvtColor(s, cv2.COLOR_BGR2GRAY).astype(np.float32))
+    H = np.array(H); G = np.array(G)
+    return H, 0.5 * np.abs(H[1:] - H[:-1]).sum(1), np.abs(G[1:] - G[:-1]).mean((1, 2))
+
+
+mv = [sys.executable, f"{T}/manga_video.py", CFG]
+base = OUT[:-4]
+if "preview" in sys.argv:
+    pool([(mv + ["preview"], {"SHARD": f"{i}/{K}"}, f"{base}_pv{i}.log") for i in range(K)])
+    fs = sorted(glob.glob(f"{base}_pv*.png")); tiles = [cv2.imread(f) for f in fs]
+    while len(tiles) % 10: tiles.append(np.zeros_like(tiles[0]))
+    cv2.imwrite(f"{base}_preview.jpg", np.vstack([np.hstack(tiles[k:k + 10]) for k in range(0, len(tiles), 10)]))
+    [os.remove(f) for f in fs]; print("preview:", f"{base}_preview.jpg"); sys.exit()
+
+# 1) làm nét + tô màu từng hình vẽ thật (bỏ khung lặp của file gốc)  2) vẽ thẳng 60 khung/giây đúng thời điểm (xem direct60 trong manga_video.py)
+for mode in ("panels", "smooth"):
+    pool([(mv + [mode], {"SHARD": f"{i}/{K}"}, f"{base}_{mode}{i}.log") for i in range(K)]); print("xong", mode, flush=True)
+n = int(round((C["T1"] - C["T0"]) * 60)); parts = sorted(glob.glob(f"{base}_d60/?????_?????.mp4"))
+span = [tuple(int(x) for x in os.path.basename(f)[:-4].split("_")) for f in parts]
+assert span[0][0] == 0 and span[-1][1] == n and all(x[1] == y[0] for x, y in zip(span, span[1:])), f"đoạn không khớp (đổi thời lượng thì xoá {base}_d60): {span}"
+# ghép nối tiếp (concat), không nén lại; mỗi đoạn khai đúng thời lượng để mốc thời gian đều 1/60 s
+lst = f"{base}_d60/list.txt"
+open(lst, "w").write("".join(f"file '{os.path.abspath(f)}'\nduration {(b - a) / 60:.6f}\n" for f, (a, b) in zip(parts, span)))
+OUT60 = f"{base}_60fps.mp4"
+subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", lst, "-map", "0:v", "-c", "copy", "-video_track_timescale", "15360", "-movflags", "+faststart", OUT60], check=True)
+H, dh, dg = scan(OUT60)
+st = [i for i in range(1, len(H) - 1) if dh[i - 1] > 0.6 and dh[i] > 0.6 and 0.5 * np.abs(H[i - 1] - H[i + 1]).sum() < 0.3]
+assert len(H) == n, f"thiếu khung: {len(H)} / {n}"
+print(f"XONG {OUT60}: {len(H)} khung, {len(H) / 60:.2f} s, {os.path.getsize(OUT60) / 1e6:.0f} MB, khung lặp {(dg < 0.4).mean():.1%}, khung lạc {[(i, round(i / 60, 2)) for i in st]}")
