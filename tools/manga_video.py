@@ -16,7 +16,9 @@ def load_cfg(p):
 
 C = load_cfg(sys.argv[1]); B = load_cfg(C.BASE)                 # B = cấu hình Shorts gốc (cắt cảnh, CROP…)
 MODE = sys.argv[2] if len(sys.argv) > 2 else "render"
-OW, OH, FPS = 1080, 1920, getattr(C, "FPS", 30)
+LAND = getattr(C, "LANDSCAPE", False)                    # quay ngang: dựng khung 1920x1080 đầy màn rồi xoay 90° thành file dọc 9:16 (người xem quay ngang điện thoại, đầu máy sang trái)
+OW, OH, FPS = (1920, 1080, getattr(C, "FPS", 30)) if LAND else (1080, 1920, getattr(C, "FPS", 30))
+VW, VH = 1080, 1920                                      # cỡ file xuất
 SFPS = B.SRC_FPS
 FONT = os.path.join(ROOT, "assets/fonts/Bangers.ttf")
 
@@ -180,7 +182,7 @@ def direct60(frame, compose, PW, PH):
         if os.environ.get("ONLY") and str(s0 // PART) not in os.environ["ONLY"].split(","): continue      # thử vài đoạn 2,5 s
         pf = f"{sdir}/{s0:05d}_{min(n, s0 + PART):05d}.mp4"
         if os.path.exists(pf): continue
-        p = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{OW}x{OH}", "-r", str(F), "-i", "-",
+        p = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{VW}x{VH}", "-r", str(F), "-i", "-",
                               "-c:v", "libx264", "-preset", "slow", "-crf", str(getattr(C, "CRF", 18)), "-maxrate", getattr(C, "MAXRATE", "18M"), "-bufsize", "18M", "-tune", "animation",   # trần 8M cũ làm mất nửa độ nét ở cảnh nhiều chuyển động
                               "-pix_fmt", "yuv420p", pf + ".tmp.mp4"], stdin=subprocess.PIPE)
         for f in range(s0, min(n, s0 + PART)):
@@ -198,6 +200,8 @@ def main():
     FULL = getattr(C, "FULL", False)                     # cảnh tràn hết khung dọc 9:16 (không khung truyện)
     if FULL:
         PW, PH, PX, PY = OW, OH, 0, 0
+    if LAND: FULL = False; PW, PH, PX, PY = OW, OH, 0, 0
+    if FULL:
         CW = int(round((y1 - y0) * OW / OH))              # cửa sổ 9:16 trên ảnh gốc (cao bằng ảnh gốc)
     style = getattr(C, "STYLE", "manga")
     if style == "manga":
@@ -290,6 +294,16 @@ def main():
         cache[n] = u; last = (small, u)
         if len(cache) > (4 if os.environ.get("SHARD") else 48): cache.pop(next(iter(cache)))                # ảnh x4 cả khung ~17 MB → giữ ít cho đỡ RAM
         return u
+
+    def up_land(n, a):
+        """quay ngang: lấy cửa sổ 16:9 đứng yên của cảnh (FRAMING: "wide" = hết bề ngang, hoặc (z, tâm_x, tâm_y)) rồi mới làm nét → dồn hết độ nét vào phần được thấy."""
+        f = src_frame(n); fh, fw = f.shape[:2]; z, fx, fy = framing.get(round(a, 3), (1.0, 0.5, 0.5))
+        cw = min(fw / z, fh * OW / OH); ch = cw * OH / OW
+        L = int(round(min(max(fx * fw - cw / 2, 0), fw - cw))); T = int(round(min(max(fy * fh - ch / 2, 0), fh - ch)))
+        f = f[T:T + int(ch), L:L + int(cw)]
+        iw = min(f.shape[1], getattr(C, "LAND_IN", 720))   # bề ngang đưa vào ESRGAN x4 (720 → 2880, thu về 1920)
+        if iw < f.shape[1]: f = cv2.resize(f, (iw, iw * OH // OW), interpolation=cv2.INTER_AREA)
+        return sh.up4(f) if sh else cv2.resize(f, (OW, OH), interpolation=cv2.INTER_CUBIC)
 
     wlast = [None]
 
@@ -425,7 +439,7 @@ def main():
             for it in g["items"]:
                 if it.get("at") is not None and t < it["at"]: continue
                 sz = it["size"]; f = font_cache.setdefault(sz, ImageFont.truetype(getattr(C, "FONT_FILE", FONT), sz))
-                tw = dr.textlength(it["text"], font=f); x = (OW - tw) / 2
+                tw = dr.textlength(it["text"], font=f); x = getattr(C, "TEXT_CX", OW / 2) - tw / 2
                 pop = 1.0
                 st = it.get("at", g["from"])
                 k = ease((t - st) / 0.18)
@@ -439,7 +453,7 @@ def main():
         if not getattr(C, "CHANNEL", None): return
         f = font_cache.setdefault("ch", ImageFont.truetype(getattr(C, "FONT_FILE", FONT), getattr(C, "CHANNEL_SIZE", 56)))
         lay = Image.new("RGBA", img.size, (0, 0, 0, 0)); d = ImageDraw.Draw(lay)
-        d.text((OW / 2, getattr(C, "CHANNEL_Y", 1760)), C.CHANNEL, font=f, anchor="mm", fill=(245, 245, 245, 130), stroke_width=3, stroke_fill=(0, 0, 0, 90))
+        d.text((getattr(C, "CHANNEL_X", OW / 2), getattr(C, "CHANNEL_Y", 1760)), C.CHANNEL, font=f, anchor="mm", fill=(245, 245, 245, 130), stroke_width=3, stroke_fill=(0, 0, 0, 90))
         img.alpha_composite(lay)
 
     if style == "pixel":                                       # bảng màu pixel lấy mẫu đều trên cả video (cố định → không nhấp nháy màu)
@@ -471,6 +485,8 @@ def main():
             uh, uw = u.shape[:2]
             ch = uh / z; cw = ch * OW / OH
             cx = float(np.clip((cxs - L) * 4, cw / 2, uw - cw / 2)); cy = uh / 2      # ảnh làm nét x4
+        elif LAND:
+            u = up_land(int(round(ts * SFPS)), a)
         else:
             u = up_of(int(round(ts * SFPS)))
             uh, uw = u.shape[:2]
@@ -478,7 +494,7 @@ def main():
             if getattr(C, "CAM", None) == "frame":             # khung đứng yên cả cảnh
                 z, fx, fy = framing.get(round(a, 3), (1.0, 0.5, 0.5))
                 cw, ch = uw / z, uh / z; cx, cy = fx * uw, fy * uh
-        crop = cv2.getRectSubPix(u, (int(cw), int(ch)), (cx, cy))
+        crop = u if LAND else cv2.getRectSubPix(u, (int(cw), int(ch)), (cx, cy))
         # DEFLICKER = [(giây_đầu, giây_cuối), ...] (thời gian video): cảnh gốc tự nhấp nháy độ sáng từng khung (ánh sáng dập dồn)
         # → kéo độ sáng trung bình về đường trung bình trượt trước khi tô; bộ lọc tô bậc sẽ không khuếch đại thành giật hình
         if any(a_ <= t < b_ for a_, b_ in getattr(C, "DEFLICKER", [])):
@@ -492,7 +508,7 @@ def main():
         return panel if n is not None else compose(panel, t)
 
     def compose(panel, t):
-        if FULL:
+        if FULL or LAND:
             can = panel
         elif getattr(C, "BG", None):                       # hình đủ bề ngang ở giữa, trên dưới là nền: "black" hoặc "blur" (chính cảnh đó phóng to, mờ, tối)
             if C.BG == "blur":
@@ -513,7 +529,8 @@ def main():
         out = np.asarray(img.convert("RGB"))[..., ::-1].astype(np.float32)
         lt = t - T0
         out *= min(1.0, lt / 0.25) * (1 - ease((lt - (T1 - T0 - C.TAIL)) / C.TAIL))
-        return out.astype(np.uint8)
+        out = out.astype(np.uint8)
+        return np.ascontiguousarray(cv2.rotate(out, cv2.ROTATE_90_CLOCKWISE)) if LAND else out
 
     if MODE in ("panels", "smooth"):
         return direct60(frame, compose, PW, PH)
@@ -537,7 +554,7 @@ def main():
         if shard and (s0 // PART) % shard[1] != shard[0]: continue
         if os.path.exists(pf): print("đã có đoạn", s0, flush=True); continue
         tmp = pf.replace(".mp4", "_tmp.mp4")
-        p = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{OW}x{OH}", "-r", str(FPS),
+        p = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{VW}x{VH}", "-r", str(FPS),
                               "-i", "-", "-c:v", "libx264", "-preset", "medium", "-crf", "17", "-tune", "animation", "-pix_fmt", "yuv420p", tmp],
                              stdin=subprocess.PIPE)
         for f in range(s0, min(n, s0 + PART)):
