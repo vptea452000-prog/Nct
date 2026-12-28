@@ -153,7 +153,7 @@ def direct60(frame, compose, PW, PH):
     from style_fx import crisp
     CR = getattr(C, "CRISP", dict(line=0.8, usm=0.8, clarity=0.25))      # đậm nét viền trên từng hình vẽ; None = tắt
     rife = Half(int(os.environ.get("OMP_NUM_THREADS", 4))); mem = {}
-    MB = getattr(C, "MOTION_BLUR", 0.0)                                   # nhòe chuyển động ở pha nhanh: phần thời gian mỗi khung "màn trập" mở (0 = tắt, 0.5 = như máy quay phim)
+    MB = getattr(C, "MOTION_BLUR", 0.5)                                   # nhòe chuyển động ở pha nhanh: phần thời gian mỗi khung "màn trập" mở (0 = tắt, 0.5 = như máy quay phim — chủ kênh chọn 28/12/2026, dùng từ #24)
 
     def load(n):
         if n not in mem:
