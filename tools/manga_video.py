@@ -192,8 +192,8 @@ def direct60(frame, compose, PW, PH):
 
 
 def main():
-    from esrgan_fx import Sharpen
-    sh = Sharpen() if getattr(C, "ESRGAN", True) and MODE != "smooth" else None
+    from esrgan_fx import Sharpen, Anime6B
+    sh = (Anime6B if getattr(C, "ESRGAN_MODEL", "") == "anime6b" else Sharpen)() if getattr(C, "ESRGAN", True) and MODE != "smooth" else None
     x0, y0, x1, y1 = B.CROP
     PW = OW - 2 * C.MARGIN; PH = int(round(PW * (y1 - y0) / (x1 - x0)))
     PX, PY = C.MARGIN, C.PANEL_CY - PH // 2

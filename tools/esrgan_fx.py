@@ -36,3 +36,25 @@ class Sharpen:
         sm = cv2.resize(fr, (W // k, H // k), interpolation=cv2.INTER_AREA)
         up = cv2.resize(self.up4(sm), (W, H), interpolation=cv2.INTER_AREA)
         return up if mix >= 1 else cv2.addWeighted(up, mix, fr, 1 - mix, 0)
+
+
+class Anime6B:
+    """Real-ESRGAN x4plus_anime_6B (tools/anime6b_onnx.py): viền rõ, mảng sạch hơn hẳn cho anime. Chia ô 160 px: ~0,55 GB mỗi tiến trình (ô 320 tốn 1,6 GB → 4 tiến trình hết RAM)."""
+    def __init__(self, threads=4):
+        f = "/root/models/anime6b/a6b_x4.onnx"
+        if not os.path.exists(f):
+            import subprocess, sys
+            subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "anime6b_onnx.py")], check=True)
+        so = ort.SessionOptions(); so.intra_op_num_threads = int(os.environ.get("OMP_NUM_THREADS", threads)); so.enable_cpu_mem_arena = False
+        self.s = ort.InferenceSession(f, so, providers=["CPUExecutionProvider"])
+
+    def up4(self, img, step=160, pad=12):
+        h, w = img.shape[:2]; ny, nx = max(1, round(h / step)), max(1, round(w / step)); out = np.zeros((h * 4, w * 4, 3), np.uint8)
+        src = cv2.copyMakeBorder(img, pad, pad, pad, pad, cv2.BORDER_REFLECT)[..., ::-1].astype(np.float32) / 255
+        ys = [round(h * i / ny) for i in range(ny + 1)]; xs = [round(w * i / nx) for i in range(nx + 1)]
+        for y0, y1 in zip(ys, ys[1:]):
+            for x0, x1 in zip(xs, xs[1:]):
+                t = np.ascontiguousarray(src[y0:y1 + 2 * pad, x0:x1 + 2 * pad].transpose(2, 0, 1)[None])
+                r = self.s.run(None, {"image": t})[0][0].transpose(1, 2, 0)[pad * 4:-pad * 4, pad * 4:-pad * 4, ::-1]
+                out[y0 * 4:y1 * 4, x0 * 4:x1 * 4] = np.clip(r, 0, 1) * 255 + 0.5
+        return out
