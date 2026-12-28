@@ -110,6 +110,8 @@ Mẫu: `shorts/vivid_se_greninja_blastoise.py`. Lưu ý: hình càng giống g�
    máy quay lướt nhanh không còn bị nhầm là cắt cảnh (`soften`),
    nội suy ở nửa cỡ rồi áp lên hình đủ nét (`tools/rife_half.py`, nhanh hơn ~3 lần). Dựng xong luôn chạy `python3 tools/do_giat.py <OUT>_60fps.mp4` (~25 giây) → khung khựng/vọt phải chỉ còn vài %
    (bản cũ của #16: 10,7% / 5,5%); xem lại những giây nó báo xấu nhất.
+   **Nhòe chuyển động (thử 28/12/2026, mặc định TẮT, chờ chủ kênh chọn):** `MOTION_BLUR = 0.5` trong cấu hình → pha nhanh có vệt nhòe theo hướng đi như máy quay, cảnh chậm vẫn nét.
+   Đo trên #23 giây 15–22,5: độ nét còn khoảng 40–55 % (trung vị), chỉ số nhịp không đổi → chỉ là cảm giác mắt; mức 0,9 quá mờ. Đã thử và BỎ: đổi cỡ tính chuyển động (chênh < 1 %), làm dịu tốc độ qua từng hình vẽ (đo thật không mượt hơn).
    Mẫu cấu hình: `shorts/se_gardevoir_gengar.py` + `shorts/vivid_se_gardevoir_gengar.py` (cảnh có tên). Video dài hơn 1 phút: rút còn dưới 1 phút.
    KHÔNG xuất 90 khung/giây: YouTube chỉ phát tối đa 60, bị hạ xuống sẽ nhảy khung. KHÔNG quay chậm 2–4 lần (từng bị chê "siêu tệ").
    (`tools/smooth_fps.py` chỉ còn để làm mượt một file video có sẵn.)

@@ -31,8 +31,8 @@ class Half:
         h, w = im.shape[:2]; s = cv2.resize(im, tuple(max(32, round(x * self.sc / 32) * 32) for x in (w, h)), interpolation=cv2.INTER_AREA)
         return np.ascontiguousarray((s[..., ::-1].astype(np.float32) / 255).transpose(2, 0, 1)[None])
 
-    def __call__(self, A, B, a, b, t):
-        """A, B: hình đủ nét; a, b = small(A), small(B); t ∈ (0, 1)."""
+    def __call__(self, A, B, a, b, t, blur=0.0):
+        """A, B: hình đủ nét; a, b = small(A), small(B); t ∈ (0, 1). blur: độ dài vệt nhòe theo hướng chuyển động, tính bằng phần của quãng A→B (0 = tắt)."""
         h, w = A.shape[:2]; g0, g1, m = self.ses.run(OUTS, {"img0": a, "img1": b, "timestep": np.array([t], np.float32)})
         X, Y = np.meshgrid(np.arange(w, dtype=np.float32), np.arange(h, dtype=np.float32))
 
@@ -48,4 +48,18 @@ class Half:
         # dời hình làm mềm nét → làm sắc vừa đủ bằng hai hình vẽ hai bên (hết cảnh nét – mờ xen kẽ giữa hình vẽ và khung vẽ thêm)
         goal = 0.9 * ((1 - t) * sharp(A) + t * sharp(B)); hi = out - cv2.GaussianBlur(out, (0, 0), 1.0); am = 0.0
         while am < 1.2 and sharp(np.clip(out + am * hi, 0, 255)) < goal: am += 0.15
-        return np.clip(out + am * hi + 0.5, 0, 255).astype(np.uint8)
+        out = np.clip(out + am * hi + 0.5, 0, 255).astype(np.uint8)
+        return streak(out, g1[0] - g0[0], blur) if blur else out
+
+
+def streak(im, d, blur, free=6.0, top=26.0):
+    """nhòe chuyển động như máy quay: kéo mỗi điểm theo đúng hướng nó đang đi. d = dịch chuyển A→B (thang -1..1, dấu ngược không quan trọng).
+    Vệt ngắn hơn `free` px thì để nguyên → cảnh chậm vẫn nét hoàn toàn; dài nhất `top` px."""
+    h, w = im.shape[:2]; d = cv2.GaussianBlur(np.ascontiguousarray(d.transpose(1, 2, 0)), (0, 0), 3)
+    v = cv2.resize(d, (w, h), interpolation=cv2.INTER_LINEAR) * np.float32([(w - 1) / 2 * blur, (h - 1) / 2 * blur])
+    L = np.hypot(v[..., 0], v[..., 1]); v *= (np.clip(L - free, 0, top) / np.maximum(L, 1e-3))[..., None]
+    lm = float(np.percentile(np.clip(L - free, 0, top), 99))
+    if lm < 1: return im
+    k = int(np.clip(np.ceil(lm / 2), 3, 13)) | 1; X, Y = np.meshgrid(np.arange(w, dtype=np.float32), np.arange(h, dtype=np.float32)); acc = np.zeros((h, w, 3), np.float32)
+    for s in np.linspace(-0.5, 0.5, k, dtype=np.float32): acc += cv2.remap(im, X + s * v[..., 0], Y + s * v[..., 1], cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+    return (acc / k + 0.5).astype(np.uint8)

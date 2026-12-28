@@ -153,6 +153,7 @@ def direct60(frame, compose, PW, PH):
     from style_fx import crisp
     CR = getattr(C, "CRISP", dict(line=0.8, usm=0.8, clarity=0.25))      # đậm nét viền trên từng hình vẽ; None = tắt
     rife = Half(int(os.environ.get("OMP_NUM_THREADS", 4))); mem = {}
+    MB = getattr(C, "MOTION_BLUR", 0.0)                                   # nhòe chuyển động ở pha nhanh: phần thời gian mỗi khung "màn trập" mở (0 = tắt, 0.5 = như máy quay phim)
 
     def load(n):
         if n not in mem:
@@ -171,10 +172,11 @@ def direct60(frame, compose, PW, PH):
         k = max(0, int(np.searchsorted(ts, x + 1e-6, side="right")) - 1)
         if k + 1 >= len(ks) or ks[k + 1][2]: return load(ks[k][0])[0]         # hình cuối cảnh, hoặc ngay sau là chuyển cảnh/chớp → giữ nguyên hình
         st = max(ts[k], ts[k + 1] - 4 * SFPS / 30); w = (x - st) / (ts[k + 1] - st)         # hình đứng yên lâu: chỉ chuyển ở ~0,13 s cuối
-        if w < 0.06: return load(ks[k][0])[0]
-        if w > 0.94: return load(ks[k + 1][0])[0]
+        bl = MB * (ts[-1] + 0.5 * step - ts[0]) / (tl[j][1] - tl[j][0]) / 60 / (ts[k + 1] - st)        # phần quãng đường đi trong lúc "màn trập" mở
+        if not MB and w < 0.06: return load(ks[k][0])[0]
+        if not MB and w > 0.94: return load(ks[k + 1][0])[0]
         (A, a), (B, b) = load(ks[k][0]), load(ks[k + 1][0])
-        return rife(A, B, a, b, w)
+        return rife(A, B, a, b, min(max(w, 0.02), 0.98), bl)
 
     F = 60; n = int(round((T1 - T0) * F)); PART = 150; sdir = f"{base}_d60"; os.makedirs(sdir, exist_ok=True)
     for s0 in range(0, n, PART):
