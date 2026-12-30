@@ -170,9 +170,14 @@ def direct60(frame, compose, PW, PH):
         step = float(np.median(np.diff(ts))) if len(ts) > 1 else 1.0
         x = ts[0] + (ts[-1] + 0.5 * step - ts[0]) * min(max((t - a) / (b - a), 0), 1)
         k = max(0, int(np.searchsorted(ts, x + 1e-6, side="right")) - 1)
+        # giữa cảnh có cú đổi hình đột ngột: cũng trải các hình trước nó cho khít (hình cuối chỉ giữ nửa nhịp) → không đứng 4–5 khung rồi vọt (30/12/2026, #26)
+        h0 = max([i for i in range(1, k + 1) if ks[i][2]], default=0); h1 = next((i for i in range(k + 1, len(ks)) if ks[i][2]), None); sq = 1.0
+        if h1 and h1 - h0 >= 2 and not getattr(C, "HOLD_BEFORE_JUMP", False):
+            sq = (ts[h1 - 1] + 0.5 * min(float(np.median(np.diff(ts[h0:h1]))), ts[h1] - ts[h1 - 1]) - ts[h0]) / (ts[h1] - ts[h0])
+            x = ts[h0] + (x - ts[h0]) * sq; k = max(h0, int(np.searchsorted(ts, x + 1e-6, side="right")) - 1)
         if k + 1 >= len(ks) or ks[k + 1][2]: return load(ks[k][0])[0]         # hình cuối cảnh, hoặc ngay sau là chuyển cảnh/chớp → giữ nguyên hình
         st = max(ts[k], ts[k + 1] - 4 * SFPS / 30); w = (x - st) / (ts[k + 1] - st)         # hình đứng yên lâu: chỉ chuyển ở ~0,13 s cuối
-        bl = MB * (ts[-1] + 0.5 * step - ts[0]) / (tl[j][1] - tl[j][0]) / 60 / (ts[k + 1] - st)        # phần quãng đường đi trong lúc "màn trập" mở
+        bl = MB * (ts[-1] + 0.5 * step - ts[0]) * sq / (tl[j][1] - tl[j][0]) / 60 / (ts[k + 1] - st)        # phần quãng đường đi trong lúc "màn trập" mở
         if not MB and w < 0.06: return load(ks[k][0])[0]
         if not MB and w > 0.94: return load(ks[k + 1][0])[0]
         (A, a), (B, b) = load(ks[k][0]), load(ks[k + 1][0])
