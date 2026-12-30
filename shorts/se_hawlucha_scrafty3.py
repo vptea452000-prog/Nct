@@ -14,38 +14,38 @@ NO_STRETCH = True
 
 F = lambda n: n / 30.0
 # (tên, khung_đầu, khung_cuối, tốc_độ)
-_S = [("charge", 0, 19, 0.90),
-      ("beam", 19, 40, 0.95),               # Hyper Beam
-      ("dodge", 40, 83, 0.95),              # Hawlucha xoay thành mũi khoan
-      ("beam2", 83, 90, 0.90),
-      ("flash1", 90, 94, 0.60),
-      ("push", 94, 169, 1.00),
-      ("tower", 169, 189, 1.00),            # tòa nhà nổ
-      ("flash2", 189, 192, 0.55),
+_S = [("charge", 0, 19, 1.09),
+      ("beam", 19, 40, 1.06),               # Hyper Beam
+      ("dodge", 40, 83, 1.06),              # Hawlucha xoay thành mũi khoan
+      ("beam2", 83, 90, 1.22),
+      ("flash1", 90, 94, 1.00),
+      ("push", 94, 169, 1.06),
+      ("tower", 169, 189, 1.06),            # tòa nhà nổ
+      ("flash2", 189, 192, 1.00),
       ("cloud", 192, 228, 1.10),
-      ("after", 228, 271, 1.05),
+      ("after", 228, 271, 1.06),
       ("rest", 271, 343, 1.00),             # Scrafty ngồi ngắm chuông
-      ("again", 343, 392, 0.95),
-      ("wings", 392, 400, 0.90),
-      ("ceiling", 400, 457, 0.98),          # xuyên trần nhà, nắm tay nhau trên trời
-      ("eye", 457, 482, 0.90),              # võ đài phản chiếu trong mắt
-      ("brawl", 482, 530, 0.93),
-      ("knee", 530, 540, 0.90),
-      ("dark", 540, 551, 0.90),
-      ("leap", 551, 565, 0.95),
-      ("high", 565, 585, 0.95),
-      ("kick", 585, 608, 0.95),
-      ("scale", 608, 618, 0.90),
-      ("bird", 618, 665, 0.95),             # Brave Bird
-      ("rock", 665, 722, 0.93),             # Head Smash
-      ("meet", 722, 728, 0.85),
-      ("flash3", 728, 732, 0.65),
-      ("boom", 732, 765, 0.90),
+      ("again", 343, 392, 1.06),
+      ("wings", 392, 400, 1.06),
+      ("ceiling", 400, 457, 1.06),          # xuyên trần nhà, nắm tay nhau trên trời
+      ("eye", 457, 482, 1.22),              # võ đài phản chiếu trong mắt
+      ("brawl", 482, 530, 1.06),
+      ("knee", 530, 540, 1.06),
+      ("dark", 540, 551, 1.06),
+      ("leap", 551, 565, 1.06),
+      ("high", 565, 585, 1.06),
+      ("kick", 585, 608, 1.06),
+      ("scale", 608, 618, 1.06),
+      ("bird", 618, 665, 1.06),             # Brave Bird
+      ("rock", 665, 722, 1.06),             # Head Smash
+      ("meet", 722, 728, 1.06),
+      ("flash3", 728, 732, 1.00),
+      ("boom", 732, 765, 1.06),
       ("fall", 765, 835, 1.00),             # hết Mega, chuông tuột khỏi tay
-      ("catch", 835, 894, 0.95),            # Hawlucha chụp chuông + cứu Scrafty
+      ("catch", 835, 894, 1.06),            # Hawlucha chụp chuông + cứu Scrafty
       ("point", 894, 994, 1.12),            # bay về võ đài tự làm
-      ("kids", 994, 1052, 0.92),            # ba bé Scraggy
-      ("hug", 1052, 1094, 0.92),
+      ("kids", 994, 1052, 1.00),            # ba bé Scraggy
+      ("hug", 1052, 1094, 1.00),
       ("drawing", 1094, 1200, 1.05),        # ổ chuông trống + bức vẽ
       ("fence", 1200, 1378, 1.00)]          # hồi tưởng ngoài hàng rào, cửa sập xuống
 SCENES = [(n, F(a), F(b), v) for n, a, b, v in _S]

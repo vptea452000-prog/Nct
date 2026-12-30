@@ -14,60 +14,60 @@ NO_STRETCH = True
 
 F = lambda n: n / 30.0
 # (tên, khung_đầu, khung_cuối, tốc_độ)
-_S = [("bell", 0, 17, 0.92),                # gõ chuông
-      ("dive", 17, 70, 0.98),               # Hawlucha lao từ trời xuống sân
-      ("flash1", 70, 74, 0.60),
-      ("land", 74, 88, 1.00),
-      ("pose", 88, 131, 0.98),
-      ("eye", 131, 174, 1.08),              # liếc sang bên
-      ("steal", 174, 218, 0.88),            # Scrafty vứt búa, giấu chuông vào quần
-      ("shrug", 218, 251, 0.95),            # nhún vai "ai, tôi á?"
-      ("run", 251, 275, 0.92),
-      ("crowd", 275, 315, 0.92),            # chạy qua khán đài
-      ("popcorn", 315, 321, 0.92),
-      ("chase", 321, 331, 0.90),
-      ("near", 331, 349, 0.92),
-      ("flash2", 349, 352, 0.55),
-      ("hit1", 352, 369, 0.92),
-      ("pole", 369, 405, 0.90),             # bám cột cờ
-      ("roof", 405, 426, 1.00),
-      ("dance", 426, 455, 0.92),            # breakdance
-      ("dragon", 455, 498, 0.92),           # Dragon Tail
-      ("block", 498, 532, 0.88),            # đánh giáp lá cà
-      ("grip", 532, 555, 0.90),
-      ("flash3", 555, 559, 0.60),           # húc đầu
-      ("bonk", 559, 589, 0.95),
-      ("grin", 589, 608, 0.90),
-      ("speed", 608, 630, 0.92),
-      ("look", 630, 646, 0.95),
-      ("shade", 646, 665, 1.00),            # bóng chim trên mái
-      ("moon", 665, 701, 0.97),
-      ("slam", 701, 718, 0.88),             # trùm quần đỡ đòn
-      ("slash", 718, 736, 0.90),
-      ("shed", 736, 780, 0.97),             # lột da (Shed Skin)
-      ("redeye", 780, 797, 0.88),
-      ("fist", 797, 822, 0.90),
-      ("punch", 822, 841, 0.88),            # Sucker Punch
-      ("grab", 841, 859, 0.95),
-      ("banner", 859, 889, 0.98),           # xuyên thủng băng rôn
+_S = [("bell", 0, 17, 1.06),                # gõ chuông
+      ("dive", 17, 70, 1.06),               # Hawlucha lao từ trời xuống sân
+      ("flash1", 70, 74, 1.00),
+      ("land", 74, 88, 1.06),
+      ("pose", 88, 131, 1.06),
+      ("eye", 131, 174, 1.22),              # liếc sang bên
+      ("steal", 174, 218, 1.07),            # Scrafty vứt búa, giấu chuông vào quần
+      ("shrug", 218, 251, 1.22),            # nhún vai "ai, tôi á?"
+      ("run", 251, 275, 1.06),
+      ("crowd", 275, 315, 1.06),            # chạy qua khán đài
+      ("popcorn", 315, 321, 1.06),
+      ("chase", 321, 331, 1.06),
+      ("near", 331, 349, 1.06),
+      ("flash2", 349, 352, 1.00),
+      ("hit1", 352, 369, 1.06),
+      ("pole", 369, 405, 1.06),             # bám cột cờ
+      ("roof", 405, 426, 1.06),
+      ("dance", 426, 455, 1.06),            # breakdance
+      ("dragon", 455, 498, 1.06),           # Dragon Tail
+      ("block", 498, 532, 1.06),            # đánh giáp lá cà
+      ("grip", 532, 555, 1.22),
+      ("flash3", 555, 559, 1.00),           # húc đầu
+      ("bonk", 559, 589, 1.06),
+      ("grin", 589, 608, 1.22),
+      ("speed", 608, 630, 1.06),
+      ("look", 630, 646, 1.22),
+      ("shade", 646, 665, 1.22),            # bóng chim trên mái
+      ("moon", 665, 701, 1.13),
+      ("slam", 701, 718, 1.06),             # trùm quần đỡ đòn
+      ("slash", 718, 736, 1.06),
+      ("shed", 736, 780, 1.06),             # lột da (Shed Skin)
+      ("redeye", 780, 797, 1.06),
+      ("fist", 797, 822, 1.06),
+      ("punch", 822, 841, 1.06),            # Sucker Punch
+      ("grab", 841, 859, 1.06),
+      ("banner", 859, 889, 1.06),           # xuyên thủng băng rôn
       ("city", 889, 932, 1.15),
-      ("train", 932, 982, 1.00),            # đáp xuống nóc tàu
-      ("wave", 982, 1002, 0.90),
-      ("flash4", 1002, 1005, 0.55),
-      ("boom", 1005, 1023, 0.95),
-      ("stroll", 1023, 1060, 1.00),
-      ("behind", 1060, 1080, 0.90),
-      ("clash", 1080, 1093, 0.80),
-      ("jump", 1093, 1118, 0.95),
-      ("spark", 1118, 1134, 0.88),          # chân bốc lửa
-      ("blaze", 1134, 1144, 0.60)]          # Blaze Kick sát mặt Scrafty
+      ("train", 932, 982, 1.06),            # đáp xuống nóc tàu
+      ("wave", 982, 1002, 1.06),
+      ("flash4", 1002, 1005, 1.00),
+      ("boom", 1005, 1023, 1.06),
+      ("stroll", 1023, 1060, 1.06),
+      ("behind", 1060, 1080, 1.06),
+      ("clash", 1080, 1093, 1.06),
+      ("jump", 1093, 1118, 1.06),
+      ("spark", 1118, 1134, 1.06),          # chân bốc lửa
+      ("blaze", 1134, 1144, 1.06)]          # Blaze Kick sát mặt Scrafty
 SCENES = [(n, F(a), F(b), v) for n, a, b, v in _S]
 CUTS, AT, t = [], {}, 0.0
 for name, s0, s1, sp in SCENES:
     AT[name] = round(t, 4); CUTS.append((round(t, 4), (s0, s1), sp)); t += (s1 - s0) / sp
 SHOTS = [(s0, s1) for _, s0, s1, _ in SCENES]
 END = round(t, 3)
-TAIL = 2.2
+TAIL = 2.4
 
 
 def at_src(s):

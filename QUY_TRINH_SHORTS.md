@@ -112,6 +112,7 @@ Mẫu: `shorts/vivid_se_greninja_blastoise.py`. Lưu ý: hình càng giống g�
    (bản cũ của #16: 10,7% / 5,5%); xem lại những giây nó báo xấu nhất.
    **🆕 TỪ #24: NHÒE CHUYỂN ĐỘNG (chủ kênh chọn 28/12/2026: "Chọn B đi, tôi thấy mượt hơn").** Mặc định `MOTION_BLUR = 0.5`, không cần ghi trong cấu hình (đặt 0 để tắt, vd. dựng lại video cũ đúng như trước) → pha nhanh có vệt nhòe theo hướng đi như máy quay, cảnh chậm vẫn nét.
 - **Trước khi tách khung: xem `avg_frame_rate` của nguồn.** 60 thì lấy 1/2 khung (`select=not(mod(n\,2))`), 30 thì giữ nguyên (nguồn #27 là 30). Cảnh trong `_S` dài ít nhất 3 khung (cadence bỏ 1 khung ở hai đầu mỗi cảnh; cảnh 2 khung làm hỏng `plan`).
+- **🆕 KHÔNG LÀM CHẬM CẢNH (chủ kênh 30/12/2026, về #26: "animation chậm tôi thấy hơi khựng, tăng tốc lên 1 tí cho mượt").** Nguồn chỉ có 14–23 hình vẽ/giây, cho chạy 0,88–0,95 là lộ khựng. Tốc độ mỗi cảnh = 23 / số hình vẽ mỗi giây của cảnh đó, kẹp trong 1,06–1,22; cảnh chớp (≤ 5 khung) để 1,0, đừng giữ đứng; cảnh cảm xúc tối thiểu 1,0.
    Đo trên #23 giây 15–22,5: độ nét còn khoảng 40–55 % (trung vị), chỉ số nhịp không đổi → chỉ là cảm giác mắt; mức 0,9 quá mờ. Đã thử và BỎ: đổi cỡ tính chuyển động (chênh < 1 %), làm dịu tốc độ qua từng hình vẽ (đo thật không mượt hơn).
    Mẫu cấu hình: `shorts/se_gardevoir_gengar.py` + `shorts/vivid_se_gardevoir_gengar.py` (cảnh có tên). Video dài hơn 1 phút: rút còn dưới 1 phút.
    KHÔNG xuất 90 khung/giây: YouTube chỉ phát tối đa 60, bị hạ xuống sẽ nhảy khung. KHÔNG quay chậm 2–4 lần (từng bị chê "siêu tệ").

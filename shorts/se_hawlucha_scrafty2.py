@@ -14,49 +14,49 @@ NO_STRETCH = True
 
 F = lambda n: n / 30.0
 # (tên, khung_đầu, khung_cuối, tốc_độ)
-_S = [("smirk", 0, 11, 0.90),
-      ("shield", 11, 17, 0.70),             # bật khiên Protect
-      ("kickoff", 17, 68, 0.95),            # hất Hawlucha vào biển quảng cáo
+_S = [("smirk", 0, 11, 1.06),
+      ("shield", 11, 17, 1.06),             # bật khiên Protect
+      ("kickoff", 17, 68, 1.06),            # hất Hawlucha vào biển quảng cáo
       ("skip", 68, 125, 1.10),              # nhảy chân sáo, trượt trên nóc tàu
-      ("bell", 125, 172, 0.98),             # móc chuông ra khoe, thấy bóng phản chiếu
-      ("panic", 172, 182, 0.70),
-      ("cross", 182, 208, 0.95),            # Hawlucha xé biển quảng cáo
-      ("rush", 208, 240, 0.95),
-      ("hide", 240, 297, 0.95),             # nhét chuông lại vào quần, đánh tay đôi
-      ("blast", 297, 344, 0.95),            # Blaze Kick phá khiên
-      ("flash1", 344, 347, 0.60),
-      ("floor", 347, 354, 0.85),
-      ("roof", 354, 363, 0.90),
-      ("trade", 363, 411, 0.95),
-      ("spit", 411, 443, 0.92),             # phun độc
-      ("glow", 443, 497, 0.97),             # Mega Hawlucha biến hình
-      ("flash2", 497, 501, 0.70),
-      ("mega1", 501, 515, 0.85),
-      ("fists", 515, 548, 0.95),
-      ("pants", 548, 580, 0.90),            # đấm trúng cái chuông trong quần
-      ("spin", 580, 633, 0.97),
-      ("mega2", 633, 651, 0.90),            # Mega Scrafty
-      ("eyes", 651, 660, 0.80),
-      ("duel", 660, 695, 0.94),
-      ("flips", 695, 750, 0.98),
-      ("flash3", 750, 754, 0.70),
-      ("dizzy", 754, 781, 0.95),
-      ("grab", 781, 847, 0.95),             # ôm bay lên trời
-      ("meteor", 847, 862, 0.88),
-      ("flash4", 862, 865, 0.55),
-      ("crater", 865, 888, 0.92),
-      ("crater2", 888, 931, 0.95),
-      ("run", 931, 1002, 0.95),
-      ("gut", 1002, 1045, 0.95),            # đấm bụng, kẹp tay
-      ("whirl", 1045, 1059, 0.90),
-      ("flash5", 1059, 1063, 0.70),
-      ("away", 1063, 1102, 1.00),
-      ("claws", 1102, 1160, 0.95),
-      ("site", 1160, 1245, 0.97),           # công trường
-      ("land", 1245, 1302, 0.95),
-      ("xclash", 1302, 1328, 0.88),
-      ("flash6", 1328, 1332, 0.70),
-      ("apart", 1332, 1352, 0.80)]          # bật ra hai phía
+      ("bell", 125, 172, 1.06),             # móc chuông ra khoe, thấy bóng phản chiếu
+      ("panic", 172, 182, 1.06),
+      ("cross", 182, 208, 1.06),            # Hawlucha xé biển quảng cáo
+      ("rush", 208, 240, 1.06),
+      ("hide", 240, 297, 1.06),             # nhét chuông lại vào quần, đánh tay đôi
+      ("blast", 297, 344, 1.06),            # Blaze Kick phá khiên
+      ("flash1", 344, 347, 1.00),
+      ("floor", 347, 354, 1.06),
+      ("roof", 354, 363, 1.06),
+      ("trade", 363, 411, 1.06),
+      ("spit", 411, 443, 1.06),             # phun độc
+      ("glow", 443, 497, 1.06),             # Mega Hawlucha biến hình
+      ("flash2", 497, 501, 1.00),
+      ("mega1", 501, 515, 1.06),
+      ("fists", 515, 548, 1.06),
+      ("pants", 548, 580, 1.06),            # đấm trúng cái chuông trong quần
+      ("spin", 580, 633, 1.06),
+      ("mega2", 633, 651, 1.06),            # Mega Scrafty
+      ("eyes", 651, 660, 1.07),
+      ("duel", 660, 695, 1.06),
+      ("flips", 695, 750, 1.06),
+      ("flash3", 750, 754, 1.00),
+      ("dizzy", 754, 781, 1.06),
+      ("grab", 781, 847, 1.06),             # ôm bay lên trời
+      ("meteor", 847, 862, 1.06),
+      ("flash4", 862, 865, 1.00),
+      ("crater", 865, 888, 1.06),
+      ("crater2", 888, 931, 1.06),
+      ("run", 931, 1002, 1.06),
+      ("gut", 1002, 1045, 1.16),            # đấm bụng, kẹp tay
+      ("whirl", 1045, 1059, 1.06),
+      ("flash5", 1059, 1063, 1.00),
+      ("away", 1063, 1102, 1.06),
+      ("claws", 1102, 1160, 1.06),
+      ("site", 1160, 1245, 1.06),           # công trường
+      ("land", 1245, 1302, 1.06),
+      ("xclash", 1302, 1328, 1.06),
+      ("flash6", 1328, 1332, 1.00),
+      ("apart", 1332, 1352, 1.06)]          # bật ra hai phía
 SCENES = [(n, F(a), F(b), v) for n, a, b, v in _S]
 CUTS, AT, t = [], {}, 0.0
 for name, s0, s1, sp in SCENES:
