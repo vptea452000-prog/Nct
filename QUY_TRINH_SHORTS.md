@@ -242,3 +242,10 @@ LaMa `/root/models/lama_fp32.onnx` (huggingface Carve/LaMa-ONNX), RIFE `/root/mo
   (flat="clean"), nâng điểm đen (bạc màu), chấm bi quá nhạt/nhỏ (bản 8: dot 7, dot_k 0.2 → gần như không thấy),
   chấm cả ở vùng sáng (bản 9: chủ kênh chỉ muốn chấm ở mảng tối), và bản 7 (gom sáng 7 bậc + gamma 0.7 + tươi 1.35 + cân sáng mạnh 3.2):
   sáng nhưng **kém rõ hơn bản gốc** — chuyển màu thành mảng loang, mặt bị bết, màu hồng gắt.
+
+## Chữ phong phú (chủ kênh yêu cầu 31/12, từ #30)
+- Chữ to, nhiều vị trí, nhiều kiểu chữ, KHÔNG che nhân vật. Khai `CHU` + `CHU_JSON` trong cấu hình (mẫu: `shorts/vivid_se_cubone_mom2.py`), không dùng `TEXT`.
+- Mỗi giọng một font (bảng `GIONG` trong `tools/xep_chu.py`): diu = Caveat Brush, noi = Luckiest Guy, het = Bangers, don = Knewave, ma = Creepster, gian = Permanent Marker, cung = Anton.
+- `python3 tools/xep_chu.py mask <cấu hình>` (dò nhân vật, ~2 phút) → `xep` (tự chọn chỗ, ~20 giây) → xem `<SP>/chu0.jpg, chu1.jpg` và `chu_ky.jpg` (đầu/giữa/cuối của câu chạm nhân vật) → câu nào nhỏ hoặc che mặt thì đặt tay `dict(at=(x, y), size=…)`.
+- Chừa góc trên phải và mép phải (nút + tiêu đề YouTube Shorts che). Chạy `xep` TRƯỚC khâu smooth; sửa chữ xong chỉ xoá `_d60`.
+- Đang dựng hình (panels) thì chỉ chạy `mask` HOẶC `xep`, không chạy cùng lúc: máy 16 GB sẽ hết bộ nhớ và mất tiến trình dựng.

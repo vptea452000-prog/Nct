@@ -438,7 +438,12 @@ def main():
         if not tr: return 0.5
         return float(np.interp(t, tr[0], tr[1]))
 
+    CHU = None
+    if getattr(C, "CHU_JSON", None):                       # chữ nhiều kiểu, tự tránh nhân vật (tools/xep_chu.py)
+        import json; from xep_chu import ve_chu; CHU = json.load(open(C.CHU_JSON))
+
     def text(img, t):
+        if CHU is not None: ve_chu(img, t, CHU); return
         dr = ImageDraw.Draw(img)
         for g in C.TEXT:
             if not (g["from"] <= t < (g["to"] if g["to"] is not None else 1e9)): continue
