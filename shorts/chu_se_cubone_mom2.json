@@ -802,11 +802,12 @@
 "t0": 30.952,
 "t1": 31.799,
 "lines": [
-"HE STOPPED",
-"IIIIT!!!"
+"HE",
+"BLOOOOCKED",
+"IT!!!"
 ],
 "font": "Bangers",
-"size": 168,
+"size": 92,
 "color": [
 255,
 214,
@@ -814,13 +815,13 @@
 ],
 "color2": null,
 "angle": -7,
-"cx": 296,
-"cy": 716,
+"cx": 294,
+"cy": 688,
 "fx": "rung",
-"hit": 0.012,
+"hit": 0.013,
 "box": [
-472,
-328
+468,
+272
 ]
 },
 {

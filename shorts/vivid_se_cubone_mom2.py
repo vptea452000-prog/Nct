@@ -60,7 +60,7 @@ CHU = [(0, 34, "WHAT DID THAT TREE|DO TO YOU?!", "noi", YEL, dict(at=(500, 880))
        (1010, 1036, "NO.|NOT THAT SHADOW.", "ma", PUR, dict(at=(740, 165), size=96)),
        (1036, 1054, "WAKE|UUUUP!!!", "het", RED),
        (1054, 1076, "THEY CAME|BAAAACK!!!", "ma", RED, dict(at=(340, 890), size=140)),
-       (1076, 1107, "HE STOPPED|IIIIT!!!", "het", YEL),
+       (1076, 1107, "HE|BLOOOOCKED|IT!!!", "het", YEL),
        (1107, 1148, "DON'T LET GO|OF THAT BONE!!", "gian", ORG),
        (1148, 1166, "LEFT SIDE!|SWIIIING!!!", "het", RED, dict(at=(400, 230), size=140)),
        (1166, 1186, "THAT'S MY|BOYYYYY!!!", "don", YEL),
