@@ -740,7 +740,7 @@
 "OF YOU."
 ],
 "font": "CaveatBrush",
-"size": 100,
+"size": 96,
 "color": [
 255,
 214,
@@ -748,13 +748,13 @@
 ],
 "color2": null,
 "angle": 0,
-"cx": 310,
-"cy": 410,
+"cx": 292,
+"cy": 505,
 "fx": "mo",
-"hit": 0.061,
+"hit": 0.058,
 "box": [
-553,
-209
+532,
+202
 ]
 },
 {
@@ -765,7 +765,7 @@
 "BUTTERFLIES, OKAY?"
 ],
 "font": "CaveatBrush",
-"size": 112,
+"size": 100,
 "color": [
 255,
 214,
@@ -773,13 +773,13 @@
 ],
 "color2": null,
 "angle": 0,
-"cx": 1060,
-"cy": 290,
+"cx": 415,
+"cy": 650,
 "fx": "mo",
 "hit": 0.0,
 "box": [
-896,
-244
+805,
+220
 ]
 }
 ]

@@ -57,8 +57,8 @@ CHU = [(0, 21, "YOU HEAR ME,|DON'T YOU?", "diu", WHITE),
        (634, 652, "...AND|STAY GONE.", "gian", WHITE),
        (652, 694, "IT'S OVER.|PUT THE FIRE OUT.", "diu", WHITE),
        (694, 715, "YOU KEPT HER SAFE.", "diu", WHITE),
-       (715, 740, "I'M SO PROUD|OF YOU.", "diu", YEL, dict(at=(310, 410), size=100)),
-       (746, None, "KEEP LOOKING FOR|BUTTERFLIES, OKAY?", "diu", YEL)]
+       (715, 740, "I'M SO PROUD|OF YOU.", "diu", YEL, dict(at=(292, 505), size=96)),
+       (746, None, "KEEP LOOKING FOR|BUTTERFLIES, OKAY?", "diu", YEL, dict(at=(415, 650), size=100))]
 PREVIEW = [round(O(n / 30), 2) for n in (10, 45, 75, 130, 200, 245, 275, 300, 335, 355, 420, 440, 495, 520, 570, 620, 680, 725, 770)]
 CAM = "frame"
 FRAMING = [(c[0], "wide") for c in _B["CUTS"]]
