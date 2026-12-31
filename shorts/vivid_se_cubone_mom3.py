@@ -33,7 +33,7 @@ def V(a, b, text, color, size):
 
 
 TEXT = (V(0, 21, "YOU HEAR ME, DON'T YOU?", WHITE, 48)
-        + V(21, 62, "I'M STILL HOLDING YOU.", ORG, 50)
+        + V(21, 62, "I'M STILL HOLDING YOU.", WHITE, 50)
         + V(62, 90, "NOW GET UP.", WHITE, 56)
         + V(90, 119, "THAT'S IT. ON YOUR FEET.", WHITE, 50)
         + V(119, 146, "WHAT'S THAT LIGHT?", CYAN, 52)
@@ -42,7 +42,7 @@ TEXT = (V(0, 21, "YOU HEAR ME, DON'T YOU?", WHITE, 48)
         + V(190, 218, "HE'S BIGGER THAN MEEEE!!!", ORG, 72)
         + V(218, 237, "ALOLAN MAROWAAAAK!!!", CYAN, 80)
         + V(237, 262, "THE SKULL FITS NOW.", WHITE, 50)
-        + V(262, 289, "IS THAT BONE ON FIRE?!", CYAN, 60)
+        + V(262, 289, "IS THAT BONE ON FIRE?!", YEL, 60)
         + V(289, 314, "SPIN IT! SPIIIIN IT!!!", YEL, 72)
         + V(314, 329, "DUUUUCK!!", RED, 74)
         + V(329, 346, "SHADOW BOOOONE!!!", PUR, 78)
