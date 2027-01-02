@@ -254,3 +254,7 @@ LaMa `/root/models/lama_fp32.onnx` (huggingface Carve/LaMa-ONNX), RIFE `/root/mo
 - Trước khi dựng, xem kỹ cảnh nhiều lá, nước, lửa: nguồn nén mạnh hay vỡ thành ô vuông, làm nét sẽ phóng to luôn cả ô.
 - Chạy `python3 tools/khu_khoi.py src_goc.mp4 src_raw.mp4 a-b[:dốc] ...`: cả video khử nhẹ, các đoạn khung a-b khử mạnh mà vẫn giữ viền nhân vật.
 - Cảnh nền rừng rậm: bộ dò nhân vật hay nhận nhầm nền → chữ tự xếp bị nhỏ; đặt tay bằng `dict(at=…, size=…)` rồi xem `chu_ky.jpg`.
+
+## Xin bản gốc nét trước khi dựng (rút từ #32)
+Nguồn 720p bị nén: làm nét xong vẫn mềm (điểm 286). Cùng trận đó, bản 1080p 24 khung/giây (`…_1080p.mp4`, tải thẳng từ Reels) nét hơn hẳn mà không cần khử ô vuông. File 720p, hoặc có logo bị cắt mép / lật gương = bản người khác đăng lại → báo chủ kênh xin bản 1080p TRƯỚC khi dựng.
+Nguồn 24 khung/giây: khai `SRC_FPS = 24`, số khung trong `_S` và `CHU` đều theo khung của nguồn (`xep_chu.py` tự đổi ra giây).

@@ -130,7 +130,7 @@ def mask(cfg):
 
 
 def xep(cfg, name):
-    z = np.load(f"{cfg['SP']}/mask_chu.npz"); N, M = z["n"], z["m"].astype(np.float32) / 255; O = cfg["O"]
+    z = np.load(f"{cfg['SP']}/mask_chu.npz"); N, M = z["n"], z["m"].astype(np.float32) / 255; O = cfg["O"]; fps = cfg["_B"].get("SRC_FPS", 30)               # CHU ghi theo số khung của nguồn
     ban = np.zeros((H // S, W // S), np.float32)
     for a, b, c, d in CAM: ban[b // S:d // S, a // S:c // S] = 1
     out = []; prev = None
@@ -164,7 +164,7 @@ def xep(cfg, name):
                 q = np.unravel_index(np.argmax(s), s.shape)
                 if best is None or s[q] > best[0]: best = (float(s[q]), int(cx[q]), int(cy[q]), int(sz), ls, float(hit[q]), (w * S, h * S))
         _, cx, cy, sz, ls, hit, bx = best; prev = (cx, cy)
-        out.append(dict(t0=O(a / 30), t1=None if b is None else O(b / 30), lines=ls, font=fn, size=sz, color=list(col), color2=op.get("c2"),
+        out.append(dict(t0=O(a / fps), t1=None if b is None else O(b / fps), lines=ls, font=fn, size=sz, color=list(col), color2=op.get("c2"),
                         angle=ang, cx=cx, cy=cy, fx=op.get("fx", fx), hit=round(hit, 3), box=bx))
         print(f"{out[-1]['t0']:6.2f} {g:5s} cỡ {sz:3d} ({cx:4d},{cy:4d}) chạm {hit:4.0%} {'<<<' if hit > .12 else ''} {' / '.join(ls)}")
     p = f"{ROOT}/shorts/chu_{name}.json"; json.dump(out, open(p, "w"), ensure_ascii=False, indent=0); print("lưu", p)

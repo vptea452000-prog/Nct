@@ -1,61 +1,61 @@
 """RayquazaMG #32 — Heracross đấu Pinsir giành MỘT giọt nhựa cây (trận hài). Fan animation.
 Cốt truyện: khoá sừng dưới gốc cây cổ thụ vì một giọt nhựa → ném, đào đất, gãy rễ gãy khúc gỗ vỡ đá → đâm gốc cây chảy nhựa → Megahorn gặp Guillotine nổ cả rừng → cây trút cả trận lũ nhựa → vẫn tranh nhau giọt cuối.
-Nguồn 1280x720 ngang 16:9 (cờ xoay -90), 30 khung/giây → src_raw.mp4 bỏ cờ xoay, 40,4 s. Giữ đủ cảnh."""
+Nguồn (bản làm lại) 1920x1080, 24 khung/giây, 45 s, tác giả MIRARI ("KING OF THE TREE", logo góc dưới phải, giữ nguyên) → src_goc.mp4. Hai file 720p đầu là bản lật gương, bị vỡ ô vuông nên bỏ. Nhịp giữ như bản 720p (bản đó đã nhanh sẵn 1,11 lần). Giữ đủ cảnh."""
 CHANNEL = "RayquazaMG"
 FLIP = False
-SRC_FPS = 30
+SRC_FPS = 24
 WM_BOX = None
-CROP = (0, 0, 1280, 720)
+CROP = (0, 0, 1920, 1080)
 TEXT_SEGMENTS = []
 TEXT_BAND = (0, 1)
 SMART_FILL = False
 MUSIC_OFFSET = 0.0
 NO_STRETCH = True
 
-F = lambda n: n / 30.0
+F = lambda n: n / 24.0
 # (tên, khung_đầu, khung_cuối, tốc_độ)
-_S = [("clash", 0, 12, 1.06),
-      ("flash1", 12, 15, 1.00),
-      ("lock", 15, 55, 1.06),                 # khoá sừng xoay vòng
-      ("glare", 55, 82, 1.06),
-      ("drop", 82, 107, 1.10),                # giọt nhựa
-      ("wide", 107, 137, 1.06),               # toàn cảnh cây cổ thụ
-      ("toss", 137, 169, 1.07),               # Heracross hất Pinsir lên trời (máy lia liền)
-      ("sky", 169, 196, 1.06),
-      ("wait", 196, 227, 1.06),
-      ("catch", 227, 262, 1.06),
-      ("fall", 262, 265, 1.00),
-      ("flash2", 265, 269, 1.00),
-      ("crater", 269, 303, 1.06),
-      ("drops", 303, 328, 1.22),
-      ("leaf", 328, 355, 1.22),
-      ("chase", 355, 404, 1.06),
-      ("lift", 404, 438, 1.06),               # nhổ tảng rêu ném vào mặt (lia liền)
-      ("block", 438, 491, 1.06),
-      ("wings", 491, 522, 1.06),              # xoè cánh bay khỏi rễ cây (máy theo liền)
-      ("fly", 522, 564, 1.06),
-      ("log", 564, 591, 1.06),
-      ("land", 591, 619, 1.06),
-      ("burst", 619, 653, 1.06),
-      ("spin", 653, 727, 1.06),               # quay ném, đẩy vào thân cây (lia liền)
-      ("smash", 727, 788, 1.22),              # đập gốc cây, nhựa chảy ra
-      ("dizzy", 788, 833, 1.06),
-      ("face", 833, 864, 1.06),               # Megahorn
-      ("scissor", 864, 896, 1.06),            # Guillotine
-      ("charge", 896, 924, 1.06),
-      ("flash3", 924, 931, 1.00),
-      ("aerial", 931, 980, 1.06),
-      ("lying", 980, 1019, 1.22),
-      ("flood", 1019, 1138, 1.07),            # giọt rơi → lũ nhựa → vàng trắng cả màn
-      ("puddle", 1138, 1187, 1.22),
-      ("last", 1187, 1212, 1.22)]             # cùng với tay lấy giọt cuối
+_S = [("clash", 0, 10, 1.10),
+      ("flash1", 10, 13, 1.00),
+      ("lock", 13, 48, 1.16),                 # khoá sừng xoay vòng
+      ("glare", 48, 72, 1.18),
+      ("drop", 72, 94, 1.21),                # giọt nhựa
+      ("wide", 94, 120, 1.15),               # toàn cảnh cây cổ thụ
+      ("toss", 120, 148, 1.17),               # Heracross hất Pinsir lên trời (máy lia liền)
+      ("sky", 148, 172, 1.18),
+      ("wait", 172, 199, 1.15),
+      ("catch", 199, 230, 1.17),
+      ("fall", 230, 233, 1.00),
+      ("flash2", 233, 236, 1.00),
+      ("crater", 236, 266, 1.17),
+      ("drops", 266, 288, 1.34),
+      ("leaf", 288, 312, 1.36),
+      ("chase", 312, 355, 1.16),
+      ("lift", 355, 385, 1.17),               # nhổ tảng rêu ném vào mặt (lia liền)
+      ("block", 385, 432, 1.18),
+      ("wings", 432, 459, 1.15),              # xoè cánh bay khỏi rễ cây (máy theo liền)
+      ("fly", 459, 496, 1.17),
+      ("log", 496, 520, 1.18),
+      ("land", 520, 544, 1.14),
+      ("burst", 544, 574, 1.17),
+      ("spin", 574, 639, 1.16),               # quay ném, đẩy vào thân cây (lia liền)
+      ("smash", 639, 693, 1.35),              # đập gốc cây, nhựa chảy ra
+      ("dizzy", 693, 733, 1.18),
+      ("face", 733, 760, 1.15),               # Megahorn
+      ("scissor", 760, 788, 1.16),            # Guillotine
+      ("charge", 788, 813, 1.18),
+      ("flash3", 813, 819, 1.00),
+      ("aerial", 819, 862, 1.16),
+      ("lying", 862, 896, 1.33),
+      ("flood", 896, 1001, 1.18),            # giọt rơi → lũ nhựa → vàng trắng cả màn
+      ("puddle", 1001, 1044, 1.34),
+      ("last", 1044, 1079, 1.18)]             # cùng với tay lấy giọt cuối
 SCENES = [(n, F(a), F(b), v) for n, a, b, v in _S]
 CUTS, AT, t = [], {}, 0.0
 for name, s0, s1, sp in SCENES:
     AT[name] = round(t, 4); CUTS.append((round(t, 4), (s0, s1), sp)); t += (s1 - s0) / sp
 SHOTS = [(s0, s1) for _, s0, s1, _ in SCENES]
 END = round(t, 3)
-TAIL = 2.4
+TAIL = 1.9
 
 
 def at_src(s):

@@ -3,12 +3,12 @@ Giọng kể = CÁI CÂY cổ thụ cáu kỉnh bị hai con bọ phá nhà già
   python3 tools/render_fast.py shorts/vivid_se_heracross_pinsir.py [preview]"""
 import os, runpy
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SP = os.environ.get("SE32_DIR", "/tmp/claude-0/s/431131707615/scratchpad/se32")
+SP = os.environ.get("SE33_DIR", "/tmp/claude-0/s/431131707615/scratchpad/se33")
 BASE = f"{ROOT}/shorts/se_heracross_pinsir.py"
 _B = runpy.run_path(BASE); O = _B["at_src"]
-SRC = f"{SP}/src_raw.mp4"
+SRC = f"{SP}/src_goc.mp4"
 MUSIC = None                             # chủ kênh tự ghép nhạc → video câm
-OUT = f"{SP}/se32_heracross_pinsir.mp4"
+OUT = f"{SP}/se33_heracross_pinsir.mp4"
 LANDSCAPE = True
 T0, TAIL = 0.0, _B["TAIL"]
 T1 = _B["END"] + TAIL
@@ -28,52 +28,52 @@ GREEN = (185, 255, 120)
 # chữ nhiều kiểu (từ #30): (khung_đầu, khung_cuối, lời ("|" = ngắt dòng), giọng, màu[, tuỳ chọn]); chỗ đặt do tools/xep_chu.py tự chọn → shorts/chu_<tên>.json
 CHU_JSON = f"{ROOT}/shorts/chu_se_heracross_pinsir.json"
 TEXT = []
-CHU = [(0, 32, "THESE TWO.|AGAIN.", "noi", YEL, dict(at=(1330, 240), size=92)),
-       (32, 55, "EVERY. SINGLE.|MORNING.", "noi", WHITE, dict(at=(960, 955), size=92)),
-       (55, 82, "GUESS WHAT|THEY WANT.", "gian", WHITE),
-       (82, 107, "MY SAP.", "diu", YEL, dict(at=(410, 430), size=200)),
-       (107, 137, "YES, I'M THE TREE.|HELLO.", "noi", GREEN, dict(at=(490, 215), size=100)),
-       (137, 159, "MIND|MY ROOTS.", "noi", WHITE, dict(at=(240, 185), size=78)),
-       (159, 177, "OFF HE|GOOOOES!!!", "het", ORG, dict(at=(400, 885), size=150)),
-       (177, 196, "NOT MY|LEEEEAVES!!!", "het", RED, dict(at=(1290, 900), size=130)),
-       (196, 227, "WHAT IS THIS,|A DANCE?", "noi", WHITE, dict(at=(370, 930), size=96)),
-       (227, 246, "OH, NICE CATCH.", "noi", YEL, dict(at=(1400, 930), size=100)),
-       (246, 263, "...OR|NOOOOT!!!", "het", ORG, dict(at=(330, 900), size=140)),
-       (269, 284, "MY LAAAAWN!!!", "don", RED, dict(at=(960, 905), size=150)),
-       (284, 303, "200 YEARS...|GONE.", "gian", WHITE, dict(at=(430, 195), size=116)),
-       (303, 328, "NOW I'M CRYING SAP.", "diu", YEL),
-       (328, 346, "YOU TOO,|HUH?", "diu", WHITE, dict(at=(265, 205), size=120)),
-       (355, 382, "STOP DIGGING|HOLES!!", "gian", ORG, dict(at=(400, 185), size=92)),
-       (382, 404, "THAT'S FOUR.", "noi", WHITE, dict(at=(400, 190), size=108)),
-       (404, 424, "THAT'S MY|MOOOOSS!!!", "het", RED, dict(at=(315, 195), size=108)),
-       (424, 438, "...NICE HAT.", "diu", WHITE, dict(at=(1430, 265), size=120)),
-       (438, 454, "THE|ROOOOOT!!!", "het", ORG, dict(at=(930, 240), size=125)),
-       (454, 491, "THAT ROOT IS|MY BAD KNEE.", "noi", WHITE, dict(at=(325, 200), size=94)),
-       (497, 523, "HE HAS|WIIIINGS?!", "don", CYAN, dict(at=(410, 210), size=130)),
-       (523, 541, "NOT IN|THE HOUSE!!", "gian", ORG, dict(at=(400, 925), size=108)),
-       (541, 565, "DON'T DROP HIM|ON MY...", "gian", WHITE, dict(at=(400, 930), size=78)),
-       (567, 591, "...FAVORITE|LOOOOG!!!", "don", RED, dict(at=(1000, 925), size=150)),
-       (591, 619, "TEN OUT OF TEN.|STILL MAD.", "noi", YEL, dict(at=(365, 185), size=84)),
-       (619, 636, "THE ROCK|TOOOO?!", "het", ORG, dict(at=(275, 220), size=122)),
-       (636, 653, "HE WAS MY|FRIEND!!", "gian", WHITE, dict(at=(400, 210), size=104)),
-       (653, 689, "GO SPIN|SOMEWHERE ELSE!!", "noi", CYAN, dict(at=(960, 960), size=80)),
-       (689, 707, "WRONG|WAAAAY!!!", "het", ORG, dict(at=(320, 205), size=138)),
-       (707, 727, "NOT THE|TRUUUUNK!!!", "don", RED, dict(at=(1190, 905), size=125)),
-       (731, 755, "OOOOOWWW!!!", "het", RED, dict(at=(900, 340), size=220)),
-       (755, 788, "GREAT.|NOW I'M LEAKING.", "noi", YEL, dict(at=(445, 225), size=92)),
-       (796, 833, "THERE'S PLENTY.|JUST SHARE IT.", "noi", WHITE, dict(at=(960, 900), size=78)),
-       (833, 849, "EASY NOW...", "noi", GREEN, dict(at=(880, 960), size=118)),
-       (849, 865, "MEGA-|HOOOORN!!!", "don", YEL, dict(c2=(120, 255, 90), at=(430, 255), size=132)),
-       (865, 896, "AND THE|GUILLOTIIIINE!!!", "don", ORG, dict(c2=(255, 90, 60), at=(960, 285), size=102)),
-       (896, 924, "NOT UNDER|MEEEE!!!", "het", RED, dict(at=(960, 925), size=170)),
-       (938, 980, "MY COUSINS|HEARD THAT.", "noi", WHITE, dict(at=(960, 900), size=116)),
-       (980, 1019, "ARE WE DONE?", "diu", WHITE, dict(at=(560, 190), size=150)),
-       (1019, 1040, "I'M EMPTY.", "noi", WHITE, dict(at=(960, 330), size=140)),
-       (1040, 1058, "I'M GONNA|SNEEZE.", "cung", YEL, dict(at=(420, 255), size=150)),
-       (1058, 1099, "AAAA-|CHOOOOO!!!", "het", WHITE, dict(at=(960, 350), size=230)),
-       (1108, 1137, "...EXCUSE ME.", "diu", WHITE),
-       (1138, 1179, "THERE. SAP|FOR EVERYONE.", "noi", WHITE, dict(at=(835, 930), size=88)),
-       (1187, None, "GUYS. NOT THE SAME|DROOOOP!!!", "het", YEL, dict(at=(375, 905), size=118))]
-PREVIEW = [round(O(n / 30), 2) for n in (5, 40, 70, 95, 120, 150, 185, 210, 250, 290, 340, 380, 430, 470, 545, 610, 640, 720, 780, 820, 858, 890, 915, 960, 1010, 1070, 1110, 1160, 1200)]
+CHU = [(0, 28, "THESE TWO.|AGAIN.", "noi", YEL, dict(at=(590, 240), size=92)),
+       (28, 48, "EVERY. SINGLE.|MORNING.", "noi", WHITE, dict(at=(960, 955), size=92)),
+       (48, 72, "GUESS WHAT|THEY WANT.", "gian", WHITE),
+       (72, 94, "MY SAP.", "diu", YEL, dict(at=(470, 430), size=200)),
+       (94, 120, "YES, I'M THE TREE.|HELLO.", "noi", GREEN, dict(at=(1104, 215), size=100)),
+       (120, 139, "MIND|MY ROOTS.", "noi", WHITE, dict(at=(330, 250), size=78)),
+       (139, 155, "OFF HE|GOOOOES!!!", "het", ORG, dict(at=(420, 885), size=150)),
+       (155, 172, "NOT MY|LEEEEAVES!!!", "het", RED, dict(at=(630, 900), size=130)),
+       (172, 199, "WHAT IS THIS,|A DANCE?", "noi", WHITE, dict(at=(1253, 930), size=96)),
+       (199, 216, "OH, NICE CATCH.", "noi", YEL, dict(at=(405, 930), size=100)),
+       (216, 231, "...OR|NOOOOT!!!", "het", ORG, dict(at=(330, 910), size=140)),
+       (236, 249, "MY LAAAAWN!!!", "don", RED, dict(at=(960, 905), size=150)),
+       (249, 266, "200 YEARS...|GONE.", "gian", WHITE, dict(at=(1214, 195), size=116)),
+       (266, 288, "NOW I'M CRYING SAP.", "diu", YEL),
+       (288, 304, "YOU TOO,|HUH?", "diu", WHITE, dict(at=(1330, 205), size=120)),
+       (312, 336, "STOP DIGGING|HOLES!!", "gian", ORG, dict(at=(1291, 185), size=92)),
+       (336, 355, "THAT'S FOUR.", "noi", WHITE, dict(at=(1240, 190), size=108)),
+       (355, 373, "THAT'S MY|MOOOOSS!!!", "het", RED, dict(at=(310, 240), size=108)),
+       (373, 385, "...NICE HAT.", "diu", WHITE, dict(at=(490, 265), size=120)),
+       (385, 399, "THE|ROOOOOT!!!", "het", ORG, dict(at=(700, 240), size=125)),
+       (399, 432, "THAT ROOT IS|MY BAD KNEE.", "noi", WHITE, dict(at=(400, 220), size=94)),
+       (437, 460, "HE HAS|WIIIINGS?!", "don", CYAN, dict(at=(420, 210), size=130)),
+       (460, 476, "NOT IN|THE HOUSE!!", "gian", ORG, dict(at=(390, 230), size=108)),
+       (476, 497, "DON'T DROP HIM|ON MY...", "gian", WHITE, dict(at=(400, 920), size=78)),
+       (499, 520, "...FAVORITE|LOOOOG!!!", "don", RED, dict(at=(920, 925), size=150)),
+       (520, 544, "TEN OUT OF TEN.|STILL MAD.", "noi", YEL, dict(at=(1249, 185), size=84)),
+       (544, 559, "THE ROCK|TOOOO?!", "het", ORG, dict(at=(330, 230), size=122)),
+       (559, 574, "HE WAS MY|FRIEND!!", "gian", WHITE, dict(at=(420, 200), size=104)),
+       (574, 606, "GO SPIN|SOMEWHERE ELSE!!", "noi", CYAN, dict(at=(960, 960), size=80)),
+       (606, 621, "WRONG|WAAAAY!!!", "het", ORG, dict(at=(330, 215), size=138)),
+       (621, 639, "NOT THE|TRUUUUNK!!!", "don", RED, dict(at=(730, 905), size=125)),
+       (643, 664, "OOOOOWWW!!!", "het", RED, dict(at=(936, 340), size=220)),
+       (664, 693, "GREAT.|NOW I'M LEAKING.", "noi", YEL, dict(at=(450, 230), size=92)),
+       (700, 733, "THERE'S PLENTY.|JUST SHARE IT.", "noi", WHITE, dict(at=(960, 900), size=78)),
+       (733, 747, "EASY NOW...", "noi", GREEN, dict(at=(1040, 960), size=118)),
+       (747, 761, "MEGA-|HOOOORN!!!", "don", YEL, dict(c2=(120, 255, 90), at=(430, 255), size=132)),
+       (761, 788, "AND THE|GUILLOTIIIINE!!!", "don", ORG, dict(c2=(255, 90, 60), at=(960, 285), size=102)),
+       (788, 813, "NOT UNDER|MEEEE!!!", "het", RED, dict(at=(960, 925), size=170)),
+       (825, 862, "MY COUSINS|HEARD THAT.", "noi", WHITE, dict(at=(960, 900), size=116)),
+       (862, 896, "ARE WE DONE?", "diu", WHITE, dict(at=(1104, 190), size=150)),
+       (896, 915, "I'M EMPTY.", "noi", WHITE, dict(at=(960, 330), size=140)),
+       (915, 930, "I'M GONNA|SNEEZE.", "cung", YEL, dict(at=(1225, 255), size=150)),
+       (930, 967, "AAAA-|CHOOOOO!!!", "het", WHITE, dict(at=(960, 350), size=230)),
+       (975, 1000, "...EXCUSE ME.", "diu", WHITE),
+       (1001, 1037, "THERE. SAP|FOR EVERYONE.", "noi", WHITE, dict(at=(1085, 930), size=88)),
+       (1044, None, "GUYS. NOT THE SAME|DROOOOP!!!", "het", YEL, dict(at=(1360, 965), size=100))]
+PREVIEW = [round(O(n / 24), 2) for n in (4, 35, 61, 83, 105, 131, 162, 184, 219, 255, 299, 334, 378, 413, 479, 536, 563, 633, 686, 721, 755, 783, 805, 844, 888, 941, 976, 1020, 1057)]
 CAM = "frame"
 FRAMING = [(c[0], "wide") for c in _B["CUTS"]]
