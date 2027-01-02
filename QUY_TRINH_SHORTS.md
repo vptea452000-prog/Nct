@@ -249,3 +249,8 @@ LaMa `/root/models/lama_fp32.onnx` (huggingface Carve/LaMa-ONNX), RIFE `/root/mo
 - `python3 tools/xep_chu.py mask <cấu hình>` (dò nhân vật, ~2 phút) → `xep` (tự chọn chỗ, ~20 giây) → xem `<SP>/chu0.jpg, chu1.jpg` và `chu_ky.jpg` (đầu/giữa/cuối của câu chạm nhân vật) → câu nào nhỏ hoặc che mặt thì đặt tay `dict(at=(x, y), size=…)`.
 - Chừa góc trên phải và mép phải (nút + tiêu đề YouTube Shorts che). Chạy `xep` TRƯỚC khâu smooth; sửa chữ xong chỉ xoá `_d60`.
 - Đang dựng hình (panels) thì chỉ chạy `mask` HOẶC `xep`, không chạy cùng lúc: máy 16 GB sẽ hết bộ nhớ và mất tiến trình dựng.
+
+### Nguồn 720p bị vỡ ô vuông (từ #32)
+- Trước khi dựng, xem kỹ cảnh nhiều lá, nước, lửa: nguồn nén mạnh hay vỡ thành ô vuông, làm nét sẽ phóng to luôn cả ô.
+- Chạy `python3 tools/khu_khoi.py src_goc.mp4 src_raw.mp4 a-b[:dốc] ...`: cả video khử nhẹ, các đoạn khung a-b khử mạnh mà vẫn giữ viền nhân vật.
+- Cảnh nền rừng rậm: bộ dò nhân vật hay nhận nhầm nền → chữ tự xếp bị nhỏ; đặt tay bằng `dict(at=…, size=…)` rồi xem `chu_ky.jpg`.
