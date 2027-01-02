@@ -1,0 +1,1150 @@
+[
+{
+"t0": 0.0,
+"t1": 1.004,
+"lines": [
+"THESE TWO.",
+"AGAIN."
+],
+"font": "LuckiestGuy",
+"size": 92,
+"color": [
+255,
+214,
+60
+],
+"color2": null,
+"angle": -4,
+"cx": 590,
+"cy": 240,
+"fx": "nay",
+"hit": 0.674,
+"box": [
+524,
+227
+]
+},
+{
+"t0": 1.004,
+"t1": 1.671,
+"lines": [
+"EVERY",
+"MORNING."
+],
+"font": "LuckiestGuy",
+"size": 92,
+"color": [
+250,
+250,
+250
+],
+"color2": null,
+"angle": 4,
+"cx": 960,
+"cy": 955,
+"fx": "nay",
+"hit": 0.585,
+"box": [
+473,
+222
+]
+},
+{
+"t0": 1.671,
+"t1": 2.47,
+"lines": [
+"GUESS WHAT",
+"THEY WANT."
+],
+"font": "PermanentMarker",
+"size": 72,
+"color": [
+250,
+250,
+250
+],
+"color2": null,
+"angle": -5,
+"cx": 328,
+"cy": 200,
+"fx": "nay",
+"hit": 0.019,
+"box": [
+536,
+208
+]
+},
+{
+"t0": 2.47,
+"t1": 3.204,
+"lines": [
+"MY SAP."
+],
+"font": "CaveatBrush",
+"size": 200,
+"color": [
+255,
+214,
+60
+],
+"color2": null,
+"angle": 0,
+"cx": 470,
+"cy": 430,
+"fx": "mo",
+"hit": 0.049,
+"box": [
+620,
+203
+]
+},
+{
+"t0": 3.204,
+"t1": 4.071,
+"lines": [
+"YES, I'M THE TREE.",
+"HELLO."
+],
+"font": "LuckiestGuy",
+"size": 100,
+"color": [
+185,
+255,
+120
+],
+"color2": null,
+"angle": -4,
+"cx": 1104,
+"cy": 215,
+"fx": "nay",
+"hit": 0.699,
+"box": [
+826,
+277
+]
+},
+{
+"t0": 4.071,
+"t1": 4.704,
+"lines": [
+"MIND",
+"MY ROOTS."
+],
+"font": "LuckiestGuy",
+"size": 78,
+"color": [
+250,
+250,
+250
+],
+"color2": null,
+"angle": 4,
+"cx": 330,
+"cy": 250,
+"fx": "nay",
+"hit": 0.064,
+"box": [
+419,
+194
+]
+},
+{
+"t0": 4.704,
+"t1": 5.237,
+"lines": [
+"OFF HE",
+"GOOOOES!!!"
+],
+"font": "Bangers",
+"size": 150,
+"color": [
+255,
+160,
+60
+],
+"color2": null,
+"angle": -7,
+"cx": 420,
+"cy": 885,
+"fx": "rung",
+"hit": 0.373,
+"box": [
+698,
+335
+]
+},
+{
+"t0": 5.237,
+"t1": 5.804,
+"lines": [
+"NOT MY",
+"LEEEEAVES!!!"
+],
+"font": "Bangers",
+"size": 130,
+"color": [
+255,
+92,
+70
+],
+"color2": null,
+"angle": 7,
+"cx": 630,
+"cy": 900,
+"fx": "rung",
+"hit": 0.605,
+"box": [
+610,
+292
+]
+},
+{
+"t0": 5.804,
+"t1": 6.704,
+"lines": [
+"WHAT IS THIS,",
+"A DANCE?"
+],
+"font": "LuckiestGuy",
+"size": 96,
+"color": [
+250,
+250,
+250
+],
+"color2": null,
+"angle": -4,
+"cx": 1253,
+"cy": 930,
+"fx": "nay",
+"hit": 0.675,
+"box": [
+637,
+253
+]
+},
+{
+"t0": 6.704,
+"t1": 7.27,
+"lines": [
+"OH, NICE CATCH."
+],
+"font": "LuckiestGuy",
+"size": 100,
+"color": [
+255,
+214,
+60
+],
+"color2": null,
+"angle": 4,
+"cx": 405,
+"cy": 930,
+"fx": "nay",
+"hit": 0.063,
+"box": [
+732,
+173
+]
+},
+{
+"t0": 7.27,
+"t1": 7.779,
+"lines": [
+"...OR",
+"NOOOOT!!!"
+],
+"font": "Bangers",
+"size": 140,
+"color": [
+255,
+160,
+60
+],
+"color2": null,
+"angle": -7,
+"cx": 330,
+"cy": 910,
+"fx": "rung",
+"hit": 0.16,
+"box": [
+585,
+304
+]
+},
+{
+"t0": 7.987,
+"t1": 8.42,
+"lines": [
+"MY LAAAAWN!!!"
+],
+"font": "Knewave",
+"size": 150,
+"color": [
+255,
+92,
+70
+],
+"color2": null,
+"angle": 7,
+"cx": 960,
+"cy": 905,
+"fx": "dap",
+"hit": 0.406,
+"box": [
+1096,
+317
+]
+},
+{
+"t0": 8.42,
+"t1": 8.987,
+"lines": [
+"200 YEARS...",
+"GONE."
+],
+"font": "PermanentMarker",
+"size": 116,
+"color": [
+250,
+250,
+250
+],
+"color2": null,
+"angle": -5,
+"cx": 1214,
+"cy": 195,
+"fx": "nay",
+"hit": 0.245,
+"box": [
+772,
+313
+]
+},
+{
+"t0": 8.987,
+"t1": 9.671,
+"lines": [
+"NOW I'M",
+"CRYING SAP."
+],
+"font": "CaveatBrush",
+"size": 82,
+"color": [
+255,
+214,
+60
+],
+"color2": null,
+"angle": 0,
+"cx": 262,
+"cy": 950,
+"fx": "mo",
+"hit": 0.03,
+"box": [
+404,
+172
+]
+},
+{
+"t0": 9.671,
+"t1": 10.345,
+"lines": [
+"YOU TOO,",
+"HUH?"
+],
+"font": "CaveatBrush",
+"size": 120,
+"color": [
+250,
+250,
+250
+],
+"color2": null,
+"angle": 0,
+"cx": 1330,
+"cy": 205,
+"fx": "mo",
+"hit": 0.079,
+"box": [
+443,
+255
+]
+},
+{
+"t0": 10.406,
+"t1": 11.207,
+"lines": [
+"STOP DIGGING",
+"HOLES!!"
+],
+"font": "PermanentMarker",
+"size": 92,
+"color": [
+255,
+160,
+60
+],
+"color2": null,
+"angle": 5,
+"cx": 1291,
+"cy": 185,
+"fx": "nay",
+"hit": 0.048,
+"box": [
+741,
+260
+]
+},
+{
+"t0": 11.207,
+"t1": 11.84,
+"lines": [
+"THAT'S FOUR."
+],
+"font": "LuckiestGuy",
+"size": 108,
+"color": [
+250,
+250,
+250
+],
+"color2": null,
+"angle": -4,
+"cx": 1240,
+"cy": 190,
+"fx": "nay",
+"hit": 0.213,
+"box": [
+677,
+179
+]
+},
+{
+"t0": 11.84,
+"t1": 12.34,
+"lines": [
+"THAT'S MY",
+"MOOOOSS!!!"
+],
+"font": "Bangers",
+"size": 108,
+"color": [
+255,
+92,
+70
+],
+"color2": null,
+"angle": 7,
+"cx": 310,
+"cy": 240,
+"fx": "rung",
+"hit": 0.455,
+"box": [
+539,
+254
+]
+},
+{
+"t0": 12.34,
+"t1": 12.84,
+"lines": [
+"...NICE HAT."
+],
+"font": "CaveatBrush",
+"size": 120,
+"color": [
+250,
+250,
+250
+],
+"color2": null,
+"angle": 0,
+"cx": 490,
+"cy": 265,
+"fx": "mo",
+"hit": 0.279,
+"box": [
+549,
+132
+]
+},
+{
+"t0": 12.84,
+"t1": 13.306,
+"lines": [
+"THE",
+"ROOOOOT!!!"
+],
+"font": "Bangers",
+"size": 125,
+"color": [
+255,
+160,
+60
+],
+"color2": null,
+"angle": 7,
+"cx": 700,
+"cy": 240,
+"fx": "rung",
+"hit": 0.077,
+"box": [
+581,
+281
+]
+},
+{
+"t0": 13.306,
+"t1": 14.406,
+"lines": [
+"THAT ROOT IS",
+"MY BAD KNEE."
+],
+"font": "LuckiestGuy",
+"size": 94,
+"color": [
+250,
+250,
+250
+],
+"color2": null,
+"angle": -4,
+"cx": 400,
+"cy": 220,
+"fx": "nay",
+"hit": 0.0,
+"box": [
+624,
+239
+]
+},
+{
+"t0": 14.573,
+"t1": 15.34,
+"lines": [
+"HE HAS",
+"WIIIINGS?!"
+],
+"font": "Knewave",
+"size": 130,
+"color": [
+110,
+225,
+255
+],
+"color2": null,
+"angle": 7,
+"cx": 420,
+"cy": 210,
+"fx": "dap",
+"hit": 0.039,
+"box": [
+738,
+338
+]
+},
+{
+"t0": 15.34,
+"t1": 15.873,
+"lines": [
+"NOT",
+"INDOORS!!"
+],
+"font": "PermanentMarker",
+"size": 108,
+"color": [
+255,
+160,
+60
+],
+"color2": null,
+"angle": -5,
+"cx": 390,
+"cy": 230,
+"fx": "nay",
+"hit": 0.109,
+"box": [
+608,
+284
+]
+},
+{
+"t0": 15.873,
+"t1": 16.573,
+"lines": [
+"NOT ON",
+"MY..."
+],
+"font": "PermanentMarker",
+"size": 104,
+"color": [
+250,
+250,
+250
+],
+"color2": null,
+"angle": 5,
+"cx": 400,
+"cy": 920,
+"fx": "nay",
+"hit": 0.017,
+"box": [
+456,
+258
+]
+},
+{
+"t0": 16.64,
+"t1": 17.34,
+"lines": [
+"...FAVORITE",
+"LOOOOG!!!"
+],
+"font": "Knewave",
+"size": 150,
+"color": [
+255,
+92,
+70
+],
+"color2": null,
+"angle": -7,
+"cx": 920,
+"cy": 925,
+"fx": "dap",
+"hit": 0.535,
+"box": [
+816,
+381
+]
+},
+{
+"t0": 17.34,
+"t1": 18.14,
+"lines": [
+"10/10.",
+"STILL MAD."
+],
+"font": "LuckiestGuy",
+"size": 84,
+"color": [
+255,
+214,
+60
+],
+"color2": null,
+"angle": 4,
+"cx": 1249,
+"cy": 185,
+"fx": "nay",
+"hit": 0.519,
+"box": [
+441,
+212
+]
+},
+{
+"t0": 18.14,
+"t1": 18.64,
+"lines": [
+"THE ROCK",
+"TOOOO?!"
+],
+"font": "Bangers",
+"size": 122,
+"color": [
+255,
+160,
+60
+],
+"color2": null,
+"angle": -7,
+"cx": 330,
+"cy": 230,
+"fx": "rung",
+"hit": 0.0,
+"box": [
+451,
+262
+]
+},
+{
+"t0": 18.64,
+"t1": 19.14,
+"lines": [
+"MY ROCK",
+"FRIEND!!"
+],
+"font": "PermanentMarker",
+"size": 104,
+"color": [
+250,
+250,
+250
+],
+"color2": null,
+"angle": 5,
+"cx": 420,
+"cy": 200,
+"fx": "nay",
+"hit": 0.0,
+"box": [
+540,
+270
+]
+},
+{
+"t0": 19.14,
+"t1": 20.206,
+"lines": [
+"GO SPIN",
+"SOMEWHERE ELSE!!"
+],
+"font": "LuckiestGuy",
+"size": 80,
+"color": [
+110,
+225,
+255
+],
+"color2": null,
+"angle": -4,
+"cx": 960,
+"cy": 960,
+"fx": "nay",
+"hit": 0.697,
+"box": [
+706,
+220
+]
+},
+{
+"t0": 20.206,
+"t1": 20.706,
+"lines": [
+"WRONG",
+"WAAAAY!!!"
+],
+"font": "Bangers",
+"size": 138,
+"color": [
+255,
+160,
+60
+],
+"color2": null,
+"angle": 7,
+"cx": 330,
+"cy": 215,
+"fx": "rung",
+"hit": 0.05,
+"box": [
+565,
+301
+]
+},
+{
+"t0": 20.706,
+"t1": 21.306,
+"lines": [
+"NOT THE",
+"TRUUUUNK!!!"
+],
+"font": "Knewave",
+"size": 125,
+"color": [
+255,
+92,
+70
+],
+"color2": null,
+"angle": -7,
+"cx": 730,
+"cy": 905,
+"fx": "dap",
+"hit": 0.118,
+"box": [
+852,
+343
+]
+},
+{
+"t0": 21.43,
+"t1": 22.078,
+"lines": [
+"OOOOOWWW!!!"
+],
+"font": "Bangers",
+"size": 220,
+"color": [
+255,
+92,
+70
+],
+"color2": null,
+"angle": 7,
+"cx": 936,
+"cy": 340,
+"fx": "rung",
+"hit": 0.044,
+"box": [
+1218,
+377
+]
+},
+{
+"t0": 22.078,
+"t1": 22.973,
+"lines": [
+"GREAT.",
+"NOW I'M LEAKING."
+],
+"font": "LuckiestGuy",
+"size": 92,
+"color": [
+255,
+214,
+60
+],
+"color2": null,
+"angle": -4,
+"cx": 450,
+"cy": 230,
+"fx": "nay",
+"hit": 0.0,
+"box": [
+782,
+252
+]
+},
+{
+"t0": 23.207,
+"t1": 24.306,
+"lines": [
+"THERE'S PLENTY.",
+"JUST SHARE IT."
+],
+"font": "LuckiestGuy",
+"size": 78,
+"color": [
+250,
+250,
+250
+],
+"color2": null,
+"angle": 4,
+"cx": 960,
+"cy": 900,
+"fx": "nay",
+"hit": 0.75,
+"box": [
+612,
+214
+]
+},
+{
+"t0": 24.306,
+"t1": 24.773,
+"lines": [
+"EASY NOW..."
+],
+"font": "LuckiestGuy",
+"size": 118,
+"color": [
+185,
+255,
+120
+],
+"color2": null,
+"angle": -4,
+"cx": 1040,
+"cy": 960,
+"fx": "nay",
+"hit": 0.083,
+"box": [
+675,
+181
+]
+},
+{
+"t0": 24.773,
+"t1": 25.24,
+"lines": [
+"MEGA-",
+"HOOOORN!!!"
+],
+"font": "Knewave",
+"size": 132,
+"color": [
+255,
+214,
+60
+],
+"color2": [
+120,
+255,
+90
+],
+"angle": 7,
+"cx": 430,
+"cy": 255,
+"fx": "dap",
+"hit": 0.641,
+"box": [
+817,
+348
+]
+},
+{
+"t0": 25.24,
+"t1": 26.14,
+"lines": [
+"AND THE",
+"GUILLOTIIIINE!!!"
+],
+"font": "Knewave",
+"size": 102,
+"color": [
+255,
+160,
+60
+],
+"color2": [
+255,
+90,
+60
+],
+"angle": -7,
+"cx": 960,
+"cy": 285,
+"fx": "dap",
+"hit": 0.668,
+"box": [
+839,
+304
+]
+},
+{
+"t0": 26.14,
+"t1": 26.973,
+"lines": [
+"NOT UNDER",
+"MEEEE!!!"
+],
+"font": "Bangers",
+"size": 170,
+"color": [
+255,
+92,
+70
+],
+"color2": null,
+"angle": 7,
+"cx": 960,
+"cy": 925,
+"fx": "rung",
+"hit": 0.565,
+"box": [
+586,
+349
+]
+},
+{
+"t0": 27.423,
+"t1": 28.657,
+"lines": [
+"MY COUSINS",
+"HEARD THAT."
+],
+"font": "LuckiestGuy",
+"size": 116,
+"color": [
+250,
+250,
+250
+],
+"color2": null,
+"angle": -4,
+"cx": 960,
+"cy": 900,
+"fx": "nay",
+"hit": 0.234,
+"box": [
+703,
+283
+]
+},
+{
+"t0": 28.657,
+"t1": 29.722,
+"lines": [
+"ARE WE DONE?"
+],
+"font": "CaveatBrush",
+"size": 150,
+"color": [
+250,
+250,
+250
+],
+"color2": null,
+"angle": 0,
+"cx": 1104,
+"cy": 190,
+"fx": "mo",
+"hit": 0.0,
+"box": [
+835,
+163
+]
+},
+{
+"t0": 29.722,
+"t1": 30.355,
+"lines": [
+"I'M EMPTY."
+],
+"font": "LuckiestGuy",
+"size": 140,
+"color": [
+250,
+250,
+250
+],
+"color2": null,
+"angle": -4,
+"cx": 960,
+"cy": 330,
+"fx": "nay",
+"hit": 0.0,
+"box": [
+711,
+210
+]
+},
+{
+"t0": 30.355,
+"t1": 30.855,
+"lines": [
+"GONNA",
+"SNEEZE."
+],
+"font": "Anton",
+"size": 150,
+"color": [
+255,
+214,
+60
+],
+"color2": null,
+"angle": 0,
+"cx": 1225,
+"cy": 255,
+"fx": "dap",
+"hit": 0.0,
+"box": [
+473,
+337
+]
+},
+{
+"t0": 30.855,
+"t1": 32.088,
+"lines": [
+"AAAA-",
+"CHOOOOO!!!"
+],
+"font": "Bangers",
+"size": 230,
+"color": [
+250,
+250,
+250
+],
+"color2": null,
+"angle": -7,
+"cx": 960,
+"cy": 350,
+"fx": "rung",
+"hit": 0.626,
+"box": [
+1080,
+578
+]
+},
+{
+"t0": 32.355,
+"t1": 33.188,
+"lines": [
+"...EXCUSE ME."
+],
+"font": "CaveatBrush",
+"size": 112,
+"color": [
+250,
+250,
+250
+],
+"color2": null,
+"angle": 0,
+"cx": 852,
+"cy": 972,
+"fx": "mo",
+"hit": 0.006,
+"box": [
+576,
+120
+]
+},
+{
+"t0": 33.222,
+"t1": 34.341,
+"lines": [
+"THERE. SAP",
+"FOR EVERYONE."
+],
+"font": "LuckiestGuy",
+"size": 88,
+"color": [
+250,
+250,
+250
+],
+"color2": null,
+"angle": -4,
+"cx": 1085,
+"cy": 930,
+"fx": "nay",
+"hit": 0.173,
+"box": [
+636,
+228
+]
+},
+{
+"t0": 34.559,
+"t1": null,
+"lines": [
+"GUYS. NOT THE SAME",
+"DROOOOP!!!"
+],
+"font": "Bangers",
+"size": 100,
+"color": [
+255,
+214,
+60
+],
+"color2": null,
+"angle": 7,
+"cx": 1360,
+"cy": 965,
+"fx": "rung",
+"hit": 0.038,
+"box": [
+482,
+235
+]
+}
+]
